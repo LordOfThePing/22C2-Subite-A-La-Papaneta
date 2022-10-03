@@ -13,17 +13,23 @@ static CLIENT_ARGS: usize = 3;
 
 fn main() -> Result<(), Error> {
     let argv = args().collect::<Vec<String>>();
+    let address;
     if argv.len() != CLIENT_ARGS {
-        println!("Cantidad de argumentos inválido");
-        let app_name = &argv[0];
-        println!("{:?} <host> <puerto>", app_name);
-        return Err(Error::new(
-            ErrorKind::Other,
-            "Cantidad de argumentos invalidos",
-        ));
+        if argv.len() == 1 {
+            address = String::from("127.0.0.1:7878");
+        } else {
+            println!("Cantidad de argumentos inválido");
+            let app_name = &argv[0];
+            println!("{:?} <host> <puerto>", app_name);
+            return Err(Error::new(
+                ErrorKind::Other,
+                "Cantidad de argumentos invalidos",
+            ));
+        }
+    } else {
+        address = argv[1].clone() + ":" + &argv[2];
     }
 
-    let address = argv[1].clone() + ":" + &argv[2];
     println!("Conectándome a {:?}", address);
     //Hago 2 threads, uno para leer del stdin y mandarlo al server y otro para leer lo que nos mande el server
     let socket = TcpStream::connect(address)?;
@@ -70,11 +76,6 @@ fn client_run(mut socket: TcpStream, stream: &mut dyn Read) -> std::io::Result<(
         socket.write_all(line.as_bytes())?;
         // El reader le quita el salto de linea, así que se lo mando aparte
         socket.write_all("\n".as_bytes())?;
-        //Como catcheamos afuera si hay error, no es necesario el match aca
-        /*match socket.write(line.as_bytes()) {
-            Ok(_) => {socket.write("\n".as_bytes())?;}
-            Err(e) => {println!("Servidor cerradoAAA. {:?}", e)}
-        }*/
     }
     Ok(())
 }

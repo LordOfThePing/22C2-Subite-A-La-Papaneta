@@ -1,1 +1,2 @@
-pub mod BNFparser;
+pub mod bnfparser;
+pub mod utils;
