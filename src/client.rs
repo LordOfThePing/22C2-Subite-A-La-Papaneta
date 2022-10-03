@@ -76,7 +76,6 @@ fn client_run(mut socket: TcpStream, stream: &mut dyn Read) -> std::io::Result<(
         socket.write_all(line.as_bytes())?;
         // El reader le quita el salto de linea, así que se lo mando aparte
         socket.write_all("\n".as_bytes())?;
-
     }
     Ok(())
 }

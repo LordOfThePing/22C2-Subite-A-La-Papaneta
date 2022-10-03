@@ -1,4 +1,3 @@
-
 use std::fs::read_to_string;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
@@ -63,7 +62,7 @@ fn server_run(address: &str) -> std::io::Result<()> {
                 thread::spawn(move || {
                     //receiver failed to read from the stream
 
-                    match handle_client(stream){
+                    match handle_client(stream) {
                         Ok(()) => {
                             println!("Cliente cerro la conexion exitosamente.")
                         }

@@ -1,4 +1,3 @@
-
 use crate::utils::tokenizer;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -44,10 +43,9 @@ pub struct Quit {
 }
 
 pub fn parse(line: String) -> Command {
-
     let mut tokens = tokenizer(line, ' ');
 
-    if tokens.len() == 0 {
+    if tokens.is_empty() {
         return Command::Nothing;
     }
 
@@ -100,7 +98,6 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Command {
                     hostname: tokens[2].clone(),
                     servername: tokens[3].clone(),
                     realname,
-
                 })
             } else {
                 Command::Nothing
@@ -132,20 +129,20 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Command {
 }
 
 fn parse_prefix(tokens: &mut Vec<String>) -> Option<String> {
-    if tokens[0].chars().next().unwrap() == ':' {
+    if tokens[0].starts_with(':') {
         Some(tokens.remove(0)[1..].to_string())
     } else {
         None
     }
 }
 
-fn parse_real_name(tokens: &Vec<String>) -> String {
+fn parse_real_name(tokens: &[String]) -> String {
     let mut real_name: String;
-    if tokens[4].chars().next().unwrap() == ':' {
+    if tokens[4].starts_with(':') {
         real_name = tokens[4][1..].to_string();
-        for i in 5..tokens.len() {
+        for token in tokens.iter().skip(5) {
             real_name += " ";
-            real_name += &tokens[i];
+            real_name += token;
         }
     } else {
         real_name = tokens[4].clone();
