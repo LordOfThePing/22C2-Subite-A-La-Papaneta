@@ -214,6 +214,7 @@ fn parse_correcto_de_user() {
         servername: String::from("servername"),
         realname: String::from("realname"),
     });
+
     assert_eq!(user, parse(line));
 }
 
@@ -227,6 +228,7 @@ fn parse_correcto_de_user_con_realname_con_espacios() {
         servername: String::from("servername"),
         realname: String::from("real name is juan"),
     });
+
     assert_eq!(user, parse(line));
 }
 
