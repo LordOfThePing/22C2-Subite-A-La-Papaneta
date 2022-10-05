@@ -58,16 +58,16 @@ impl Server{
         let listener = TcpListener::bind(&self.addresses[0])?;
         //Por cada cliente que se quiere conectar al servidor, si se conecta con exito se imprime por pantalla
         //conexion establecida. Sin embargo, las procesa 1 a 1.
-        let aux = Arc::new(self);
+        let ptr_to_self = Arc::new(self);
         let mut threads:Vec<JoinHandle<_>> = vec![];
         for stream in listener.incoming() {
-            let aux2 = aux.clone();
+            let aux = ptr_to_self.clone();
             match stream {
                 Ok(stream) => {
                     let handler = thread::spawn(move || {
 
                         //receiver failed to read from the stream
-                        match aux2.handle_client(stream) {
+                        match aux.handle_client(stream) {
                             Ok(()) => {
                                 println!("Cliente cerro la conexion exitosamente.")
                             }
@@ -84,7 +84,7 @@ impl Server{
             }
         }
         for handler in threads{
-            handler.join();
+            handler.join().unwrap();
         }
         Ok(())
     }
