@@ -11,6 +11,61 @@ use std::thread::JoinHandle;
 
 static CLIENT_ARGS: usize = 3;
 
+pub struct Client {
+    // username: String,
+    // nickname: String,
+    sv_hostname: Option<String>,
+    socket: Option<TcpStream>,
+}
+
+impl Client {
+    fn connect(&mut self, server_ip: String) -> Result<(), Error> {
+        let socket = TcpStream::connect(&server_ip)?;
+        self.socket = Some(socket);
+        self.sv_hostname = Some(server_ip);
+        Ok(())
+    }
+
+    fn listen(&mut self) -> Result<JoinHandle<()>, Error> {
+        match &mut self.socket {
+            Some(s) => {
+                let listen_socket = s.try_clone()?;
+                let handle = thread::spawn(move || {
+                    let reader = BufReader::new(listen_socket);
+                    let lines = reader.lines();
+                    // iteramos las lineas que recibimos de nuestro cliente
+                    for line in lines {
+                        println!(
+                            "Recibido del server: {:?}",
+                            line.unwrap_or_else(|_| "Error del servidor".to_string())
+                        );
+                    }
+                });
+                Ok(handle)
+            }
+
+            None => Err(Error::new(ErrorKind::Other, "No hay socket para escuchar")),
+        }
+    }
+
+    fn write(&mut self, stream: &mut dyn Read) -> Result<(), Error> {
+        match &mut self.socket {
+            Some(s) => {
+                let reader = BufReader::new(stream);
+                for line in reader.lines().flatten() {
+                    // lines nos devuelve un iterador de Result(string), agarramos el string adentro
+                    println!("Enviando: {:?}", line);
+                    s.write_all(line.as_bytes())?;
+                    // El reader le quita el salto de linea, así que se lo mando aparte
+                    s.write_all("\n".as_bytes())?;
+                }
+                Ok(())
+            }
+            None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
+        }
+    }
+}
+
 fn main() -> Result<(), Error> {
     let argv = args().collect::<Vec<String>>();
     let address;
@@ -30,61 +85,15 @@ fn main() -> Result<(), Error> {
         address = argv[1].clone() + ":" + &argv[2];
     }
 
+    let mut client = Client {
+        sv_hostname: None,
+        socket: None,
+    };
     println!("Conectándome a {:?}", address);
     //Hago 2 threads, uno para leer del stdin y mandarlo al server y otro para leer lo que nos mande el server
-    let socket = TcpStream::connect(address)?;
-    //Es necesario clonar el socket ya que el thread toma ownership y no se puede utilizar en el otro.
-    let socket2 = socket.try_clone()?;
-    //Hago un vector de threads para joinear despues(Podria no ser necesario)
-    let mut threads: Vec<JoinHandle<_>> = vec![];
-    //Thread de lectura del stdin
-    let handler_client_run = thread::spawn(move || match client_run(socket, &mut stdin()) {
-        Ok(()) => {
-            println!("Servidor cerrado exitosamente.")
-        }
-        Err(e) => {
-            println!("Servidor cerrado. {:?}", e);
-        }
-    });
-    threads.push(handler_client_run);
-    //Thread de lectura del server
-    let handler_client_receive = thread::spawn(move || match client_receive(socket2) {
-        Ok(()) => {
-            println!("Servidor cerrado exitosamente.")
-        }
-        Err(e) => {
-            println!("Servidor cerrado. {:?}", e);
-        }
-    });
-    threads.push(handler_client_receive);
-    for thread in threads.into_iter() {
-        thread.join().expect("Thread Panicked");
-    }
-    Ok(())
-}
-
-/// Client run recibe una dirección y cualquier cosa "legible"
-/// Esto nos da la libertad de pasarle stdin, un archivo, incluso otro socket
-fn client_run(mut socket: TcpStream, stream: &mut dyn Read) -> std::io::Result<()> {
-    // Vamos a usar un BufReader para comodidad de leer lineas
-    // Notar que como el stream es de tipo `Read`, podemos leer de a bytes.
-    // BufReader nos provee una capa de abstracción extra para manejarnos con strings
-    let reader = BufReader::new(stream);
-    for line in reader.lines().flatten() {
-        // lines nos devuelve un iterador de Result(string), agarramos el string adentro
-        println!("Enviando: {:?}", line);
-        socket.write_all(line.as_bytes())?;
-        // El reader le quita el salto de linea, así que se lo mando aparte
-        socket.write_all("\n".as_bytes())?;
-    }
-    Ok(())
-}
-fn client_receive(socket: TcpStream) -> Result<(), Error> {
-    let reader = BufReader::new(socket);
-    let lines = reader.lines();
-    // iteramos las lineas que recibimos de nuestro cliente
-    for line in lines {
-        println!("Recibido del server: {:?}", line?);
-    }
+    client.connect(address)?;
+    let listen_handle = client.listen()?;
+    client.write(&mut stdin())?;
+    listen_handle.join().unwrap();
     Ok(())
 }
