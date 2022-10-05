@@ -1,10 +1,10 @@
 use std::fs::read_to_string;
+use std::io::Error;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
-use std::{env, thread};
-use std::io::Error;
 use std::sync::Arc;
 use std::thread::JoinHandle;
+use std::{env, thread};
 
 use tp_papaneta::bnfparser::{parse, Command};
 use tp_papaneta::utils::tokenizer;
@@ -13,12 +13,10 @@ struct Server {
     addresses: Vec<String>,
 }
 
-impl Server{
-    fn new(filepath: String) -> Server{
+impl Server {
+    fn new(filepath: String) -> Server {
         let addresses = Self::server_setup(filepath).unwrap();
-        Server{
-            addresses,
-        }
+        Server { addresses }
     }
 
     fn server_setup(filepath: String) -> std::io::Result<Vec<String>> {
@@ -59,13 +57,12 @@ impl Server{
         //Por cada cliente que se quiere conectar al servidor, si se conecta con exito se imprime por pantalla
         //conexion establecida. Sin embargo, las procesa 1 a 1.
         let ptr_to_self = Arc::new(self);
-        let mut threads:Vec<JoinHandle<_>> = vec![];
+        let mut threads: Vec<JoinHandle<_>> = vec![];
         for stream in listener.incoming() {
             let aux = ptr_to_self.clone();
             match stream {
                 Ok(stream) => {
                     let handler = thread::spawn(move || {
-
                         //receiver failed to read from the stream
                         match aux.handle_client(stream) {
                             Ok(()) => {
@@ -83,13 +80,13 @@ impl Server{
                 }
             }
         }
-        for handler in threads{
+        for handler in threads {
             handler.join().unwrap();
         }
         Ok(())
     }
 
-    fn execute_command(&self, read: String, socket: &mut TcpStream) -> Result<(),Error>{
+    fn execute_command(&self, read: String, socket: &mut TcpStream) -> Result<(), Error> {
         match parse(read) {
             Command::Pass(_command) => {
                 println!("PASS Not implemented");
@@ -129,12 +126,10 @@ impl Server{
             let read = line?;
             println!("Recibido: {:?}", read);
 
-           self.execute_command(read, &mut socket)?;
-
+            self.execute_command(read, &mut socket)?;
         }
         Ok(())
     }
-
 }
 
 fn main() -> Result<(), ()> {
@@ -151,8 +146,3 @@ fn main() -> Result<(), ()> {
     //server_run(&miServer.addresses[0]).unwrap();
     Ok(())
 }
-
-
-
-
-
