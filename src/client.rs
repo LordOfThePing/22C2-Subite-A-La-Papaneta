@@ -1,6 +1,5 @@
 //! Se conecta mediante TCP a la dirección asignada por argv.
 //! Lee lineas desde stdin y las manda mediante el socket.
-
 use std::env::args;
 use std::io::Write;
 use std::io::{stdin, Error, ErrorKind};
@@ -14,19 +13,19 @@ static CLIENT_ARGS: usize = 3;
 pub struct Client {
     // username: String,
     // nickname: String,
-    sv_hostname: Option<String>,
-    socket: Option<TcpStream>,
+    pub sv_hostname: Option<String>,
+    pub socket: Option<TcpStream>,
 }
 
 impl Client {
-    fn connect(&mut self, server_ip: String) -> Result<(), Error> {
+    pub fn connect(&mut self, server_ip: String) -> Result<(), Error> {
         let socket = TcpStream::connect(&server_ip)?;
         self.socket = Some(socket);
         self.sv_hostname = Some(server_ip);
         Ok(())
     }
 
-    fn listen(&mut self) -> Result<JoinHandle<()>, Error> {
+    pub fn listen(&mut self) -> Result<JoinHandle<()>, Error> {
         match &mut self.socket {
             Some(s) => {
                 let listen_socket = s.try_clone()?;
@@ -49,7 +48,7 @@ impl Client {
         }
     }
 
-    fn write(&mut self, stream: &mut dyn Read) -> Result<(), Error> {
+    pub fn write(&mut self, stream: &mut dyn Read) -> Result<(), Error> {
         match &mut self.socket {
             Some(s) => {
                 let reader = BufReader::new(stream);
@@ -67,34 +66,41 @@ impl Client {
     }
 }
 
-fn main() -> Result<(), Error> {
-    let argv = args().collect::<Vec<String>>();
-    let address;
-    if argv.len() != CLIENT_ARGS {
-        if argv.len() == 1 {
-            address = String::from("127.0.0.1:7878");
-        } else {
-            println!("Cantidad de argumentos inválido");
-            let app_name = &argv[0];
-            println!("{:?} <host> <puerto>", app_name);
-            return Err(Error::new(
-                ErrorKind::Other,
-                "Cantidad de argumentos invalidos",
-            ));
-        }
-    } else {
-        address = argv[1].clone() + ":" + &argv[2];
-    }
 
-    let mut client = Client {
-        sv_hostname: None,
-        socket: None,
-    };
-    println!("Conectándome a {:?}", address);
-    //Hago 2 threads, uno para leer del stdin y mandarlo al server y otro para leer lo que nos mande el server
-    client.connect(address)?;
-    let listen_handle = client.listen()?;
-    client.write(&mut stdin())?;
-    listen_handle.join().unwrap();
-    Ok(())
+
+// fn main() -> Result<(), Error> {
+//     let argv = args().collect::<Vec<String>>();
+//     let address;
+//     if argv.len() != CLIENT_ARGS {
+//         if argv.len() == 1 {
+//             address = String::from("127.0.0.1:7878");
+//         } else {
+//             println!("Cantidad de argumentos inválido");
+//             let app_name = &argv[0];
+//             println!("{:?} <host> <puerto>", app_name);
+//             return Err(Error::new(
+//                 ErrorKind::Other,
+//                 "Cantidad de argumentos invalidos",
+//             ));
+//         }
+//     } else {
+//         address = argv[1].clone() + ":" + &argv[2];
+//     }
+
+//     let mut client = Client {
+//         sv_hostname: None,
+//         socket: None,
+//     };
+//     println!("Conectándome a {:?}", address);
+//     //Hago 2 threads, uno para leer del stdin y mandarlo al server y otro para leer lo que nos mande el server
+//     client.connect(address)?;
+//     let listen_handle = client.listen()?;
+//     client.write(&mut stdin())?;
+//     listen_handle.join().unwrap();
+//     Ok(())
+// }
+
+
+fn initialize() {
+
 }
