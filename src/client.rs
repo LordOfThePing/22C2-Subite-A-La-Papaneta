@@ -35,10 +35,11 @@ impl Client {
                     let lines = reader.lines();
                     // iteramos las lineas que recibimos de nuestro cliente
                     for line in lines {
-                        println!(
-                            "Recibido del server: {:?}",
-                            line.unwrap_or_else(|_| "Error del servidor".to_string())
-                        );
+                       match line {
+                           Ok(line) => {  println!("Recibido del server: {:?}",line );}
+                           Err(e) => {println!("Se corto la conexion: {:?}",e);
+                           break}
+                       }
                     }
                 });
                 Ok(handle)
