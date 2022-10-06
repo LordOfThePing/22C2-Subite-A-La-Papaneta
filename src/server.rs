@@ -3,6 +3,8 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::{env, thread};
 use std::io::Error;
+use std::sync::Arc;
+use std::thread::JoinHandle;
 
 use tp_papaneta::bnfparser::{parse, Command};
 use tp_papaneta::utils::tokenizer;
@@ -51,18 +53,21 @@ impl Server{
         Ok(addresses)
     }
 
-    fn server_run(&self) -> std::io::Result<()> {
+    fn server_run(self) -> std::io::Result<()> {
         //Crea el server en la adress pasada por parametro
         let listener = TcpListener::bind(&self.addresses[0])?;
         //Por cada cliente que se quiere conectar al servidor, si se conecta con exito se imprime por pantalla
         //conexion establecida. Sin embargo, las procesa 1 a 1.
+        let aux = Arc::new(self);
+        let mut threads:Vec<JoinHandle<_>> = vec![];
         for stream in listener.incoming() {
+            let aux2 = aux.clone();
             match stream {
                 Ok(stream) => {
-                    thread::spawn(move || {
-                        //receiver failed to read from the stream
+                    let handler = thread::spawn(move || {
 
-                        match Self::handle_client(stream) {
+                        //receiver failed to read from the stream
+                        match aux2.handle_client(stream) {
                             Ok(()) => {
                                 println!("Cliente cerro la conexion exitosamente.")
                             }
@@ -71,16 +76,20 @@ impl Server{
                             }
                         }
                     });
+                    threads.push(handler);
                 }
                 Err(_) => {
                     println!("Fallo la conexion")
                 }
             }
         }
+        for handler in threads{
+            handler.join();
+        }
         Ok(())
     }
 
-    fn execute_command(read: String, socket: &mut TcpStream) -> Result<(),Error>{
+    fn execute_command(&self, read: String, socket: &mut TcpStream) -> Result<(),Error>{
         match parse(read) {
             Command::Pass(_command) => {
                 println!("PASS Not implemented");
@@ -111,7 +120,7 @@ impl Server{
         Ok(())
     }
 
-    fn handle_client(stream: TcpStream) -> std::io::Result<()> {
+    fn handle_client(&self, stream: TcpStream) -> std::io::Result<()> {
         let mut socket = stream.try_clone()?;
         let reader = BufReader::new(stream);
         let lines = reader.lines();
@@ -120,7 +129,7 @@ impl Server{
             let read = line?;
             println!("Recibido: {:?}", read);
 
-            Self::execute_command(read, &mut socket)?;
+           self.execute_command(read, &mut socket)?;
 
         }
         Ok(())
