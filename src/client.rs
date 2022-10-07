@@ -7,9 +7,12 @@ use std::io::{BufRead, BufReader, Read};
 use std::net::TcpStream;
 use std::thread;
 use std::thread::JoinHandle;
+use gtk::glib;
 
 static CLIENT_ARGS: usize = 3;
-
+pub enum Message {
+    UpdateLabel(String),
+}
 pub struct Client {
     // username: String,
     // nickname: String,
@@ -25,7 +28,7 @@ impl Client {
         Ok(())
     }
 
-    pub fn listen(&mut self) -> Result<JoinHandle<()>, Error> {
+    pub fn listen(&mut self, pipe: glib::Sender<Message>) -> Result<JoinHandle<()>, Error> {
         match &mut self.socket {
             Some(s) => {
                 let listen_socket = s.try_clone()?;
@@ -35,7 +38,9 @@ impl Client {
                     // iteramos las lineas que recibimos de nuestro cliente
                     for line in lines {
                        match line {
-                           Ok(line) => {  println!("Recibido del server: {:?}",line );}
+                           Ok(line) => {  println!("Recibido del server: {:?}",line );
+                           pipe.send(Message::UpdateLabel(line));
+                           }
                            Err(e) => {println!("Se corto la conexion: {:?}",e);
                            break}
                        }
@@ -48,17 +53,14 @@ impl Client {
         }
     }
 
-    pub fn write(&mut self, stream: &mut dyn Read) -> Result<(), Error> {
+    pub fn write(&mut self, line: String) -> Result<(), Error> {
         match &mut self.socket {
             Some(s) => {
-                let reader = BufReader::new(stream);
-                for line in reader.lines().flatten() {
                     // lines nos devuelve un iterador de Result(string), agarramos el string adentro
                     println!("Enviando: {:?}", line);
                     s.write_all(line.as_bytes())?;
                     // El reader le quita el salto de linea, así que se lo mando aparte
                     s.write_all("\n".as_bytes())?;
-                }
                 Ok(())
             }
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
@@ -99,8 +101,3 @@ impl Client {
 //     listen_handle.join().unwrap();
 //     Ok(())
 // }
-
-
-fn initialize() {
-
-}

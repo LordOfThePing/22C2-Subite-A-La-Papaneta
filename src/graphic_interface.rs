@@ -4,7 +4,8 @@ use std::io::{stdin, Error};
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 use gtk::prelude::*;
-use gtk::{Align, Application, ApplicationWindow, Button, Entry, Label, Orientation};
+use gtk::{Align, Application, ApplicationWindow, Button, Entry, glib, Label, Orientation};
+use tp_papaneta::client::Message;
 
 
 fn main() {
@@ -15,6 +16,8 @@ fn main() {
     app.connect_activate(on_activate);
     app.run();
 }
+
+
 
 fn on_activate(app: &Application) {
     let win = ApplicationWindow::builder()
@@ -57,48 +60,63 @@ fn on_activate(app: &Application) {
         sv_hostname: None,
         socket: None,
     };
+    let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
     let arc = Arc::new(Mutex::new(client));
     let mut aux = arc.clone();
+    let mut pipe_aux = sender.clone();
+
+    let button_copy = button.clone();
+    let label_copy = label.clone();
     button.connect_clicked(move |_| {
         let mut aux2 =  aux.lock().unwrap();
         match &aux2.socket{
-            Some(_) => {println!("Ya estas conectado pibe");}
+            Some(_) => {
+                match aux2.write(text_copy.text().to_string()){
+                    Ok(()) => {println!("Mensaje enviado")}
+                    Err(e) => {println!("Error al enviar mensaje")}
+                }
+            }
             None => {
                 println!("Conectandose a: {}", text_copy.text());
                 match aux2.connect(text_copy.text().to_string()){
-                    Ok(()) => {println!("Conectado exitosamente")}
+                    Ok(()) => {
+                        println!("Conectado exitosamente");
+                        label_copy.set_text("Ingrese su mensaje");
+                        button_copy.set_label("Enviar");
+                        aux2.listen(pipe_aux.clone());
+                    }
                     Err(e) => {println!("Error en la conexion {}",e)}
                 }
             }
         }
     });
-    let button2 = Button::builder()
+    let respuesta_server = Label::builder()
         .margin_top(10)
         .margin_bottom(10)
         .margin_start(10)
         .margin_end(10)
         .halign(Align::Center)
         .valign(Align::Center)
-        .label("Chequear conexion")
+        .label("Respuesta server")
         .build();
-    let aux2 = arc.clone();
-    button2.connect_clicked(move |_| {
-        let mut a =  aux2.lock().unwrap();
-        match &a.sv_hostname{
-            Some(s) => {println!("Conectado a {}", s);}
-            None => {
-                println!("Conectadi");
 
-            }
+    let respuesta_clone = respuesta_server.clone();
+    receiver.attach(None, move |msg| {
+        match msg {
+            Message::UpdateLabel(text) => respuesta_clone.set_text(text.as_str()),
         }
+        // Returning false here would close the receiver
+        // and have senders fail
+        glib::Continue(true)
     });
+
     let gtk_box = gtk::Box::builder()
         .orientation(Orientation::Vertical)
         .build();
     gtk_box.add(&label);
     gtk_box.add(&text);
     gtk_box.add(&button);
-    gtk_box.add(&button2);
+    gtk_box.add(&respuesta_server);
     win.set_child(Some(&gtk_box));
 
     win.show_all();
