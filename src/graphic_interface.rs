@@ -1,12 +1,11 @@
+use gtk::prelude::*;
+use gtk::{glib, Align, Application, ApplicationWindow, Button, Entry, Label, Orientation};
 use std::borrow::BorrowMut;
-use tp_papaneta::client;
 use std::io::{stdin, Error};
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
-use gtk::prelude::*;
-use gtk::{Align, Application, ApplicationWindow, Button, Entry, glib, Label, Orientation};
+use tp_papaneta::client;
 use tp_papaneta::client::Message;
-
 
 fn main() {
     let app = Application::builder()
@@ -17,8 +16,6 @@ fn main() {
     app.run();
 }
 
-
-
 fn on_activate(app: &Application) {
     let win = ApplicationWindow::builder()
         .application(app)
@@ -27,7 +24,7 @@ fn on_activate(app: &Application) {
         .title("Internet Rust Chat")
         .build();
 
-    let label =Label::builder()
+    let label = Label::builder()
         .margin_top(10)
         .margin_bottom(10)
         .margin_start(10)
@@ -68,24 +65,28 @@ fn on_activate(app: &Application) {
     let button_copy = button.clone();
     let label_copy = label.clone();
     button.connect_clicked(move |_| {
-        let mut aux2 =  aux.lock().unwrap();
-        match &aux2.socket{
-            Some(_) => {
-                match aux2.write(text_copy.text().to_string()){
-                    Ok(()) => {println!("Mensaje enviado")}
-                    Err(e) => {println!("Error al enviar mensaje")}
+        let mut aux2 = aux.lock().unwrap();
+        match &aux2.socket {
+            Some(_) => match aux2.write(text_copy.text().to_string()) {
+                Ok(()) => {
+                    println!("Mensaje enviado")
                 }
-            }
+                Err(_e) => {
+                    println!("Error al enviar mensaje")
+                }
+            },
             None => {
                 println!("Conectandose a: {}", text_copy.text());
-                match aux2.connect(text_copy.text().to_string()){
+                match aux2.connect(text_copy.text().to_string()) {
                     Ok(()) => {
                         println!("Conectado exitosamente");
                         label_copy.set_text("Ingrese su mensaje");
                         button_copy.set_label("Enviar");
                         aux2.listen(pipe_aux.clone());
                     }
-                    Err(e) => {println!("Error en la conexion {}",e)}
+                    Err(e) => {
+                        println!("Error en la conexion {}", e)
+                    }
                 }
             }
         }

@@ -1,15 +1,13 @@
 //! Se conecta mediante TCP a la dirección asignada por argv.
 //! Lee lineas desde stdin y las manda mediante el socket.
-use std::env::args;
+use gtk::glib;
 use std::io::Write;
-use std::io::{stdin, Error, ErrorKind};
-use std::io::{BufRead, BufReader, Read};
+use std::io::{Error, ErrorKind};
+use std::io::{BufRead, BufReader};
 use std::net::TcpStream;
 use std::thread;
 use std::thread::JoinHandle;
-use gtk::glib;
 
-static CLIENT_ARGS: usize = 3;
 pub enum Message {
     UpdateLabel(String),
 }
@@ -37,13 +35,16 @@ impl Client {
                     let lines = reader.lines();
                     // iteramos las lineas que recibimos de nuestro cliente
                     for line in lines {
-                       match line {
-                           Ok(line) => {  println!("Recibido del server: {:?}",line );
-                           pipe.send(Message::UpdateLabel(line));
-                           }
-                           Err(e) => {println!("Se corto la conexion: {:?}",e);
-                           break}
-                       }
+                        match line {
+                            Ok(line) => {
+                                println!("Recibido del server: {:?}", line);
+                                pipe.send(Message::UpdateLabel(line));
+                            }
+                            Err(e) => {
+                                println!("Se corto la conexion: {:?}", e);
+                                break;
+                            }
+                        }
                     }
                 });
                 Ok(handle)
@@ -56,19 +57,17 @@ impl Client {
     pub fn write(&mut self, line: String) -> Result<(), Error> {
         match &mut self.socket {
             Some(s) => {
-                    // lines nos devuelve un iterador de Result(string), agarramos el string adentro
-                    println!("Enviando: {:?}", line);
-                    s.write_all(line.as_bytes())?;
-                    // El reader le quita el salto de linea, así que se lo mando aparte
-                    s.write_all("\n".as_bytes())?;
+                // lines nos devuelve un iterador de Result(string), agarramos el string adentro
+                println!("Enviando: {:?}", line);
+                s.write_all(line.as_bytes())?;
+                // El reader le quita el salto de linea, así que se lo mando aparte
+                s.write_all("\n".as_bytes())?;
                 Ok(())
             }
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
     }
 }
-
-
 
 // fn main() -> Result<(), Error> {
 //     let argv = args().collect::<Vec<String>>();
