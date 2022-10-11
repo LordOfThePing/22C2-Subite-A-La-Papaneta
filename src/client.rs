@@ -2,8 +2,8 @@
 //! Lee lineas desde stdin y las manda mediante el socket.
 use gtk::glib;
 use std::io::Write;
-use std::io::{Error, ErrorKind};
 use std::io::{BufRead, BufReader};
+use std::io::{Error, ErrorKind};
 use std::net::TcpStream;
 use std::thread;
 use std::thread::JoinHandle;
@@ -38,7 +38,7 @@ impl Client {
                         match line {
                             Ok(line) => {
                                 println!("Recibido del server: {:?}", line);
-                                pipe.send(Message::UpdateLabel(line));
+                                pipe.send(Message::UpdateLabel(line)).unwrap();
                             }
                             Err(e) => {
                                 println!("Se corto la conexion: {:?}", e);

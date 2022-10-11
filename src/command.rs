@@ -1,25 +1,32 @@
+use crate::server_lib::Server;
 use std::sync::{Arc, Mutex};
-use crate::client_info::ClientInfo;
 
 pub struct Command {
     pub executable: Box<dyn CommandType>,
-    pub client: Option<Arc<Mutex<ClientInfo>>>,
+    pub server: Option<Arc<Mutex<Server>>>,
+    pub client_id: Option<usize>,
 }
 
 impl Command {
-    pub fn execute(&self) -> CommandResult{
-        match &self.client {
-            Some(c) => {
-                self.executable.execute(c)
-            }
-            None => {
-                CommandResult::Error("No client for command\n".to_string())
-            }
+    pub fn execute(&self) -> CommandResult {
+        match (&self.server, &self.client_id) {
+            (Some(sv), Some(c_id)) => self.executable.execute(sv.clone(), *c_id),
+            _ => CommandResult::Error("No client for command\n".to_string()),
         }
     }
 
-    pub fn client(&mut self, client: Arc<Mutex<ClientInfo>>) -> &Self{
-        self.client = Some(client);
+    pub fn set_client(&mut self, client_id: usize) -> &mut Self {
+        match self.client_id {
+            None => self.client_id = Some(client_id),
+            Some(_c) => {
+                println!("Cannot replace client id\n")
+            }
+        }
+        self
+    }
+
+    pub fn set_server(&mut self, server: Arc<Mutex<Server>>) -> &mut Self {
+        self.server = Some(server);
         self
     }
 }
@@ -31,14 +38,14 @@ pub enum CommandResult {
 }
 
 impl CommandResult {
-    pub fn to_string(&self) -> String{
+    pub fn to_string(&self) -> String {
         match &self {
             CommandResult::Success(msg) => {
-                format!("OK: {}", msg).to_string()        
+                format!("OK: {}", msg)
             }
 
             CommandResult::Error(msg) => {
-                format!("Error: {}", msg).to_string()
+                format!("Error: {}", msg)
             }
         }
     }
@@ -79,55 +86,49 @@ pub struct Quit {
 #[derive(Debug, PartialEq, Eq)]
 pub struct NoCMD {}
 
-
 pub trait CommandType {
-    fn execute(&self, client: &Arc<Mutex<ClientInfo>>) -> CommandResult;
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: usize) -> CommandResult;
 }
 
 impl CommandType for Pass {
-    fn execute(&self, client: &Arc<Mutex<ClientInfo>>)-> CommandResult {
-        let mut client = client.lock().unwrap();
-        client.password = Some(self.password.clone());
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: usize) -> CommandResult {
+        server
+            .lock()
+            .unwrap()
+            .set_client_password(client_id, Some(self.password.clone()));
         CommandResult::Success(String::from("Contraseña Guardada\n"))
     }
 }
 
 impl CommandType for Nick {
-    fn execute(&self, client: &Arc<Mutex<ClientInfo>>)-> CommandResult {
-        let mut client = client.lock().unwrap();
-        match client.password {
-            Some(_) => {
-                client.nickname = Some(self.nickname.clone());
-                CommandResult::Success(String::from("Nickname Guardado\n"))
-            }
-
-            None => {
-                CommandResult::Error(String::from("Debe executar el comando PASS primero\n"))
-            }
-        }
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: usize) -> CommandResult {
+        server
+            .lock()
+            .unwrap()
+            .set_client_nickname(client_id, self.nickname.clone())
     }
 }
 
 impl CommandType for User {
-    fn execute(&self, client: &Arc<Mutex<ClientInfo>>)-> CommandResult {
-        CommandResult::Success(String::from(format!("{:?}\n", &self)))
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
+        CommandResult::Success(format!("{:?}\n", &self))
     }
 }
 
 impl CommandType for Oper {
-    fn execute(&self, client: &Arc<Mutex<ClientInfo>>)-> CommandResult {
-        CommandResult::Success(String::from(format!("{:?}\n", &self)))
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
+        CommandResult::Success(format!("{:?}\n", &self))
     }
 }
 
 impl CommandType for Quit {
-    fn execute(&self, client: &Arc<Mutex<ClientInfo>>)-> CommandResult {
-        CommandResult::Success(String::from(format!("{:?}\n", &self)))
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
+        CommandResult::Success(format!("{:?}\n", &self))
     }
 }
 
 impl CommandType for NoCMD {
-    fn execute(&self, client: &Arc<Mutex<ClientInfo>>)-> CommandResult {
-        CommandResult::Success(String::from("Not Implemented\n"))
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
+        CommandResult::Success("Not Implemented\n".to_string())
     }
 }

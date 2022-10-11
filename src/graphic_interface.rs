@@ -1,8 +1,5 @@
 use gtk::prelude::*;
 use gtk::{glib, Align, Application, ApplicationWindow, Button, Entry, Label, Orientation};
-use std::borrow::BorrowMut;
-use std::io::{stdin, Error};
-use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 use tp_papaneta::client;
 use tp_papaneta::client::Message;
@@ -53,14 +50,14 @@ fn on_activate(app: &Application) {
         .build();
 
     let text_copy = text.clone();
-    let mut client = client::Client {
+    let client = client::Client {
         sv_hostname: None,
         socket: None,
     };
     let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
     let arc = Arc::new(Mutex::new(client));
-    let mut aux = arc.clone();
-    let mut pipe_aux = sender.clone();
+    let aux = arc;
+    let pipe_aux = sender;
 
     let button_copy = button.clone();
     let label_copy = label.clone();
@@ -82,7 +79,7 @@ fn on_activate(app: &Application) {
                         println!("Conectado exitosamente");
                         label_copy.set_text("Ingrese su mensaje");
                         button_copy.set_label("Enviar");
-                        aux2.listen(pipe_aux.clone());
+                        aux2.listen(pipe_aux.clone()).unwrap();
                     }
                     Err(e) => {
                         println!("Error en la conexion {}", e)

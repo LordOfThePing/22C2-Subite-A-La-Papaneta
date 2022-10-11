@@ -1,5 +1,6 @@
 use std::env;
-use tp_papaneta::server_lib::*;
+use tp_papaneta::server_factory::ServerFactory;
+use tp_papaneta::server_lib::Server;
 
 fn main() -> Result<(), ()> {
     // La address en realidad la sacariamos o de args al programa o de un archivo configuracion?
@@ -10,8 +11,18 @@ fn main() -> Result<(), ()> {
         filepath = args[1].clone();
     }
     println!("{}", args[1]);
-    let mi_server: Server = Server::new(filepath);
-    mi_server.server_run().unwrap();
+    let server = create_server(
+        tp_papaneta::default_server_factory::DefaultServerFactory {},
+        filepath,
+    );
+    server.run().unwrap();
     //server_run(&miServer.addresses[0]).unwrap();
     Ok(())
+}
+
+fn create_server<T>(factory: T, filepath: String) -> Server
+where
+    T: ServerFactory,
+{
+    factory.create_server(filepath)
 }

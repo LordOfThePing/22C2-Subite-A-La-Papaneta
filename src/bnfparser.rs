@@ -7,15 +7,17 @@ pub fn parse(line: String) -> Command {
     if tokens.is_empty() {
         return Command {
             executable: Box::new(NoCMD {}),
-            client: None,
+            server: None,
+            client_id: None,
         };
     }
 
     let prefix = parse_prefix(&mut tokens);
     let cmd = parse_aux(tokens, prefix);
-    return Command {
+    Command {
         executable: cmd,
-        client: None,
+        server: None,
+        client_id: None,
     }
 }
 
