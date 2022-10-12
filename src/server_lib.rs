@@ -1,3 +1,4 @@
+use std::io::{Error, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -25,7 +26,8 @@ impl Server {
         for stream in listener.incoming() {
             match stream {
                 Ok(stream) => {
-                    let new_client = ClientInfo::new();
+
+                    let new_client = ClientInfo::new(Arc::new(stream.try_clone().unwrap()));
                     let mut guard = server.lock().unwrap();
                     let client_id = guard.add_client(&new_client);
                     println!("New client with id: {}", &client_id);
@@ -84,7 +86,7 @@ impl Server {
         }
     }
 
-    fn get_client_by_nickname(&mut self, nickname: String) -> Option<Arc<Mutex<ClientInfo>>> {
+    pub fn get_client_by_nickname(&mut self, nickname: String) -> Option<Arc<Mutex<ClientInfo>>> {
         let vec_mutex = self.clients_info.clone();
         let vec = vec_mutex.lock().unwrap();
         for client in vec.iter() {
@@ -127,4 +129,11 @@ impl Server {
             }
         }
     }
+    pub fn send_message_to_client(&mut self, client: ClientInfo, msg: String) -> Result<(),Error> {
+        let mut client_stream = client.stream.try_clone()?;
+        client_stream.write_all(msg.as_bytes());
+        client_stream.write_all("\n".as_bytes());
+        Ok(())
+    }
+
 }
