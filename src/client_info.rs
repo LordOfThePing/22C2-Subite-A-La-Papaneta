@@ -1,15 +1,20 @@
+use std::net::TcpStream;
+use std::sync::Arc;
+
 #[derive(Clone)]
 pub struct ClientInfo {
     pub username: Option<String>,
     pub nickname: Option<String>,
     pub password: Option<String>,
+    pub stream: Arc<TcpStream>
 }
 impl ClientInfo {
-    pub fn new() -> Self {
+    pub fn new(stream: Arc<TcpStream>) -> Self {
         Self {
             nickname: None,
             username: None,
             password: None,
+            stream
         }
     }
     pub fn set_nickname(&mut self, desired_nickname: Option<String>) {

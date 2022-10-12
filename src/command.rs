@@ -1,6 +1,7 @@
 use crate::server_lib::Server;
 use std::sync::{Arc, Mutex};
 
+
 pub struct Command {
     pub executable: Box<dyn CommandType>,
     pub server: Option<Arc<Mutex<Server>>>,
@@ -84,6 +85,12 @@ pub struct Quit {
 }
 
 #[derive(Debug, PartialEq, Eq)]
+pub struct PrivMsg {
+    pub receivers: Vec<String>,
+    pub message: String
+}
+
+#[derive(Debug, PartialEq, Eq)]
 pub struct NoCMD {}
 
 pub trait CommandType {
@@ -126,7 +133,21 @@ impl CommandType for Quit {
         CommandResult::Success(format!("{:?}\n", &self))
     }
 }
+impl CommandType for PrivMsg {
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
+        let mut sv_aux = server.lock().unwrap();
+       for receiver in &self.receivers{
+           match sv_aux.get_client_by_nickname(receiver.to_string()){
+               None => {}
+               Some(client) => {
 
+                    sv_aux.send_message_to_client(client.lock().unwrap().clone(), self.message.clone());
+               }
+           }
+       }
+        CommandResult::Success(String::from("Mensaje enviado\n"))
+    }
+}
 impl CommandType for NoCMD {
     fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
         CommandResult::Success("Not Implemented\n".to_string())
