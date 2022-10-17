@@ -135,17 +135,8 @@ impl CommandType for Quit {
 }
 impl CommandType for PrivMsg {
     fn execute(&self, server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
-        let mut sv_aux = server.lock().unwrap();
-       for receiver in &self.receivers{
-           match sv_aux.get_client_by_nickname(receiver.to_string()){
-               None => {}
-               Some(client) => {
+        server.lock().unwrap().send_message_to_receivers(self.receivers.clone(), self.message.clone())
 
-                    sv_aux.send_message_to_client(client.lock().unwrap().clone(), self.message.clone());
-               }
-           }
-       }
-        CommandResult::Success(String::from("Mensaje enviado\n"))
     }
 }
 impl CommandType for NoCMD {

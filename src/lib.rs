@@ -8,3 +8,5 @@ pub mod default_server_factory;
 pub mod server_factory;
 pub mod server_lib;
 pub mod utils;
+pub mod observer;
+pub mod client_view_controller;
