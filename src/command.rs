@@ -141,7 +141,7 @@ impl CommandType for PrivMsg {
                None => {}
                Some(client) => {
 
-                    sv_aux.send_message_to_client(client.lock().unwrap().clone(), self.message.clone());
+                    sv_aux.send_message_to_client(client.lock().unwrap().clone(), self.message.clone()).unwrap();
                }
            }
        }

@@ -131,8 +131,8 @@ impl Server {
     }
     pub fn send_message_to_client(&mut self, client: ClientInfo, msg: String) -> Result<(),Error> {
         let mut client_stream = client.stream.try_clone()?;
-        client_stream.write_all(msg.as_bytes());
-        client_stream.write_all("\n".as_bytes());
+        client_stream.write_all(msg.as_bytes())?;
+        client_stream.write_all("\n".as_bytes())?;
         Ok(())
     }
 
