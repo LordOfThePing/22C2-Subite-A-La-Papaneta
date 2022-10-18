@@ -1,16 +1,16 @@
 //! Se conecta mediante TCP a la dirección asignada por argv.
 //! Lee lineas desde stdin y las manda mediante el socket.
-use gtk::glib;
 use std::io::Write;
 use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
 use std::net::TcpStream;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::thread::JoinHandle;
+use crate::client_view_controller::ClientViewController;
+use crate::observer::Observer;
 
-pub enum Message {
-    UpdateLabel(String),
-}
+
 pub struct Client {
     // username: String,
     // nickname: String,
@@ -19,6 +19,12 @@ pub struct Client {
 }
 
 impl Client {
+    pub fn new() -> Client{
+        Client{
+            sv_hostname: None,
+            socket: None,
+        }
+    }
     pub fn connect(&mut self, server_ip: String) -> Result<(), Error> {
         let socket = TcpStream::connect(&server_ip)?;
         self.socket = Some(socket);
@@ -26,8 +32,8 @@ impl Client {
         Ok(())
     }
 
-    pub fn listen(&mut self, pipe: glib::Sender<Message>) -> Result<JoinHandle<()>, Error> {
-        match &mut self.socket {
+    pub fn listen(&self, wrapped_observers: Vec<Arc<Mutex<ClientViewController>>>) -> Result<JoinHandle<()>, Error> {
+        match &self.socket {
             Some(s) => {
                 let listen_socket = s.try_clone()?;
                 let handle = thread::spawn(move || {
@@ -38,7 +44,10 @@ impl Client {
                         match line {
                             Ok(line) => {
                                 println!("Recibido del server: {:?}", line);
-                                pipe.send(Message::UpdateLabel(line)).unwrap();
+                                for wrapped_observer in wrapped_observers.clone() {
+                                    let mut observer = wrapped_observer.lock().unwrap();
+                                    observer.on_notify(line.clone());
+                                }
                             }
                             Err(e) => {
                                 println!("Se corto la conexion: {:?}", e);

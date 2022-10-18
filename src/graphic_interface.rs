@@ -2,7 +2,7 @@ use gtk::prelude::*;
 use gtk::{glib, Align, Application, ApplicationWindow, Button, Entry, Label, Orientation};
 use std::sync::{Arc, Mutex};
 use tp_papaneta::client;
-use tp_papaneta::client::Message;
+use tp_papaneta::client_view_controller::*;
 
 fn main() {
     let app = Application::builder()
@@ -50,15 +50,16 @@ fn on_activate(app: &Application) {
         .build();
 
     let text_copy = text.clone();
-    let client = client::Client {
-        sv_hostname: None,
-        socket: None,
-    };
+    let mut client = client::Client::new();
     let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
+
+    let pipe_aux = sender;
+    let cvc = ClientViewController::new(pipe_aux);
+    let cvcarc = Arc::new(Mutex::new(cvc));
+    let mut vec = vec![];
+    vec.push(cvcarc.clone());
     let arc = Arc::new(Mutex::new(client));
     let aux = arc;
-    let pipe_aux = sender;
-
     let button_copy = button.clone();
     let label_copy = label.clone();
     button.connect_clicked(move |_| {
@@ -79,7 +80,7 @@ fn on_activate(app: &Application) {
                         println!("Conectado exitosamente");
                         label_copy.set_text("Ingrese su mensaje");
                         button_copy.set_label("Enviar");
-                        aux2.listen(pipe_aux.clone()).unwrap();
+                        aux2.listen(vec.clone()).unwrap();
                     }
                     Err(e) => {
                         println!("Error en la conexion {}", e)
