@@ -56,8 +56,8 @@ fn on_activate(app: &Application) {
     let pipe_aux = sender;
     let cvc = ClientViewController::new(pipe_aux);
     let cvcarc = Arc::new(Mutex::new(cvc));
-    let mut vec = vec![];
-    vec.push(cvcarc.clone());
+    // let mut vec = vec![];
+    let vec = vec![cvcarc];
     let arc = Arc::new(Mutex::new(client));
     let aux = arc;
     let button_copy = button.clone();

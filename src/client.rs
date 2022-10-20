@@ -18,6 +18,13 @@ pub struct Client {
     pub socket: Option<TcpStream>,
 }
 
+impl Default for Client {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+    
+
 impl Client {
     pub fn new() -> Client{
         Client{
