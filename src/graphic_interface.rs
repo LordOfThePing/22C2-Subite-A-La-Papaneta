@@ -50,7 +50,7 @@ fn on_activate(app: &Application) {
         .build();
 
     let text_copy = text.clone();
-    let mut client = client::Client::new();
+    let client = client::Client::new();
     let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
 
     let pipe_aux = sender;

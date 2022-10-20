@@ -18,6 +18,9 @@ impl ClientViewController{
 }
 impl Observer for ClientViewController {
     fn on_notify(&mut self, event: String) {
-        self.pipe.send(Message::UpdateLabel(event));
+        match self.pipe.send(Message::UpdateLabel(event)){ 
+            Ok(()) => println!("Mensaje enviado al pipe"),
+            Err(_) => println!("Error al enviar al pipe")
+        }
     }
 }

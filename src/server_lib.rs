@@ -140,7 +140,7 @@ impl Server {
                 }
                 Some(client) => {
 
-                    self.send_message_to_client(client.lock().unwrap().clone(), message.clone());
+                    self.send_message_to_client(client.lock().unwrap().clone(), message.clone()).unwrap();
                 }
             }
         }
