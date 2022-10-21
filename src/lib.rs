@@ -11,3 +11,4 @@ pub mod server_lib;
 pub mod utils;
 pub mod observer;
 pub mod client_view_controller;
+pub mod thread_pool;
