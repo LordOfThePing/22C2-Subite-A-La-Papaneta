@@ -29,19 +29,19 @@ impl Server {
         let mut channel_pairs: Vec<(Sender<String>, Receiver<(i32, String)>)> = vec![];
         loop {
             //Establish connection with one client from the queue
-            if let Ok(new_stream) = listener.accept() {
+            if let Ok((new_stream, _address)) = listener.accept() {
                 //Channels with Client Handlers
                 let (tx, rx): (Sender<(i32, String)>, Receiver<(i32, String)>) =
                     mpsc::channel();
                 let (tx2, rx2): (Sender<String>, Receiver<String>) = mpsc::channel();
                 channel_pairs.push((tx2, rx));
                 //Add new Client To Repository
-                let new_client = ClientInfo::new(Arc::new(new_stream.0.try_clone().unwrap()));
+                let new_client = ClientInfo::new(Arc::new(new_stream.try_clone().unwrap()));
                 let client_id = client_repository.write().unwrap().add_client(new_client);
                 println!("New client with id: {}", &client_id);
                 let client_handler = DefaultClientHandler {};
                 let handler = thread::spawn(move || {
-                    match client_handler.handle_client(new_stream.0, tx, rx2, client_id) {
+                    match client_handler.handle_client(new_stream, tx, rx2, client_id) {
                         Ok(_) => {}
                         Err(e) => {
                             println!("Error in Client Handler: {:?}", e)
