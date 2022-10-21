@@ -1,135 +1,143 @@
 use std::io::{Error, Write};
 use std::net::TcpListener;
-use std::sync::{Arc, Mutex};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, RwLock};
 use std::thread;
 use std::thread::JoinHandle;
 
+use crate::bnfparser;
 use crate::client_handler::ClientHandler;
 use crate::client_info::ClientInfo;
+use crate::client_repository::ClientRepository;
 use crate::command::CommandResult;
 use crate::default_client_handler::DefaultClientHandler;
 
 pub struct Server {
     pub addresses: Vec<String>,
-    pub clients_info: Arc<Mutex<Vec<Arc<Mutex<ClientInfo>>>>>,
+    pub clients: Arc<RwLock<dyn ClientRepository>>,
+    pub num_of_workers: i32,
 }
 
 impl Server {
     pub fn run(self) -> std::io::Result<()> {
         //Crea el server en la adress pasada por parametro
         let listener = TcpListener::bind(&self.addresses[0])?;
-        //Por cada cliente que se quiere conectar al servidor, si se conecta con exito se imprime por pantalla
-        //conexion establecida. Sin embargo, las procesa 1 a 1.
-        let server = Arc::new(Mutex::new(self));
+        listener.set_nonblocking(true).unwrap();
+        let mut server = self;
+        let client_repository = server.clients.clone();
         let mut threads: Vec<JoinHandle<_>> = vec![];
-
-        for stream in listener.incoming() {
-            match stream {
-                Ok(stream) => {
-
-                    let new_client = ClientInfo::new(Arc::new(stream.try_clone().unwrap()));
-                    let mut guard = server.lock().unwrap();
-                    let client_id = guard.add_client(&new_client);
-                    println!("New client with id: {}", &client_id);
-                    drop(guard);
-                    let server_cpy = server.clone();
-                    let client_handler = DefaultClientHandler {};
-                    let handler = thread::spawn(move || {
-                        match client_handler.handle_client(stream, server_cpy, client_id) {
-                            //Cuando el cliente cierra la conexion por algun motivo
-                            //Deberiamos eliminarlo de la lista de clientes.
-                            Ok(()) => {
-                                println!("Cliente cerro la conexion exitosamente.")
-                            }
-                            Err(e) => {
-                                println!("Cliente cerro la conexion. {:?}", e);
-                            }
+        let mut channel_pairs: Vec<(Sender<String>, Receiver<(i32, String)>)> = vec![];
+        loop {
+            //Establish connection with one client from the queue
+            if let Ok(new_stream) = listener.accept() {
+                //Channels with Client Handlers
+                let (tx, rx): (Sender<(i32, String)>, Receiver<(i32, String)>) =
+                    mpsc::channel();
+                let (tx2, rx2): (Sender<String>, Receiver<String>) = mpsc::channel();
+                channel_pairs.push((tx2, rx));
+                //Add new Client To Repository
+                let new_client = ClientInfo::new(Arc::new(new_stream.0.try_clone().unwrap()));
+                let client_id = client_repository.write().unwrap().add_client(new_client);
+                println!("New client with id: {}", &client_id);
+                let client_handler = DefaultClientHandler {};
+                let handler = thread::spawn(move || {
+                    match client_handler.handle_client(new_stream.0, tx, rx2, client_id) {
+                        Ok(_) => {}
+                        Err(e) => {
+                            println!("Error in Client Handler: {:?}", e)
                         }
-                    });
-                    threads.push(handler);
+                    }
+                });
+                threads.push(handler);
+            }
+
+            //Execute commands
+            for channel_pair in &channel_pairs {
+                let (tx, rx) = &channel_pair;
+                if let Ok((client_id, cmd)) = rx.try_recv(){
+                    let result = bnfparser::parse(cmd)
+                        .set_client(client_id)
+                        .execute(&mut server);
+                    let msg = match result {
+                        CommandResult::Success(t) => t.clone(),
+                        CommandResult::Error(t) => t.clone(),
+                    };
+                    tx.send(msg);                    
                 }
-                Err(_) => {
-                    println!("Fallo la conexion")
+            }
+
+            //Join finished handles
+            for i in 0..threads.len() {
+                if threads.get(i).unwrap().is_finished() {
+                    let t = threads.remove(i);
+                    t.join().unwrap();
+                    println!("Client with id {} Disconnected", i);
                 }
             }
         }
-        for handler in threads {
-            handler.join().unwrap();
-        }
-        Ok(())
-    }
-
-    pub fn add_client(&mut self, new_client: &ClientInfo) -> usize {
-        let mut vec = self.clients_info.lock().unwrap();
-        let new_client_aux = new_client.clone();
-        vec.push(Arc::new(Mutex::new(new_client_aux)));
-        vec.len()
-    }
-
-    pub fn get_client(&mut self, client_id: usize) -> Option<Arc<Mutex<ClientInfo>>> {
-        let vec = &self.clients_info.lock().unwrap();
-        let client_info = vec.get(client_id - 1);
-        client_info.cloned()
     }
 
     pub fn set_client_password(
         &mut self,
-        client_id: usize,
+        client_id: i32,
         password: Option<String>,
     ) -> CommandResult {
-        let vec = self.clients_info.lock().unwrap();
-        match vec.get(client_id - 1) {
-            Some(client_mutex) => {
-                let mut client = client_mutex.lock().unwrap();
-                client.set_password(password);
-                CommandResult::Success("Contraseña Guardada\n".to_string())
-            }
-            None => CommandResult::Error("Error Guardando Contraseña\n".to_string()),
-        }
-    }
-
-    pub fn get_client_by_nickname(&mut self, nickname: String) -> Option<Arc<Mutex<ClientInfo>>> {
-        let vec_mutex = self.clients_info.clone();
-        let vec = vec_mutex.lock().unwrap();
-        for client in vec.iter() {
-            if client.lock().unwrap().get_nickname() == Some(nickname.clone()) {
-                // drop(vec);
-                return Some(client.to_owned());
-            }
-        }
-        None
+        let mut clients = self.clients.write().unwrap();
+        let client = clients.get_client_mut_by_id(client_id).unwrap();
+        client.set_password(password);
+        CommandResult::Success("Contraseña Guardada\n".to_string())
     }
 
     pub fn set_client_nickname(
         &mut self,
-        client_id: usize,
+        client_id: i32,
         desired_nickname: String,
     ) -> CommandResult {
-        let client_mutex = self.get_client(client_id);
-        if client_mutex.is_none() {
-            return CommandResult::Error("No se econtró el usuario\n".to_string());
-        }
-        let client_mutex = client_mutex.unwrap();
-        let client = client_mutex.lock().unwrap();
-
-        if client.get_password().is_none() {
-            return CommandResult::Error("Debe introducir su contraseña primero\n".to_string());
-        }
-
-        drop(client);
-        match self.get_client_by_nickname(desired_nickname.clone()) {
-            Some(c) => {
-                c.lock().unwrap().set_nickname(None);
-                CommandResult::Error("El nickname estaba en uso\n".to_string())
-            }
-
-            None => {
-                let client_mutex = self.get_client(client_id).unwrap();
-                let mut client = client_mutex.lock().unwrap();
+        let mut clients = self.clients.write().unwrap();
+        let nickname_available = clients
+            .get_client_by_nickname(desired_nickname.clone())
+            .is_none();
+        let client = clients.get_client_mut_by_id(client_id).unwrap();
+        if client.get_password().is_some() {
+            if nickname_available {
                 client.set_nickname(Some(desired_nickname));
                 CommandResult::Success("Nickname guardado\n".to_string())
+            } else {
+                let conflicting_client = clients
+                    .get_client_mut_by_nickname(desired_nickname)
+                    .unwrap();
+                conflicting_client.set_nickname(None);
+                CommandResult::Error("El nickname estaba en uso\n".to_string())
+            }
+        } else {
+            CommandResult::Error("Debe introducir una contraseña primero\n".to_string())
+        }
+    }
+
+    pub fn send_message_to_receivers(&mut self, receivers: Vec<String>, message: String) -> CommandResult{
+        for receiver in receivers{
+            //El receiver podria ser un channel o un generico, se haria el match del receiver aca.
+            let mut clients = self.clients.write().unwrap();
+
+            match clients.get_client_mut_by_nickname(receiver.to_string()){
+                None => {
+                    println!("Receiver no encontrado\n");
+                }
+                Some(client) => {
+
+                    self.send_message_to_client(client, message.clone()).unwrap();
+                }
             }
         }
+        CommandResult::Success(String::from("Mensaje enviado\n"))
+
+    }
+
+    pub fn send_message_to_client(&self, client: &mut ClientInfo, msg: String) -> Result<(),Error> {
+        let mut client_stream = client.stream.try_clone()?;
+        client_stream.write_all(msg.as_bytes())?;
+        client_stream.write_all("\n".as_bytes())?;
+        Ok(())
     }
     pub fn send_message_to_receivers(&mut self, receivers: Vec<String>, message: String) -> CommandResult{
         for receiver in receivers{

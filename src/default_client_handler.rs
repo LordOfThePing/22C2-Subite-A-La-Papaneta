@@ -1,33 +1,37 @@
 use std::{
     io::{BufRead, BufReader, Error, Write},
     net::TcpStream,
-    sync::{Arc, Mutex},
+    sync::mpsc::{Receiver, Sender},
 };
 
-use crate::{bnfparser::parse, client_handler::ClientHandler, server_lib::Server};
+use crate::client_handler::ClientHandler;
 pub struct DefaultClientHandler {}
 
 impl ClientHandler for DefaultClientHandler {
     fn handle_client(
         &self,
-        stream: TcpStream,
-        server: Arc<Mutex<Server>>,
-        client_id: usize,
+        mut stream: TcpStream,
+        write_command: Sender<(i32, String)>,
+        read_result: Receiver<String>,
+        client_id: i32,
     ) -> Result<(), Error> {
-        let mut stream_cpy = stream.try_clone()?;
-        let reader = BufReader::new(stream);
-        let lines = reader.lines();
+        stream.set_nonblocking(false).unwrap();
         // iteramos las lineas que recibimos de nuestro cliente
-        for line in lines {
-            let read = line?;
+        loop {
+            let mut reader = BufReader::new(&stream);
+            let mut read: String = String::new();
+            reader.read_line(&mut read)?;
+            // let read = line;
+            read.pop();
             println!("Recibido: {:?}", read);
-            let result = parse(read)
-                .set_client(client_id)
-                .set_server(server.clone())
-                .execute();
-            stream_cpy.write_all(result.to_string().as_bytes())?;
-        }
+            // channel.send(command)
+            // let command = parse(read);
+            write_command.send((client_id as i32, read));
+            match read_result.recv() {
+                Ok(result) => stream.write_all(result.to_string().as_bytes())?,
 
-        Ok(())
+                Err(e) => stream.write_all(format!("{:?}", e).as_bytes())?,
+            }
+        }
     }
 }

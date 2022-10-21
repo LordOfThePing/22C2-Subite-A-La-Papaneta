@@ -1,15 +1,15 @@
-use crate::server_lib::Server;
 use std::{
     io::Error,
     net::TcpStream,
-    sync::{Arc, Mutex},
+    sync::mpsc::{Receiver, Sender},
 };
 
 pub trait ClientHandler {
     fn handle_client(
         &self,
         stream: TcpStream,
-        server: Arc<Mutex<Server>>,
-        client_id: usize,
+        write_command: Sender<(i32, String)>,
+        read_result: Receiver<String>,
+        client_id: i32,
     ) -> Result<(), Error>;
 }
