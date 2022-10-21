@@ -125,12 +125,6 @@ impl CommandType for Quit {
         CommandResult::Success(format!("{:?}\n", &self))
     }
 }
-impl CommandType for PrivMsg {
-    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
-        server.lock().unwrap().send_message_to_receivers(self.receivers.clone(), self.message.clone())
-
-    }
-}
 impl CommandType for NoCMD {
     fn execute(&self, _server: &mut Server, _client_id: i32) -> CommandResult {
         CommandResult::Success("Not Implemented\n".to_string())

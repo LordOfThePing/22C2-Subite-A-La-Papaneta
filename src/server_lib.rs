@@ -130,7 +130,6 @@ impl Server {
             }
         }
         CommandResult::Success(String::from("Mensaje enviado\n"))
-
     }
 
     pub fn send_message_to_client(&self, client: &mut ClientInfo, msg: String) -> Result<(),Error> {
@@ -139,28 +138,4 @@ impl Server {
         client_stream.write_all("\n".as_bytes())?;
         Ok(())
     }
-    pub fn send_message_to_receivers(&mut self, receivers: Vec<String>, message: String) -> CommandResult{
-        for receiver in receivers{
-            //El receiver podria ser un channel o un generico, se haria el match del receiver aca.
-            match self.get_client_by_nickname(receiver.to_string()){
-                None => {
-                    println!("Receiver no encontrado\n");
-                }
-                Some(client) => {
-
-                    self.send_message_to_client(client.lock().unwrap().clone(), message.clone()).unwrap();
-                }
-            }
-        }
-        CommandResult::Success(String::from("Mensaje enviado\n"))
-
-    }
-
-    pub fn send_message_to_client(&mut self, client: ClientInfo, msg: String) -> Result<(),Error> {
-        let mut client_stream = client.stream.try_clone()?;
-        client_stream.write_all(msg.as_bytes())?;
-        client_stream.write_all("\n".as_bytes())?;
-        Ok(())
-    }
-
 }
