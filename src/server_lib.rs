@@ -184,4 +184,32 @@ impl Server {
         client_stream.write_all("\n".as_bytes())?;
         Ok(())
     }
+
+    pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
+
+        let client_mutex = self.get_client(client_id);
+        if client_mutex.is_none() {
+            return CommandResult::Error("No se encontró el usuario\n".to_string());
+        }
+        let client_mutex = client_mutex.unwrap();
+        let client = client_mutex.lock().unwrap();
+
+        if client.get_password().is_none() {
+            return CommandResult::Error("El usuario no tiene asignada una contraseña\n".to_string());
+        }
+
+        drop(client);
+        
+        let vec = self.clients_info.lock().unwrap();
+        match vec.get(client_id - 1) {
+            Some(client_mutex) => {
+                let mut client = client_mutex.lock().unwrap();
+                client.set_operator();
+                CommandResult::Success("El usuario es ahora Operador\n".to_string())
+            }
+            None => CommandResult::Error("Error seteando Operador a usuario\n".to_string()),
+        }
+
+    }
+
 }

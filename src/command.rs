@@ -142,8 +142,12 @@ impl CommandType for User {
 }
 
 impl CommandType for Oper {
-    fn execute(&self, _server: &mut Server, _client_id: i32) -> CommandResult {
-        CommandResult::Success(format!("{:?}\n", &self))
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: usize) -> CommandResult {
+        server
+            .lock()
+            .unwrap()
+            .set_operator(client_id, self.user.clone(), self.password.clone())
+
     }
     fn as_any(&self) -> &dyn Any{
         self

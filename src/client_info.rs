@@ -9,6 +9,7 @@ pub struct ClientInfo {
     pub realname: Option<String>,
     pub nickname: Option<String>,
     pub password: Option<String>,
+    pub oper: bool,
     pub stream: Arc<TcpStream>
 }
 impl ClientInfo {
@@ -20,6 +21,7 @@ impl ClientInfo {
             realname: None,
             username: None,
             password: None,
+            oper: false, 
             stream
         }
     }
@@ -50,4 +52,14 @@ impl ClientInfo {
     pub fn get_nickname(&self) -> Option<String> {
         self.nickname.as_ref().map(|n| n.to_string())
     }
+
+    pub fn set_operator(&mut self) {
+        self.oper = true; 
+    }
+
+    pub fn unset_operator(&mut self) {
+        self.oper = false; 
+    }
+
 }
+
