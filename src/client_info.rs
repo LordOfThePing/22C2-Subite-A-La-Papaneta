@@ -4,6 +4,9 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub struct ClientInfo {
     pub username: Option<String>,
+    pub hostname: Option<String>,
+    pub servername: Option<String>,
+    pub realname: Option<String>,
     pub nickname: Option<String>,
     pub password: Option<String>,
     pub stream: Arc<TcpStream>
@@ -12,6 +15,9 @@ impl ClientInfo {
     pub fn new(stream: Arc<TcpStream>) -> Self {
         Self {
             nickname: None,
+            hostname: None,
+            servername: None,
+            realname: None,
             username: None,
             password: None,
             stream
@@ -23,6 +29,18 @@ impl ClientInfo {
 
     pub fn set_password(&mut self, desired_password: Option<String>) {
         self.password = desired_password;
+    }
+
+    pub fn set_username(
+        &mut self, 
+        username: String,
+        hostname: String, 
+        servername: String,
+        realname: String) {
+        self.username = Some(username);
+        self.hostname = Some(hostname);
+        self.servername = Some(servername);
+        self.realname = Some(realname);
     }
 
     pub fn get_password(&self) -> Option<String> {

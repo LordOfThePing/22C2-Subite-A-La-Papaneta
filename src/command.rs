@@ -1,4 +1,5 @@
 use crate::server_lib::Server;
+use std::{sync::{Arc, Mutex}, any::Any};
 
 
 pub struct Command {
@@ -84,16 +85,25 @@ pub struct PrivMsg {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct NoCMD {}
+pub struct NoCMD {
+    pub error_message: Option<String>
+}
+
 
 pub trait CommandType {
-    fn execute(&self, server: &mut Server, client_id: i32) -> CommandResult;
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: usize) -> CommandResult;
+    fn as_any(&self) -> &dyn Any; 
 }
 
 impl CommandType for Pass {
     fn execute(&self, server: &mut Server, client_id: i32) -> CommandResult {
         server.set_client_password(client_id, Some(self.password.clone()))
     }
+
+    fn as_any(&self) -> &dyn Any{
+        self
+    }
+
 }
 
 impl CommandType for Nick {
@@ -106,11 +116,28 @@ impl CommandType for PrivMsg {
         server.send_message_to_receivers(self.receivers.clone(), self.message.clone())
 
     }
+
+    fn as_any(&self) -> &dyn Any{
+        self
+    }
 }
 
 impl CommandType for User {
-    fn execute(&self, _server: &mut Server, _client_id: i32) -> CommandResult {
-        CommandResult::Success(format!("{:?}\n", &self))
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: usize) -> CommandResult {
+        server
+            .lock()
+            .unwrap()
+            .set_client_username(
+                client_id,
+                self.prefix.clone(),
+                self.username.clone(),
+                self.hostname.clone(),
+                self.servername.clone(),
+                self.realname.clone())   
+    }
+
+    fn as_any(&self) -> &dyn Any{
+        self
     }
 }
 
@@ -118,15 +145,34 @@ impl CommandType for Oper {
     fn execute(&self, _server: &mut Server, _client_id: i32) -> CommandResult {
         CommandResult::Success(format!("{:?}\n", &self))
     }
+    fn as_any(&self) -> &dyn Any{
+        self
+    }
 }
 
 impl CommandType for Quit {
     fn execute(&self, _server: &mut Server, _client_id: i32) -> CommandResult {
         CommandResult::Success(format!("{:?}\n", &self))
     }
+    fn as_any(&self) -> &dyn Any{
+        self
+    }
+}
+impl CommandType for PrivMsg {
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
+        server.lock().unwrap().send_message_to_receivers(self.receivers.clone(), self.message.clone())
+
+    }
+    fn as_any(&self) -> &dyn Any{
+        self
+    }
 }
 impl CommandType for NoCMD {
     fn execute(&self, _server: &mut Server, _client_id: i32) -> CommandResult {
         CommandResult::Success("Not Implemented\n".to_string())
     }
+    fn as_any(&self) -> &dyn Any{
+        self
+    }
 }
+

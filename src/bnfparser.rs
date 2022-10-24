@@ -6,7 +6,11 @@ pub fn parse(line: String) -> Command {
 
     if tokens.is_empty() {
         return Command {
-            executable: Box::new(NoCMD {}),
+            executable: Box::new(NoCMD {
+                error_message:Some("ERR_NOCMD".to_string())
+            }),
+            server: None,
+
             client_id: None,
         };
     }
@@ -24,7 +28,9 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
     let num_of_tokens = tokens.len();
 
     if num_of_tokens == 0 {
-        return Box::new(NoCMD {});
+        return Box::new(NoCMD {
+            error_message:Some("ERR_NOCMD".to_string())
+        });
     }
 
     match tokens[0].as_str() {
@@ -34,7 +40,9 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                     password: tokens[1].clone(),
                 })
             } else {
-                Box::new(NoCMD {})
+                Box::new(NoCMD {
+                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                })
             }
         }
 
@@ -52,7 +60,9 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                     hopcount: None,
                 })
             } else {
-                Box::new(NoCMD {})
+                Box::new(NoCMD {
+                    error_message:Some("ERR_NONICKNAMEGIVEN".to_string())
+                })
             }
         }
 
@@ -67,7 +77,9 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                     realname,
                 })
             } else {
-                Box::new(NoCMD {})
+                Box::new(NoCMD {
+                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                })
             }
         }
 
@@ -78,7 +90,9 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                     password: tokens[2].clone(),
                 })
             } else {
-                Box::new(NoCMD {})
+                Box::new(NoCMD {
+                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                })
             }
         }
 
@@ -99,10 +113,14 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                     message: parse_real_name(&tokens, 2)
                 })
             } else {
-                Box::new(NoCMD {})
+                Box::new(NoCMD {
+                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                })
             }
         }
-        _ => Box::new(NoCMD {}),
+        _ => Box::new(NoCMD {
+            error_message:Some("ERR_UNKNOWNCMD".to_string())
+        }),
     }
 }
 
@@ -132,7 +150,7 @@ fn parse_real_name(tokens: &[String], start_from: usize) -> String {
     real_name
 }
 
-/*
+
 #[test]
 fn parse_prefix_sin_prefijo_devuelve_none() {
     let mut tokens = Vec::new();
@@ -148,109 +166,147 @@ fn parse_prefix_sin_prefijo_devuelve_some() {
     tokens.push(String::from("Nick"));
     tokens.push(String::from("Khalifa"));
 
-    assert_eq!(Some(String::from("Wiz")), parse_prefix(&mut tokens));
+    assert_eq!("Wiz", parse_prefix(&mut tokens).unwrap());
 }
 
 #[test]
 fn parse_correcto_de_pass() {
     let line = String::from("PASS p4ssw0rd");
-    let pass = Command::Pass(Pass {
-        password: String::from("p4ssw0rd"),
-    });
-    assert_eq!(pass, parse(line));
+    let comm = parse(line);
+    let comm_pass: &Pass = (*comm.executable).as_any().downcast_ref::<Pass>().unwrap();
+    assert_eq!(Pass {
+        password:"p4ssw0rd".to_string(),
+        }, 
+        *comm_pass)
 }
+
+
 
 #[test]
 fn parse_correcto_de_nick_sin_prefijo_ni_hopcount() {
     let line = String::from("NICK john");
-    let nick = Command::Nick(Nick {
-        prefix: None,
-        nickname: String::from("john"),
-        hopcount: None,
-    });
+    let comm = parse(line);
+    let comm_nick: &Nick = (*comm.executable).as_any().downcast_ref::<Nick>().unwrap();
 
-    assert_eq!(nick, parse(line));
+    assert_eq!(Nick {
+        prefix:None,
+        nickname:"john".to_string(),
+        hopcount:None,
+        }, 
+        *comm_nick);
+
 }
+
 
 #[test]
 fn parse_correcto_de_nick_con_prefijo_y_hopcount() {
     let line = String::from(":john-wick NICK john 2");
-    let nick = Command::Nick(Nick {
-        prefix: Some(String::from("john-wick")),
-        nickname: String::from("john"),
-        hopcount: Some(2 as u8),
-    });
-
-    assert_eq!(nick, parse(line));
+    let comm = parse(line);
+    let comm_nick: &Nick = (*comm.executable).as_any().downcast_ref::<Nick>().unwrap();
+    
+    assert_eq!(Nick {
+        prefix:Some("john-wick".to_string()),
+        nickname:"john".to_string(),
+        hopcount:Some(2 as u8),
+        }, 
+        *comm_nick);
 }
 
 #[test]
 fn parse_correcto_de_user() {
     let line = String::from(":u2 USER username hostname servername realname");
-    let user = Command::User(User {
-        prefix: Some(String::from("u2")),
-        username: String::from("username"),
-        hostname: String::from("hostname"),
-        servername: String::from("servername"),
-        realname: String::from("realname"),
-    });
+    let comm = parse(line);
+    let comm_user: &User = (*comm.executable).as_any().downcast_ref::<User>().unwrap();
 
-    assert_eq!(user, parse(line));
+    assert_eq!(User {
+        prefix:Some("u2".to_string()),
+        username:"username".to_string(),
+        hostname:"hostname".to_string(),
+        servername:"servername".to_string(),
+        realname:"realname".to_string()
+        }, 
+        *comm_user);
+
 }
 
 #[test]
 fn parse_correcto_de_user_con_realname_con_espacios() {
     let line = String::from(":u2 USER username hostname servername :real name is juan");
-    let user = Command::User(User {
-        prefix: Some(String::from("u2")),
-        username: String::from("username"),
-        hostname: String::from("hostname"),
-        servername: String::from("servername"),
-        realname: String::from("real name is juan"),
-    });
+    let comm = parse(line);
+    let comm_user: &User = (*comm.executable).as_any().downcast_ref::<User>().unwrap();
+    
+    assert_eq!(User {
+        prefix:Some("u2".to_string()),
+        username:"username".to_string(),
+        hostname:"hostname".to_string(),
+        servername:"servername".to_string(),
+        realname:"real name is juan".to_string()
+        }, 
+        *comm_user);   
 
-    assert_eq!(user, parse(line));
 }
 
 #[test]
 fn parse_correcto_de_oper() {
-    let line = String::from("OPER user password");
-    let oper = Command::Oper(Oper {
-        user: String::from("user"),
-        password: String::from("password"),
-    });
 
-    assert_eq!(oper, parse(line));
+    let line = String::from("OPER user password");
+    let comm = parse(line);
+    let comm_oper: &Oper = (*comm.executable).as_any().downcast_ref::<Oper>().unwrap();
+
+    assert_eq!(Oper {
+        user:"user".to_string(),
+        password:"password".to_string()
+        }, 
+        *comm_oper);
+
+
+    
 }
 
 #[test]
 fn parse_correcto_de_quit() {
-    let line = String::from("QUIT exit");
-    let quit = Command::Quit(Quit {
-        quit_message: Some(String::from("exit")),
-    });
 
-    assert_eq!(quit, parse(line));
+    let line = String::from("QUIT exit");
+    let comm = parse(line);
+    let comm_quit: &Quit = (*comm.executable).as_any().downcast_ref::<Quit>().unwrap();
+
+    assert_eq!(Quit {quit_message:Some("exit".to_string())}, *comm_quit);
+
+
 }
 
 #[test]
 fn un_comando_que_no_lleva_prefijos_lo_ignora_si_hay_alguno() {
     let line = String::from(":pref PASS password");
-    let pass = Command::Pass(Pass {
-        password: String::from("password"),
-    });
-    assert_eq!(pass, parse(line));
+    let comm = parse(line);
+    let comm_pass: &Pass = (*comm.executable).as_any().downcast_ref::<Pass>().unwrap();
+
+    assert_eq!(Pass {password:"password".to_string()}, *comm_pass);
+
+
 }
 
 #[test]
 fn un_comando_que_con_insuficientes_params_devuelve_nothing() {
     let line = String::from("USER user");
-    assert_eq!(Command::Nothing, parse(line));
+    let comm = parse(line);
+    let comm_nocmd: &NoCMD = (*comm.executable).as_any().downcast_ref::<NoCMD>().unwrap();
+
+    assert_eq!(NoCMD {
+        error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+    }, 
+    *comm_nocmd);
 }
 
 #[test]
 fn un_comando_desconocido_devuelve_nothing() {
+
     let line = String::from("UNKNOWN arg1");
-    assert_eq!(Command::Nothing, parse(line));
+    let comm = parse(line);
+    let comm_nocmd: &NoCMD = (*comm.executable).as_any().downcast_ref::<NoCMD>().unwrap();
+
+    assert_eq!(NoCMD {
+        error_message:Some("ERR_UNKNOWNCMD".to_string())
+    }, *comm_nocmd);
+
 }
-*/
