@@ -1,5 +1,7 @@
 //! Se conecta mediante TCP a la dirección asignada por argv.
 //! Lee lineas desde stdin y las manda mediante el socket.
+use crate::client_view_controller::ClientViewController;
+use crate::observer::Observer;
 use std::io::Write;
 use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
@@ -7,9 +9,6 @@ use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::thread::JoinHandle;
-use crate::client_view_controller::ClientViewController;
-use crate::observer::Observer;
-
 
 pub struct Client {
     // username: String,
@@ -23,11 +22,10 @@ impl Default for Client {
         Self::new()
     }
 }
-    
 
 impl Client {
-    pub fn new() -> Client{
-        Client{
+    pub fn new() -> Client {
+        Client {
             sv_hostname: None,
             socket: None,
         }
@@ -39,7 +37,10 @@ impl Client {
         Ok(())
     }
 
-    pub fn listen(&self, wrapped_observers: Vec<Arc<Mutex<ClientViewController>>>) -> Result<JoinHandle<()>, Error> {
+    pub fn listen(
+        &self,
+        wrapped_observers: Vec<Arc<Mutex<ClientViewController>>>,
+    ) -> Result<JoinHandle<()>, Error> {
         match &self.socket {
             Some(s) => {
                 let listen_socket = s.try_clone()?;

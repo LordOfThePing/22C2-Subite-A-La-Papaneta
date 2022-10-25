@@ -15,7 +15,6 @@ impl ClientHandler for DefaultClientHandler {
         read_result: Receiver<String>,
         client_id: i32,
     ) -> Result<(), Error> {
-        stream.set_nonblocking(false).unwrap();
         // iteramos las lineas que recibimos de nuestro cliente
         loop {
             let mut reader = BufReader::new(&stream);

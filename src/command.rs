@@ -1,5 +1,5 @@
 use crate::server_lib::Server;
-
+use std::sync::{Arc, Mutex};
 
 pub struct Command {
     pub executable: Box<dyn CommandType>,
@@ -7,7 +7,7 @@ pub struct Command {
 }
 
 impl Command {
-    pub fn execute(&self, server: &mut Server) -> CommandResult {
+    pub fn execute(&self, server: Arc<Mutex<Server>>) -> CommandResult {
         match &self.client_id {
             Some(c_id) => self.executable.execute(server, *c_id),
             _ => CommandResult::Error("No client for command\n".to_string()),
@@ -80,53 +80,55 @@ pub struct Quit {
 #[derive(Debug, PartialEq, Eq)]
 pub struct PrivMsg {
     pub receivers: Vec<String>,
-    pub message: String
+    pub message: String,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct NoCMD {}
 
 pub trait CommandType {
-    fn execute(&self, server: &mut Server, client_id: i32) -> CommandResult;
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult;
 }
 
 impl CommandType for Pass {
-    fn execute(&self, server: &mut Server, client_id: i32) -> CommandResult {
-        server.set_client_password(client_id, Some(self.password.clone()))
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+        //server.set_client_password(client_id, Some(self.password.clone()))
+        CommandResult::Success("a\n".to_string())
     }
 }
 
 impl CommandType for Nick {
-    fn execute(&self, server: &mut Server, client_id: i32) -> CommandResult {
-        server.set_client_nickname(client_id, self.nickname.clone())
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+        //server.set_client_nickname(client_id, self.nickname.clone())
+        CommandResult::Success("a\n".to_string())
     }
 }
 impl CommandType for PrivMsg {
-    fn execute(&self, server: &mut Server, _client_id: i32) -> CommandResult {
-        server.send_message_to_receivers(self.receivers.clone(), self.message.clone())
-
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
+        CommandResult::Success("a\n".to_string())
+        //server.send_message_to_receivers(self.receivers.clone(), self.message.clone())
     }
 }
 
 impl CommandType for User {
-    fn execute(&self, _server: &mut Server, _client_id: i32) -> CommandResult {
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
         CommandResult::Success(format!("{:?}\n", &self))
     }
 }
 
 impl CommandType for Oper {
-    fn execute(&self, _server: &mut Server, _client_id: i32) -> CommandResult {
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
         CommandResult::Success(format!("{:?}\n", &self))
     }
 }
 
 impl CommandType for Quit {
-    fn execute(&self, _server: &mut Server, _client_id: i32) -> CommandResult {
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
         CommandResult::Success(format!("{:?}\n", &self))
     }
 }
 impl CommandType for NoCMD {
-    fn execute(&self, _server: &mut Server, _client_id: i32) -> CommandResult {
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
         CommandResult::Success("Not Implemented\n".to_string())
     }
 }

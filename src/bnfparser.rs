@@ -58,7 +58,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
 
         "USER" => {
             if num_of_tokens >= 5 {
-                let realname = parse_real_name(&tokens,4);
+                let realname = parse_real_name(&tokens, 4);
                 Box::new(User {
                     prefix,
                     username: tokens[1].clone(),
@@ -96,7 +96,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
             if num_of_tokens >= 3 {
                 Box::new(PrivMsg {
                     receivers: parse_receivers(tokens[1].clone()),
-                    message: parse_real_name(&tokens, 2)
+                    message: parse_real_name(&tokens, 2),
                 })
             } else {
                 Box::new(NoCMD {})
@@ -122,7 +122,7 @@ fn parse_real_name(tokens: &[String], start_from: usize) -> String {
     let mut real_name: String;
     if tokens[start_from].starts_with(':') {
         real_name = tokens[start_from][1..].to_string();
-        for token in tokens.iter().skip(start_from+1) {
+        for token in tokens.iter().skip(start_from + 1) {
             real_name += " ";
             real_name += token;
         }

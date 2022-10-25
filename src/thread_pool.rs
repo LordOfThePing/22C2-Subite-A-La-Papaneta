@@ -1,9 +1,8 @@
-use std::sync::{Arc, mpsc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::thread::JoinHandle;
-use crate::command::{Command, CommandResult};
 
-pub struct ThreadPool{
+pub struct ThreadPool {
     workers: Vec<Worker>,
     sender: mpsc::Sender<Job>,
 }
@@ -11,20 +10,20 @@ pub struct ThreadPool{
 type Job = Box<dyn FnOnce() + Send + 'static>;
 
 impl ThreadPool {
-    pub fn new(size: usize) -> Result<ThreadPool, String>{
-        if size == 0{
-            return Err("Size0 Thread Pool Attempt".to_string())
+    pub fn new(size: usize) -> Result<ThreadPool, String> {
+        if size == 0 {
+            return Err("Size0 Thread Pool Attempt".to_string());
         }
 
         let (sender, receiver) = mpsc::channel();
         let receiver = Arc::new(Mutex::new(receiver));
 
         let mut workers = Vec::with_capacity(size);
-        for id in 0..size{
+        for id in 0..size {
             workers.push(Worker::new(id, Arc::clone(&receiver)));
         }
 
-        Ok(ThreadPool {workers, sender})
+        Ok(ThreadPool { workers, sender })
     }
 
     pub fn execute<F>(&self, f: F)
@@ -49,6 +48,6 @@ impl Worker {
             job();
         });
 
-        Worker {id, thread}
+        Worker { id, thread }
     }
 }

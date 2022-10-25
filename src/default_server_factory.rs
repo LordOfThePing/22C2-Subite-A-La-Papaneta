@@ -1,3 +1,5 @@
+use std::sync::mpsc::{Receiver, Sender};
+use std::sync::{mpsc, Mutex};
 use std::{
     fs::read_to_string,
     sync::{Arc, RwLock},
@@ -11,10 +13,10 @@ use crate::{
 pub struct DefaultServerFactory {}
 
 impl ServerFactory for DefaultServerFactory {
-    fn create_server<T: ClientRepository + 'static>(
+    fn create_server(
         &self,
         file_path: String,
-        client_repository: Arc<RwLock<T>>,
+        client_repository: Arc<Mutex<Box<dyn ClientRepository + Send + Sync + 'static>>>,
     ) -> Server {
         let addresses = Self::server_setup(file_path).unwrap();
 
