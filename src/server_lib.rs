@@ -150,6 +150,52 @@ impl Server {
             CommandResult::Error("Debe introducir una contraseña primero\n".to_string())
         }
     }
+    pub fn set_client_username(
+        &mut self,
+        client_id: usize,
+        prefix: Option<String>,
+        username: String,
+        hostname: String,
+        servername: String,
+        realname: String
+    ) -> CommandResult {
+
+        let client_mutex = self.get_client(client_id);
+        if client_mutex.is_none() {
+            return CommandResult::Error("No se encontró el usuario\n".to_string());
+        }
+
+        //
+        // Si el que envia el comando es un usuario, no debe haber prefio NICKNAME 
+        //              Si es un server (server -> server), debe especificarlo. 
+        //
+        //if prefix == None && emisor == server{
+        //    return CommandResult::Error("El primer parámetro debe ser un Nickname válido con prefijo ':'\n".to_string());
+        //}
+        //else if prefix == Some() && emisor == client {
+        //    return CommandResult::Error("No debe incluir Nickname\n".to_string());
+        //}
+
+        match self.get_client_by_nickname(prefix.unwrap()) {
+            Some(c) => {
+
+                let mut client = c.lock().unwrap();
+                client.set_username(
+                    username,
+                    hostname,
+                    servername,
+                    realname
+                );
+                CommandResult::Success("Username guardado\n".to_string())
+            }
+            None => {
+                CommandResult::Error(
+                    "No existe el Nickname ingresado\n".to_string())
+            }
+        }
+
+    }
+
 
     pub fn send_message_to_receivers(
         &mut self,
@@ -183,4 +229,32 @@ impl Server {
         client_stream.write_all("\n".as_bytes())?;
         Ok(())
     }
+
+    pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
+
+        let client_mutex = self.get_client(client_id);
+        if client_mutex.is_none() {
+            return CommandResult::Error("No se encontró el usuario\n".to_string());
+        }
+        let client_mutex = client_mutex.unwrap();
+        let client = client_mutex.lock().unwrap();
+
+        if client.get_password().is_none() {
+            return CommandResult::Error("El usuario no tiene asignada una contraseña\n".to_string());
+        }
+
+        drop(client);
+        
+        let vec = self.clients_info.lock().unwrap();
+        match vec.get(client_id - 1) {
+            Some(client_mutex) => {
+                let mut client = client_mutex.lock().unwrap();
+                client.set_operator();
+                CommandResult::Success("El usuario es ahora Operador\n".to_string())
+            }
+            None => CommandResult::Error("Error seteando Operador a usuario\n".to_string()),
+        }
+
+    }
+
 }

@@ -5,19 +5,27 @@ use std::sync::{Arc, Mutex};
 #[derive(Clone)]
 pub struct ClientInfo {
     pub username: Option<String>,
+    pub hostname: Option<String>,
+    pub servername: Option<String>,
+    pub realname: Option<String>,
     pub nickname: Option<String>,
     pub password: Option<String>,
     pub stream: Arc<TcpStream>,
     pub sender_client: Arc<Mutex<Sender<String>>>,
+    pub oper: bool,
 }
 impl ClientInfo {
     pub fn new(stream: Arc<TcpStream>, sender_client: Sender<String>) -> Self {
         Self {
             nickname: None,
+            hostname: None,
+            servername: None,
+            realname: None,
             username: None,
             password: None,
             stream,
             sender_client: Arc::new(Mutex::new(sender_client)),
+            oper: false,
         }
     }
     pub fn set_nickname(&mut self, desired_nickname: Option<String>) {
@@ -28,6 +36,18 @@ impl ClientInfo {
         self.password = desired_password;
     }
 
+    pub fn set_username(
+        &mut self, 
+        username: String,
+        hostname: String, 
+        servername: String,
+        realname: String) {
+        self.username = Some(username);
+        self.hostname = Some(hostname);
+        self.servername = Some(servername);
+        self.realname = Some(realname);
+    }
+
     pub fn get_password(&self) -> Option<String> {
         self.password.as_ref().map(|p| p.to_string())
     }
@@ -35,4 +55,14 @@ impl ClientInfo {
     pub fn get_nickname(&self) -> Option<String> {
         self.nickname.as_ref().map(|n| n.to_string())
     }
+
+    pub fn set_operator(&mut self) {
+        self.oper = true; 
+    }
+
+    pub fn unset_operator(&mut self) {
+        self.oper = false; 
+    }
+
 }
+
