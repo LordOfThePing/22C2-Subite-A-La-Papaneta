@@ -57,11 +57,15 @@ impl ClientRepository for ClientVector {
     }
 
     fn get_client_by_nickname(&mut self, nickname: String) -> Option<&ClientInfo> {
-        self.clients.iter().find(|&client| client.get_nickname() == Some(nickname.clone()))
+        self.clients
+            .iter()
+            .find(|&client| client.get_nickname() == Some(nickname.clone()))
     }
 
     fn get_client_mut_by_nickname(&mut self, nickname: String) -> Option<&mut ClientInfo> {
-        self.clients.iter_mut().find(|client| client.get_nickname() == Some(nickname.clone()))
+        self.clients
+            .iter_mut()
+            .find(|client| client.get_nickname() == Some(nickname.clone()))
     }
 }
 

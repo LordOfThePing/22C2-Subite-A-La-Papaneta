@@ -1,5 +1,6 @@
 use std::net::TcpStream;
-use std::sync::Arc;
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex};
 
 #[derive(Clone)]
 pub struct ClientInfo {
@@ -9,11 +10,12 @@ pub struct ClientInfo {
     pub realname: Option<String>,
     pub nickname: Option<String>,
     pub password: Option<String>,
+    pub stream: Arc<TcpStream>,
+    pub sender_client: Arc<Mutex<Sender<String>>>,
     pub oper: bool,
-    pub stream: Arc<TcpStream>
 }
 impl ClientInfo {
-    pub fn new(stream: Arc<TcpStream>) -> Self {
+    pub fn new(stream: Arc<TcpStream>, sender_client: Sender<String>) -> Self {
         Self {
             nickname: None,
             hostname: None,
@@ -21,8 +23,9 @@ impl ClientInfo {
             realname: None,
             username: None,
             password: None,
-            oper: false, 
-            stream
+            stream,
+            sender_client: Arc::new(Mutex::new(sender_client)),
+            oper: false,
         }
     }
     pub fn set_nickname(&mut self, desired_nickname: Option<String>) {

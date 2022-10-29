@@ -1,5 +1,5 @@
 use std::env;
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 use tp_papaneta::client_repository::{self};
 use tp_papaneta::server_factory::ServerFactory;
 
@@ -14,7 +14,7 @@ fn main() -> Result<(), ()> {
     println!("{}", args[1]);
     let client_repository = client_repository::client_vector::new();
     let factory = tp_papaneta::default_server_factory::DefaultServerFactory {};
-    let server = factory.create_server(filepath, Arc::new(RwLock::new(client_repository)));
+    let server = factory.create_server(filepath, Arc::new(Mutex::new(Box::new(client_repository))));
     server.run().unwrap();
     //server_run(&miServer.addresses[0]).unwrap();
     Ok(())
