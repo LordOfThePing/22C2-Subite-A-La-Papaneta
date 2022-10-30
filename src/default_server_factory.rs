@@ -1,8 +1,8 @@
-use std::sync::mpsc::{Receiver, Sender};
-use std::sync::{mpsc, Mutex};
+
+use std::sync::Mutex;
 use std::{
     fs::read_to_string,
-    sync::{Arc, RwLock},
+    sync::Arc,
 };
 
 use crate::{

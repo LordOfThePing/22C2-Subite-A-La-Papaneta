@@ -9,7 +9,6 @@ pub fn parse(line: String) -> Command {
             executable: Box::new(NoCMD {
                 error_message:Some("ERR_NOCMD".to_string())
             }),
-            server: None,
 
             client_id: None,
         };

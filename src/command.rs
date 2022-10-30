@@ -9,7 +9,7 @@ pub struct Command {
 impl Command {
     pub fn execute(&self, server: Arc<Mutex<Server>>) -> CommandResult {
         match &self.client_id {
-            Some(c_id) => self.executable.execute(server, *c_id),
+            Some(c_id) => self.executable.execute(server, *c_id as usize),
             _ => CommandResult::Error("No client for command\n".to_string()),
         }
     }
@@ -95,8 +95,8 @@ pub trait CommandType {
 }
 
 impl CommandType for Pass {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
-        //server.set_client_password(client_id, Some(self.password.clone()))
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: usize) -> CommandResult {
+        server.lock().unwrap().set_client_password(client_id as i32, Some(self.password.clone()));
         CommandResult::Success("a\n".to_string())
     }
 
@@ -107,15 +107,9 @@ impl CommandType for Pass {
 }
 
 impl CommandType for Nick {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
         //server.set_client_nickname(client_id, self.nickname.clone())
         CommandResult::Success("a\n".to_string())
-    }
-}
-impl CommandType for PrivMsg {
-    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
-        CommandResult::Success("a\n".to_string())
-        //server.send_message_to_receivers(self.receivers.clone(), self.message.clone())
     }
 
     fn as_any(&self) -> &dyn Any{
@@ -156,7 +150,7 @@ impl CommandType for Oper {
 }
 
 impl CommandType for Quit {
-    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
         CommandResult::Success(format!("{:?}\n", &self))
     }
     fn as_any(&self) -> &dyn Any{
@@ -173,7 +167,7 @@ impl CommandType for PrivMsg {
     }
 }
 impl CommandType for NoCMD {
-    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
         CommandResult::Success("Not Implemented\n".to_string())
     }
     fn as_any(&self) -> &dyn Any{

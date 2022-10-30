@@ -1,7 +1,7 @@
 use std::io::{Error, Write};
 use std::net::TcpListener;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::thread::JoinHandle;
 
@@ -67,7 +67,7 @@ impl Server {
             mpsc::channel();
 
         let server_aux0 = server.clone();
-        let escuchar = thread::spawn(move || {
+        let _escuchar = thread::spawn(move || {
             Server::listen_connections(server_aux0.clone(), sender_clients);
         });
 
@@ -99,7 +99,7 @@ impl Server {
                     .lock()
                     .unwrap()
                     .clone();
-                sender_client.send(msg);
+                sender_client.send(msg).unwrap();
             });
         }
         Ok(())
@@ -160,8 +160,11 @@ impl Server {
         realname: String
     ) -> CommandResult {
 
-        let client_mutex = self.get_client(client_id);
-        if client_mutex.is_none() {
+        let mut clients = self.clients.lock().unwrap();
+        let client = clients
+            .get_client_by_id(client_id as i32);
+
+        if client.is_none() {
             return CommandResult::Error("No se encontró el usuario\n".to_string());
         }
 
@@ -176,11 +179,10 @@ impl Server {
         //    return CommandResult::Error("No debe incluir Nickname\n".to_string());
         //}
 
-        match self.get_client_by_nickname(prefix.unwrap()) {
+        match clients.get_client_mut_by_nickname(prefix.unwrap()) {
             Some(c) => {
 
-                let mut client = c.lock().unwrap();
-                client.set_username(
+                c.set_username(
                     username,
                     hostname,
                     servername,
@@ -230,26 +232,28 @@ impl Server {
         Ok(())
     }
 
-    pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
+    pub fn set_operator(&mut self, client_id: usize, _user: String, _pass: String) -> CommandResult {
 
-        let client_mutex = self.get_client(client_id);
-        if client_mutex.is_none() {
+        let mut clients = self.clients.lock().unwrap();
+        let client = clients
+            .get_client_by_id(client_id as i32);
+
+        if client.is_none() {
             return CommandResult::Error("No se encontró el usuario\n".to_string());
         }
-        let client_mutex = client_mutex.unwrap();
-        let client = client_mutex.lock().unwrap();
+        
 
-        if client.get_password().is_none() {
+        if client.unwrap().get_password().is_none() {
             return CommandResult::Error("El usuario no tiene asignada una contraseña\n".to_string());
+        } else if client.unwrap().get_nickname().is_none() { 
+            return CommandResult::Error("El usuario no tiene asignada un nickname\n".to_string());
         }
 
         drop(client);
         
-        let vec = self.clients_info.lock().unwrap();
-        match vec.get(client_id - 1) {
-            Some(client_mutex) => {
-                let mut client = client_mutex.lock().unwrap();
-                client.set_operator();
+        match self.clients.lock().unwrap().get_client_mut_by_id((client_id - 1) as i32) {
+            Some(cl) => {
+                cl.set_operator();
                 CommandResult::Success("El usuario es ahora Operador\n".to_string())
             }
             None => CommandResult::Error("Error seteando Operador a usuario\n".to_string()),

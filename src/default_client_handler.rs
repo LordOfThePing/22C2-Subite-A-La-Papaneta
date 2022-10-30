@@ -25,7 +25,7 @@ impl ClientHandler for DefaultClientHandler {
             println!("Recibido: {:?}", read);
             // channel.send(command)
             // let command = parse(read);
-            write_command.send((client_id as i32, read));
+            write_command.send((client_id as i32, read)).unwrap();
             match read_result.recv() {
                 Ok(result) => stream.write_all(result.to_string().as_bytes())?,
 

@@ -1,5 +1,5 @@
 use std::env;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex};
 use tp_papaneta::client_repository::{self};
 use tp_papaneta::server_factory::ServerFactory;
 

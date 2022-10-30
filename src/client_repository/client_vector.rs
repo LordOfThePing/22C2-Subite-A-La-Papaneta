@@ -69,6 +69,7 @@ impl ClientRepository for ClientVector {
     }
 }
 
+/*
 #[test]
 pub fn add_client_works() {
     let mut c = ClientInfo::new();
@@ -86,3 +87,4 @@ pub fn get_client_by_id_works() {
     let id = cv.add_client(c);
     assert!(cv.get_client_by_id(id).is_some())
 }
+*/
