@@ -1,9 +1,13 @@
+use std::fmt;
+use std::fs;
+use fmt::Write; 
 use std::net::TcpStream;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone)]
 pub struct ClientInfo {
+    pub filepath: String,
     pub username: Option<String>,
     pub hostname: Option<String>,
     pub servername: Option<String>,
@@ -24,10 +28,30 @@ impl ClientInfo {
             username: None,
             password: None,
             stream,
+            filepath: "/file/login.csv".to_string(),
             sender_client: Arc::new(Mutex::new(sender_client)),
             oper: false,
         }
     }
+
+    fn write_user(&mut self) -> Result<(), String> {
+
+        let mut file_content = fs::read_to_string(&self.filepath)
+        .expect("Error de lectura");
+
+        write!(&mut file_content, "{};{};{};{}\n", 
+        self.nickname.as_ref().unwrap(),
+        self.username.as_ref().unwrap(),
+        self.password.as_ref().unwrap(),
+        match self.realname.as_ref() {
+            Some(c) => c,
+            None => "",
+        }
+        ).unwrap();
+        fs::write(&self.filepath, file_content).expect("Error en escritura");
+        Ok(())
+    }
+
     pub fn set_nickname(&mut self, desired_nickname: Option<String>) {
         self.nickname = desired_nickname;
     }
@@ -46,6 +70,9 @@ impl ClientInfo {
         self.hostname = Some(hostname);
         self.servername = Some(servername);
         self.realname = Some(realname);
+
+        self.write_user().unwrap(); 
+
     }
 
     pub fn get_password(&self) -> Option<String> {
@@ -63,6 +90,7 @@ impl ClientInfo {
     pub fn unset_operator(&mut self) {
         self.oper = false; 
     }
+
 
 }
 

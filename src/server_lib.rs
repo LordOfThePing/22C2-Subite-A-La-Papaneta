@@ -188,6 +188,7 @@ impl Server {
                     servername,
                     realname
                 );
+                
                 CommandResult::Success("Username guardado\n".to_string())
             }
             None => {
