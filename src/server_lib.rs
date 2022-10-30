@@ -236,11 +236,14 @@ impl Server {
         let client = self.clients.lock().unwrap().get_client_by_id(client_id).unwrap().clone();
         for channel in &mut self.channels{
             if channel.name == channel_name {
-                channel.part_client(client);
+                let result = channel.part_client(client);
                 if channel.is_empty() {
                     //delete channel
+                    if let Some(pos) = self.channels.iter().position(|c| c.name == channel_name) {
+                        self.channels.swap_remove(pos);
+                    }
                 }
-                return CommandResult::Success("Channel ".to_string() + &channel_name + " abandoned successfully\n")
+                return result
             }
         }
         CommandResult::Error("Channel ".to_string() + &channel_name + " doesn't exist\n")

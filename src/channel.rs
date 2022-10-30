@@ -21,11 +21,10 @@ impl Channel {
 
     pub fn join_client(&mut self, user: ClientInfo, key: Option<String>) -> CommandResult{
         if self.validate(key) {
-            self.add_client(user);
-            return CommandResult::Success("Channel ".to_string() + &self.name + " joined succesfully\n")
+            self.add_client(user)
         }
         else {
-            return CommandResult::Success("Invalid Credentials for Channel ".to_string() + &self.name + "\n")
+            return CommandResult::Error("Invalid Credentials for Channel ".to_string() + &self.name + "\n")
         }
     }
 
@@ -36,17 +35,27 @@ impl Channel {
         key == self.key
     }
 
-    pub fn add_client (&mut self, client: ClientInfo) {
-        //falta chequear que no esté ya en el canal
-        self.clients.push(client);
-    }
-
-    pub fn part_client (&mut self, client: ClientInfo) {
-        //self.clients.swap_remove(self.clients.iter().position(|&c| c == client).unwrap());
-        if let Some(pos) = self.clients.iter().position(|c| c.nickname == client.nickname) {
-            self.clients.remove(pos);
+    pub fn add_client (&mut self, client: ClientInfo) -> CommandResult {
+        match self.clients.iter().find(|x| x.nickname == client.nickname) {
+            Some(_c) => {
+                CommandResult::Error("User ".to_string() + &client.nickname.unwrap().clone() + " already in channel " + &self.name + "\n")
+            }
+            None => {
+                self.clients.push(client.clone());
+                CommandResult::Success("Channel ".to_string() + &self.name + " joined succesfully\n")
+            }
         }
 
+    }
+
+    pub fn part_client (&mut self, client: ClientInfo) -> CommandResult {
+        //self.clients.swap_remove(self.clients.iter().position(|&c| c == client).unwrap());
+        if let Some(pos) = self.clients.iter().position(|c| c.nickname == client.nickname) {
+            self.clients.swap_remove(pos);
+            CommandResult::Success("Channel ".to_string() + &self.name + " abandoned successfully\n")
+        } else {
+            CommandResult::Error("User ".to_string() + &client.nickname.unwrap() + " not in Channel " + &self.name + "\n")
+        }
     }
 
     pub fn is_empty (&self) -> bool{

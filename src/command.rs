@@ -160,7 +160,6 @@ impl CommandType for Join {
         }
 
         CommandResult::Error("Err\n".to_string())
-        //server.lock().unwrap().send_message_to_receivers(self.receivers.clone(), self.message.clone())
     }
 
     fn as_any(&self) -> &dyn Any{
