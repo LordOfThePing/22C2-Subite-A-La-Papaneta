@@ -6,7 +6,7 @@ use std::thread;
 use std::thread::JoinHandle;
 
 use crate::bnfparser;
-use crate::channel::Channel;
+use crate::channel::{Channel, is_channel};
 use crate::client_handler::ClientHandler;
 use crate::client_info::ClientInfo;
 use crate::client_repository::ClientRepository;
@@ -206,19 +206,42 @@ impl Server {
     ) -> CommandResult {
         for receiver in receivers {
             //El receiver podria ser un channel o un generico, se haria el match del receiver aca.
-            let mut clients = self.clients.lock().unwrap();
-
-            match clients.get_client_mut_by_nickname(receiver.to_string()) {
-                None => {
-                    println!("Receiver no encontrado\n");
+            match is_channel(receiver.clone()) {
+                true => {
+                    self.handle_message_to_channel(receiver, message.clone());
                 }
-                Some(client) => {
-                    self.send_message_to_client(client, message.clone())
-                        .unwrap();
+                false => {
+                    self.handle_message_to_client(receiver, message.clone());
                 }
             }
         }
         CommandResult::Success(String::from("Mensaje enviado\n"))
+    }
+
+    fn handle_message_to_channel(&mut self, channel_name: String, message: String) {
+        match self.channels.iter().find(|ch| ch.name == channel_name){
+            None => {
+                println!("Channel not found\n");
+            }
+            Some(channel) => {
+                for user in &channel.clients {
+                    self.handle_message_to_client(user.clone().nickname.unwrap(), message.clone());
+                }
+            }
+        }
+    }
+
+    fn handle_message_to_client(&self, client_nickname: String, message: String) {
+        let mut clients = self.clients.lock().unwrap();
+        match clients.get_client_mut_by_nickname(client_nickname) {
+            None => {
+                println!("Receiver no encontrado\n");
+            }
+            Some(client) => {
+                self.send_message_to_client(client, message)
+                    .unwrap();
+            }
+        }
     }
 
     pub fn send_message_to_client(

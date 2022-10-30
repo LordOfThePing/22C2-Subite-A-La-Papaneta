@@ -1,3 +1,4 @@
+use crate::channel::is_channel;
 use crate::command::*;
 use crate::utils::tokenizer;
 
@@ -189,8 +190,8 @@ fn parse_receivers(receivers: String) -> Vec<String> {
 
 fn parse_channels(receivers: String) -> Result<Vec<String>, String> {
     let channels = tokenizer(receivers, ',');
-    for channel in &channels {
-        if !(channel.starts_with('#') || channel.starts_with('&')) {
+    for channel_name in &channels {
+        if !is_channel(channel_name.clone()) {
             return Err("All Channel names must begin with either '&' or '#'\n".to_string())
         }
     }

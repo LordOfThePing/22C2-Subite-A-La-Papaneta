@@ -5,7 +5,7 @@ use crate::server_lib::Server;
 
 pub struct Channel {
     pub name: String,
-    clients: Vec<ClientInfo>,
+    pub clients: Vec<ClientInfo>,
     key: Option<String>,
 }
 
@@ -47,7 +47,6 @@ impl Channel {
                 CommandResult::Success("Channel ".to_string() + &self.name + " joined succesfully\n")
             }
         }
-
     }
 
     pub fn part_client (&mut self, client: ClientInfo) -> CommandResult {
@@ -64,5 +63,14 @@ impl Channel {
         self.clients.is_empty()
     }
 
+}
+
+pub fn is_channel(name: String) -> bool {
+    if name.starts_with('#') || name.starts_with('&') {
+        true
+    }
+    else {
+        false
+    }
 }
 
