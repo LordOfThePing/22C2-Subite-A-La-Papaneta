@@ -7,7 +7,7 @@ pub fn parse(line: String) -> Command {
     if tokens.is_empty() {
         return Command {
             executable: Box::new(NoCMD {
-                error_message:Some("ERR_NOCMD".to_string())
+                error_message:Some("ERR_NOCMD\n".to_string())
             }),
 
             client_id: None,
@@ -28,7 +28,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
 
     if num_of_tokens == 0 {
         return Box::new(NoCMD {
-            error_message:Some("ERR_NOCMD".to_string())
+            error_message:Some("ERR_NOCMD\n".to_string())
         });
     }
 
@@ -40,7 +40,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
                 })
             }
         }
@@ -60,7 +60,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NONICKNAMEGIVEN".to_string())
+                    error_message:Some("ERR_NONICKNAMEGIVEN\n".to_string())
                 })
             }
         }
@@ -77,7 +77,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
                 })
             }
         }
@@ -90,7 +90,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
                 })
             }
         }
@@ -113,45 +113,64 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
                 })
             }
         }
 
         "JOIN" => {
             if num_of_tokens >= 2 {
-                if num_of_tokens == 2{
-                    Box::new(Join {
-                        channels: parse_channels(tokens[1].clone()),
-                        keys: Vec::new(),
-                    })
-                } else {
-                    Box::new(Join {
-                        channels: parse_channels(tokens[1].clone()),
-                        keys: parse_keys(tokens[2].clone()),
-                    })
+                let keys = match num_of_tokens{
+                    2 => {
+                        Vec::new()
+                    }
+                    _ => {
+                        parse_keys(tokens[2].clone())
+                    }
+                };
+                match parse_channels(tokens[1].clone()) {
+                    Ok(channels) => {
+                        Box::new(Join {
+                            channels,
+                            keys
+                        })
+                    }
+                    Err(e) => {
+                        Box::new(NoCMD {
+                            error_message:Some(e)
+                        })
+                    }
                 }
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
                 })
             }
         }
 
         "PART" => {
             if num_of_tokens >= 2 {
-                Box::new(Part {
-                    channels: parse_channels(tokens[1].clone()),
-                })
+                match parse_channels(tokens[1].clone()) {
+                    Ok(channels) => {
+                        Box::new(Part {
+                            channels,
+                        })
+                    }
+                    Err(e) => {
+                        Box::new(NoCMD {
+                            error_message:Some(e)
+                        })
+                    }
+                }
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
                 })
             }
         }
 
         _ => Box::new(NoCMD {
-            error_message:Some("ERR_UNKNOWNCMD".to_string())
+            error_message:Some("ERR_UNKNOWNCMD\n".to_string())
         }),
     }
 }
@@ -168,8 +187,14 @@ fn parse_receivers(receivers: String) -> Vec<String> {
     tokenizer(receivers, ',')
 }
 
-fn parse_channels(receivers: String) -> Vec<String> {
-    tokenizer(receivers, ',')
+fn parse_channels(receivers: String) -> Result<Vec<String>, String> {
+    let channels = tokenizer(receivers, ',');
+    for channel in &channels {
+        if !(channel.starts_with('#') || channel.starts_with('&')) {
+            return Err("All Channel names must begin with either '&' or '#'\n".to_string())
+        }
+    }
+    Ok(channels)
 }
 
 fn parse_keys(receivers: String) -> Vec<String> {tokenizer(receivers, ',')

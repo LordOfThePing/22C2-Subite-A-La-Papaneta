@@ -234,7 +234,12 @@ impl CommandType for PrivMsg {
 }*/
 impl CommandType for NoCMD {
     fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
-        CommandResult::Success("Not Implemented\n".to_string())
+        //CommandResult::Success("Not Implemented\n".to_string())
+        match &self.error_message {
+            Some(e) => CommandResult::Error(e.clone()),
+            None => CommandResult::Error("No Error Msg\n".to_string()) //debugging
+        }
+
     }
     fn as_any(&self) -> &dyn Any{
         self

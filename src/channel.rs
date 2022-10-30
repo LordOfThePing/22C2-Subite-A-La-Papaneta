@@ -30,7 +30,9 @@ impl Channel {
 
     pub fn validate(&self, key: Option<String>) -> bool {
         //check if user in ban-list
+
         //check if invited if mode is invite-only
+
         //check key -> DONE
         key == self.key
     }
