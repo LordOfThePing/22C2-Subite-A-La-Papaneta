@@ -1,5 +1,6 @@
 use crate::server_lib::Server;
 use std::{sync::{Arc, Mutex}, any::Any};
+use crate::channel::Channel;
 
 pub struct Command {
     pub executable: Box<dyn CommandType>,
@@ -84,20 +85,31 @@ pub struct PrivMsg {
 }
 
 #[derive(Debug, PartialEq, Eq)]
+pub struct Join {
+    pub channels: Vec<String>,
+    pub keys: Vec<String>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Part {
+    pub channels: Vec<String>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
 pub struct NoCMD {
     pub error_message: Option<String>
 }
 
 
 pub trait CommandType {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: usize) -> CommandResult;
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult;
     fn as_any(&self) -> &dyn Any;
 }
 
 impl CommandType for Pass {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
-        //server.set_client_password(client_id, Some(self.password.clone()))
-        CommandResult::Success("a\n".to_string())
+        server.lock().unwrap().set_client_password(client_id, Some(self.password.clone()))
+        //CommandResult::Success("a\n".to_string())
     }
 
     fn as_any(&self) -> &dyn Any{
@@ -108,14 +120,61 @@ impl CommandType for Pass {
 
 impl CommandType for Nick {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
-        //server.set_client_nickname(client_id, self.nickname.clone())
-        CommandResult::Success("a\n".to_string())
+        server.lock().unwrap().set_client_nickname(client_id, self.nickname.clone())
+        //CommandResult::Success("a\n".to_string())
+    }
+    fn as_any(&self) -> &dyn Any{
+        self
     }
 }
 impl CommandType for PrivMsg {
     fn execute(&self, server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
-        CommandResult::Success("a\n".to_string())
-        //server.send_message_to_receivers(self.receivers.clone(), self.message.clone())
+        //CommandResult::Success("a\n".to_string())
+        server.lock().unwrap().send_message_to_receivers(self.receivers.clone(), self.message.clone())
+    }
+
+    fn as_any(&self) -> &dyn Any{
+        self
+    }
+}
+
+//por ahora solo funciona joinear de a un canal por comando
+impl CommandType for Join {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+        let client = server.lock().unwrap().clients.lock().unwrap().get_client_by_id(client_id).unwrap().clone();
+        let server_channels = &mut server.lock().unwrap().channels;
+        for i in 0..self.channels.len(){
+            let key = if self.keys.is_empty() || self.keys.len() <= i + 1 {
+                None
+            } else {
+                Some(self.keys[i].clone())
+            };
+            for channel in &mut *server_channels {
+                if channel.name == self.channels[i] {
+                    return channel.join_client(client.clone(), key.clone())
+                }
+            }
+            //if channel doesn't exist, create it
+            server_channels.push(Channel::new(self.channels[i].clone(), client.clone(), key.clone()));
+            return CommandResult::Success("Channel ".to_string() + &self.channels[i] + " created succesfully\n")
+        }
+
+        CommandResult::Error("Err\n".to_string())
+        //server.lock().unwrap().send_message_to_receivers(self.receivers.clone(), self.message.clone())
+    }
+
+    fn as_any(&self) -> &dyn Any{
+        self
+    }
+}
+
+//por ahora solo funciona abandonar de a un canal por comando
+impl CommandType for Part {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+        for channel in &self.channels {
+            return server.lock().unwrap().remove_client_from_channel(channel.to_string(), client_id)
+        }
+        CommandResult::Error("Err\n".to_string())
     }
 
     fn as_any(&self) -> &dyn Any{
@@ -124,8 +183,8 @@ impl CommandType for PrivMsg {
 }
 
 impl CommandType for User {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: usize) -> CommandResult {
-        server
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+        /*server
             .lock()
             .unwrap()
             .set_client_username(
@@ -134,7 +193,8 @@ impl CommandType for User {
                 self.username.clone(),
                 self.hostname.clone(),
                 self.servername.clone(),
-                self.realname.clone())   
+                self.realname.clone())   */
+        CommandResult::Success("a\n".to_string())
     }
 
     fn as_any(&self) -> &dyn Any{
@@ -143,11 +203,12 @@ impl CommandType for User {
 }
 
 impl CommandType for Oper {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: usize) -> CommandResult {
-        server
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+        /*server
             .lock()
             .unwrap()
-            .set_operator(client_id, self.user.clone(), self.password.clone())
+            .set_operator(client_id, self.user.clone(), self.password.clone())*/
+        CommandResult::Success("a\n".to_string())
 
     }
     fn as_any(&self) -> &dyn Any{
@@ -162,7 +223,7 @@ impl CommandType for Quit {
     fn as_any(&self) -> &dyn Any{
         self
     }
-}
+}/*
 impl CommandType for PrivMsg {
     fn execute(&self, server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
         server.lock().unwrap().send_message_to_receivers(self.receivers.clone(), self.message.clone())
@@ -171,7 +232,7 @@ impl CommandType for PrivMsg {
     fn as_any(&self) -> &dyn Any{
         self
     }
-}
+}*/
 impl CommandType for NoCMD {
     fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
         CommandResult::Success("Not Implemented\n".to_string())

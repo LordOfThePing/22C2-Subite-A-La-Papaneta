@@ -6,6 +6,7 @@ use std::thread;
 use std::thread::JoinHandle;
 
 use crate::bnfparser;
+use crate::channel::Channel;
 use crate::client_handler::ClientHandler;
 use crate::client_info::ClientInfo;
 use crate::client_repository::ClientRepository;
@@ -17,6 +18,7 @@ pub struct Server {
     pub addresses: Vec<String>,
     pub clients: Arc<Mutex<Box<dyn ClientRepository + Send + Sync + 'static>>>,
     pub num_of_workers: i32,
+    pub channels: Vec<Channel>,
 }
 
 impl Server {
@@ -67,7 +69,7 @@ impl Server {
             mpsc::channel();
 
         let server_aux0 = server.clone();
-        let escuchar = thread::spawn(move || {
+        let _listened = thread::spawn(move || {
             Server::listen_connections(server_aux0.clone(), sender_clients);
         });
 
@@ -150,7 +152,7 @@ impl Server {
             CommandResult::Error("Debe introducir una contraseña primero\n".to_string())
         }
     }
-    pub fn set_client_username(
+    /*pub fn set_client_username(
         &mut self,
         client_id: usize,
         prefix: Option<String>,
@@ -194,7 +196,7 @@ impl Server {
             }
         }
 
-    }
+    }*/
 
 
     pub fn send_message_to_receivers(
@@ -230,7 +232,21 @@ impl Server {
         Ok(())
     }
 
-    pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
+    pub fn remove_client_from_channel(&mut self, channel_name: String, client_id: i32) -> CommandResult {
+        let client = self.clients.lock().unwrap().get_client_by_id(client_id).unwrap().clone();
+        for channel in &mut self.channels{
+            if channel.name == channel_name {
+                channel.part_client(client);
+                if channel.is_empty() {
+                    //delete channel
+                }
+                return CommandResult::Success("Channel ".to_string() + &channel_name + " abandoned successfully\n")
+            }
+        }
+        CommandResult::Error("Channel ".to_string() + &channel_name + " doesn't exist\n")
+    }
+
+    /*pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
 
         let client_mutex = self.get_client(client_id);
         if client_mutex.is_none() {
@@ -255,6 +271,6 @@ impl Server {
             None => CommandResult::Error("Error seteando Operador a usuario\n".to_string()),
         }
 
-    }
+    }*/
 
 }

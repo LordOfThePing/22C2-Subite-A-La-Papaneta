@@ -24,6 +24,7 @@ impl ServerFactory for DefaultServerFactory {
             addresses,
             clients: client_repository,
             num_of_workers: 10_i32,
+            channels: Vec::new(),
         }
 
         //Channels with Workers

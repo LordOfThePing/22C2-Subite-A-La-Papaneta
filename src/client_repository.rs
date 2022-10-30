@@ -1,6 +1,5 @@
 use crate::client_info::ClientInfo;
 
-pub mod client_vector;
 pub trait ClientRepository {
     fn add_client(&mut self, new_client: ClientInfo) -> i32;
     fn set_password(&mut self, id: i32, password: String) -> bool;

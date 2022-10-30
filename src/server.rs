@@ -12,7 +12,7 @@ fn main() -> Result<(), ()> {
         filepath = args[1].clone();
     }
     println!("{}", args[1]);
-    let client_repository = client_repository::client_vector::new();
+    let client_repository = tp_papaneta::client_vector::new();
     let factory = tp_papaneta::default_server_factory::DefaultServerFactory {};
     let server = factory.create_server(filepath, Arc::new(Mutex::new(Box::new(client_repository))));
     server.run().unwrap();
