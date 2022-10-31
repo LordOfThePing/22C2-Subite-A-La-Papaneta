@@ -107,9 +107,11 @@ impl CommandType for Pass {
 }
 
 impl CommandType for Nick {
-    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
-        //server.set_client_nickname(client_id, self.nickname.clone())
-        CommandResult::Success("a\n".to_string())
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: usize) -> CommandResult {
+        server
+            .lock()
+            .unwrap()
+            .set_client_nickname(client_id as i32, self.nickname.clone())
     }
 
     fn as_any(&self) -> &dyn Any{

@@ -28,7 +28,7 @@ impl ClientInfo {
             username: None,
             password: None,
             stream,
-            filepath: "/file/login.csv".to_string(),
+            filepath: "file/login.csv".to_string(),
             sender_client: Arc::new(Mutex::new(sender_client)),
             oper: false,
         }
@@ -39,10 +39,12 @@ impl ClientInfo {
         let mut file_content = fs::read_to_string(&self.filepath)
         .expect("Error de lectura");
 
-        write!(&mut file_content, "{};{};{};{}\n", 
+        write!(&mut file_content, "{};{};{};{};{};{}\n", 
         self.nickname.as_ref().unwrap(),
         self.username.as_ref().unwrap(),
         self.password.as_ref().unwrap(),
+        self.hostname.as_ref().unwrap(),
+        self.servername.as_ref().unwrap(),
         match self.realname.as_ref() {
             Some(c) => c,
             None => "",

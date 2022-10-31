@@ -153,7 +153,7 @@ impl Server {
     pub fn set_client_username(
         &mut self,
         client_id: usize,
-        prefix: Option<String>,
+        _prefix: Option<String>,
         username: String,
         hostname: String,
         servername: String,
@@ -168,6 +168,12 @@ impl Server {
             return CommandResult::Error("No se encontró el usuario\n".to_string());
         }
 
+        if client.unwrap().get_password().is_none() { 
+            return CommandResult::Error("El usuario no tiene contraseña asignada\n".to_string());
+        } else if client.unwrap().get_nickname().is_none() { 
+            return CommandResult::Error("El usuario no tiene nickname asignado\n".to_string());
+        }  
+
         //
         // Si el que envia el comando es un usuario, no debe haber prefio NICKNAME 
         //              Si es un server (server -> server), debe especificarlo. 
@@ -178,24 +184,15 @@ impl Server {
         //else if prefix == Some() && emisor == client {
         //    return CommandResult::Error("No debe incluir Nickname\n".to_string());
         //}
-
-        match clients.get_client_mut_by_nickname(prefix.unwrap()) {
-            Some(c) => {
-
-                c.set_username(
-                    username,
-                    hostname,
-                    servername,
-                    realname
-                );
-                
-                CommandResult::Success("Username guardado\n".to_string())
-            }
-            None => {
-                CommandResult::Error(
-                    "No existe el Nickname ingresado\n".to_string())
-            }
-        }
+        let c = clients.get_client_mut_by_id(client_id as i32).unwrap(); 
+        c.set_username(
+            username,
+            hostname,
+            servername,
+            realname
+        );
+        
+        CommandResult::Success("Username guardado\n".to_string())
 
     }
 
