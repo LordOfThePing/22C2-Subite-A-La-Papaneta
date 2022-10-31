@@ -184,7 +184,7 @@ impl Server {
         //else if prefix == Some() && emisor == client {
         //    return CommandResult::Error("No debe incluir Nickname\n".to_string());
         //}
-        let c = clients.get_client_mut_by_id(client_id as i32).unwrap(); 
+        let c = clients.get_client_mut_by_id((client_id-1) as i32).unwrap(); 
         c.set_username(
             username,
             hostname,
@@ -230,7 +230,7 @@ impl Server {
         Ok(())
     }
 
-    pub fn set_operator(&mut self, client_id: usize, _user: String, _pass: String) -> CommandResult {
+    pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
 
         let mut clients = self.clients.lock().unwrap();
         let client = clients
@@ -240,11 +240,18 @@ impl Server {
             return CommandResult::Error("No se encontró el usuario\n".to_string());
         }
         
-
-        if client.unwrap().get_password().is_none() {
+        let tuser = client.unwrap().get_username();
+        let tpass = client.unwrap().get_password();
+        if tpass.is_none() {
             return CommandResult::Error("El usuario no tiene asignada una contraseña\n".to_string());
         } else if client.unwrap().get_nickname().is_none() { 
             return CommandResult::Error("El usuario no tiene asignada un nickname\n".to_string());
+        } else if tuser.is_none() {
+            return CommandResult::Error("El usuario no tiene asignado un username\n".to_string());
+        }
+
+        if tuser.unwrap() != user || tpass.unwrap() != pass {
+            return CommandResult::Error("La combinación user pass es incorrecta\n".to_string());             
         }
 
         drop(client);

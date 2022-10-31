@@ -39,7 +39,7 @@ impl ClientInfo {
         let mut file_content = fs::read_to_string(&self.filepath)
         .expect("Error de lectura");
 
-        write!(&mut file_content, "{};{};{};{};{};{}\n", 
+        write!(&mut file_content, "{};{};{};{};{};{};\n", 
         self.nickname.as_ref().unwrap(),
         self.username.as_ref().unwrap(),
         self.password.as_ref().unwrap(),
@@ -49,6 +49,27 @@ impl ClientInfo {
             Some(c) => c,
             None => "",
         }
+        ).unwrap();
+        fs::write(&self.filepath, file_content).expect("Error en escritura");
+        Ok(())
+    }
+
+    fn write_oper(&mut self) -> Result<(),String> {
+
+        let mut file_content = fs::read_to_string(&self.filepath)
+        .expect("Error de lectura");
+
+        write!(&mut file_content, "{};{};{};{};{};{};{}\n", 
+        self.nickname.as_ref().unwrap(),
+        self.username.as_ref().unwrap(),
+        self.password.as_ref().unwrap(),
+        self.hostname.as_ref().unwrap(),
+        self.servername.as_ref().unwrap(),
+        match self.realname.as_ref() {
+            Some(c) => c,
+            None => "",
+        },
+        "+o".to_string()
         ).unwrap();
         fs::write(&self.filepath, file_content).expect("Error en escritura");
         Ok(())
@@ -85,8 +106,14 @@ impl ClientInfo {
         self.nickname.as_ref().map(|n| n.to_string())
     }
 
+    pub fn get_username(&self) -> Option<String> {
+        self.username.as_ref().map(|n| n.to_string())
+    }
+
+
     pub fn set_operator(&mut self) {
         self.oper = true; 
+        self.write_oper().unwrap();
     }
 
     pub fn unset_operator(&mut self) {
