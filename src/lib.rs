@@ -12,3 +12,6 @@ pub mod server_factory;
 pub mod server_lib;
 pub mod thread_pool;
 pub mod utils;
+pub mod observer;
+pub mod client_view_controller;
+pub mod events;

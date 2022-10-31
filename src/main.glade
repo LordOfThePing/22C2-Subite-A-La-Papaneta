@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated with glade 3.40.0 -->
+<interface>
+  <object class="GtkFixed" id="chatbox">
+    <property name="visible">True</property>
+    <property name="can-focus">False</property>
+    <child>
+      <object class="GtkTextView" id="chat1">
+        <property name="width-request">546</property>
+        <property name="height-request">441</property>
+        <property name="visible">True</property>
+        <property name="sensitive">False</property>
+        <property name="can-focus">False</property>
+        <property name="editable">False</property>
+      </object>
+      <packing>
+        <property name="x">154</property>
+      </packing>
+    </child>
+    <child>
+      <object class="GtkEntry" id="entry1">
+        <property name="width-request">470</property>
+        <property name="height-request">34</property>
+        <property name="visible">True</property>
+        <property name="can-focus">True</property>
+      </object>
+      <packing>
+        <property name="x">154</property>
+        <property name="y">442</property>
+      </packing>
+    </child>
+    <child>
+      <object class="GtkButton" id="boton1">
+        <property name="label" translatable="yes">Send</property>
+        <property name="width-request">75</property>
+        <property name="height-request">34</property>
+        <property name="visible">True</property>
+        <property name="can-focus">True</property>
+        <property name="receives-default">True</property>
+      </object>
+      <packing>
+        <property name="x">625</property>
+        <property name="y">442</property>
+      </packing>
+    </child>
+  </object>
+</interface>

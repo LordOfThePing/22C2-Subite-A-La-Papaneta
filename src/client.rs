@@ -36,7 +36,51 @@ impl Client {
         self.sv_hostname = Some(server_ip);
         Ok(())
     }
+    pub fn set_password(&mut self, pass: String) -> Result<(), Error> {
+        match &mut self.socket {
+            Some(s) => {
+                let command = format!("PASS {}\n", pass);
+                s.write_all(command.as_bytes())?;
+                let mut reader = BufReader::new(s);
+                let mut buf = String::new();
+                reader.read_line(&mut buf);
+                println!("{:?}", &buf);
+                match buf.as_str() {
+                    "Contraseña Guardada\n" => {
+                        return Ok(());
+                    }
+                    &_ => {
+                        return Err(Error::new(ErrorKind::Other, "Error"));
+                    }
+                }
+            }
+            None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
+        }
+    }
 
+
+    pub fn set_nickname(&mut self, nick: String) -> Result<(), Error> {
+        match &mut self.socket {
+            Some(s) => {
+                let command = format!("NICK {}\n", nick);
+                s.write_all(command.as_bytes())?;
+                let mut reader = BufReader::new(s);
+                let mut buf = String::new();
+                reader.read_line(&mut buf);
+                println!("{:?}", &buf);
+                match buf.as_str() {
+                    "Nickname guardado\n" => {
+                        return Ok(());
+                    }
+                    &_ => {
+                        return Err(Error::new(ErrorKind::Other, "Error"));
+                    }
+                }
+            }
+            None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
+        }
+    }
+    
     pub fn listen(
         &self,
         wrapped_observers: Vec<Arc<Mutex<ClientViewController>>>,
@@ -47,7 +91,7 @@ impl Client {
                 let handle = thread::spawn(move || {
                     let reader = BufReader::new(listen_socket);
                     let lines = reader.lines();
-                    // iteramos las lineas que recibimos de nuestro cliente
+                    // iteramos las lineas que recibimos del server
                     for line in lines {
                         match line {
                             Ok(line) => {
@@ -85,35 +129,3 @@ impl Client {
         }
     }
 }
-
-// fn main() -> Result<(), Error> {
-//     let argv = args().collect::<Vec<String>>();
-//     let address;
-//     if argv.len() != CLIENT_ARGS {
-//         if argv.len() == 1 {
-//             address = String::from("127.0.0.1:7878");
-//         } else {
-//             println!("Cantidad de argumentos inválido");
-//             let app_name = &argv[0];
-//             println!("{:?} <host> <puerto>", app_name);
-//             return Err(Error::new(
-//                 ErrorKind::Other,
-//                 "Cantidad de argumentos invalidos",
-//             ));
-//         }
-//     } else {
-//         address = argv[1].clone() + ":" + &argv[2];
-//     }
-
-//     let mut client = Client {
-//         sv_hostname: None,
-//         socket: None,
-//     };
-//     println!("Conectándome a {:?}", address);
-//     //Hago 2 threads, uno para leer del stdin y mandarlo al server y otro para leer lo que nos mande el server
-//     client.connect(address)?;
-//     let listen_handle = client.listen()?;
-//     client.write(&mut stdin())?;
-//     listen_handle.join().unwrap();
-//     Ok(())
-// }
