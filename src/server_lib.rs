@@ -81,7 +81,6 @@ impl Server {
             let server_aux = server.clone();
             let server_aux2 = server.clone();
             pool.execute(move || {
-                println!("In Thread Pool");
                 let result = bnfparser::parse(cmd.clone())
                     .set_client(client_id)
                     .execute(server_aux);
@@ -203,30 +202,38 @@ impl Server {
         &mut self,
         receivers: Vec<String>,
         message: String,
+        sender_id: i32,
     ) -> CommandResult {
         for receiver in receivers {
             //El receiver podria ser un channel o un generico, se haria el match del receiver aca.
+            let nickname = self.clients.lock().unwrap().get_client_by_id(sender_id).unwrap().get_nickname().unwrap().clone();
             match is_channel(receiver.clone()) {
                 true => {
-                    self.handle_message_to_channel(receiver, message.clone());
+                    self.handle_message_to_channel(receiver, message.clone(), nickname);
                 }
                 false => {
                     self.handle_message_to_client(receiver, message.clone());
                 }
             }
         }
-        CommandResult::Success(String::from("Mensaje enviado\n"))
+        CommandResult::Success(String::from("Message Sent\n"))
     }
 
-    fn handle_message_to_channel(&mut self, channel_name: String, message: String) {
+    fn handle_message_to_channel(&mut self, channel_name: String, message: String, sender: String) {
         match self.channels.iter().find(|ch| ch.name == channel_name){
             None => {
-                println!("Channel not found\n");
+                println!("Channel not found");
+                //CommandResult::Error(String::from("Channel not found\n"))
             }
             Some(channel) => {
+                if !channel.user_in_channel(sender) {
+                    println!("User not in channel");
+                    //return CommandResult::Error("User ".to_string() + &sender.nickname.unwrap().clone() + " is not in channel " + &channel_name.clone() + "\n")
+                }
                 for user in &channel.clients {
                     self.handle_message_to_client(user.clone().nickname.unwrap(), message.clone());
                 }
+                //CommandResult::Success(String::from("Mensaje enviado\n"))
             }
         }
     }

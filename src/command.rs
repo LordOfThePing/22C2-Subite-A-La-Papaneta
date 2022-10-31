@@ -138,9 +138,9 @@ impl CommandType for Nick {
     }
 }
 impl CommandType for PrivMsg {
-    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
         //CommandResult::Success("a\n".to_string())
-        server.lock().unwrap().send_message_to_receivers(self.receivers.clone(), self.message.clone())
+        server.lock().unwrap().send_message_to_receivers(self.receivers.clone(), self.message.clone(), client_id)
     }
 
     fn as_any(&self) -> &dyn Any{
@@ -193,7 +193,7 @@ impl CommandType for Part {
 
 impl CommandType for Names {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
-        server.lock().unwrap().show_names(&self.channels)
+        server.lock().unwrap().show_names(self.channels.clone())
     }
 
     fn as_any(&self) -> &dyn Any{
@@ -203,7 +203,7 @@ impl CommandType for Names {
 
 impl CommandType for List {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
-        server.lock().unwrap().list_channels(&self.channels)
+        server.lock().unwrap().list_channels(self.channels.clone())
     }
 
     fn as_any(&self) -> &dyn Any{

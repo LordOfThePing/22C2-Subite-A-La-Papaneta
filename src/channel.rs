@@ -59,6 +59,15 @@ impl Channel {
         }
     }
 
+    pub fn user_in_channel (&self, nickname: String) -> bool {
+        for user in &self.clients {
+            if user.get_nickname().unwrap() == nickname {
+                return true
+            }
+        }
+        false
+    }
+
     pub fn is_empty (&self) -> bool{
         self.clients.is_empty()
     }
