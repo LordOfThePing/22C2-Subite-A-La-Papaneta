@@ -6,6 +6,7 @@ use std::thread;
 use std::thread::JoinHandle;
 
 use crate::bnfparser;
+use crate::channel::{Channel, is_channel};
 use crate::client_handler::ClientHandler;
 use crate::client_info::ClientInfo;
 use crate::client_repository::ClientRepository;
@@ -17,6 +18,7 @@ pub struct Server {
     pub addresses: Vec<String>,
     pub clients: Arc<Mutex<Box<dyn ClientRepository + Send + Sync + 'static>>>,
     pub num_of_workers: i32,
+    pub channels: Vec<Channel>,
 }
 
 impl Server {
@@ -67,7 +69,7 @@ impl Server {
             mpsc::channel();
 
         let server_aux0 = server.clone();
-        let _escuchar = thread::spawn(move || {
+        let _listened = thread::spawn(move || {
             Server::listen_connections(server_aux0.clone(), sender_clients);
         });
 
@@ -79,7 +81,6 @@ impl Server {
             let server_aux = server.clone();
             let server_aux2 = server.clone();
             pool.execute(move || {
-                println!("In Thread Pool");
                 let result = bnfparser::parse(cmd.clone())
                     .set_client(client_id)
                     .execute(server_aux);
@@ -99,7 +100,7 @@ impl Server {
                     .lock()
                     .unwrap()
                     .clone();
-                sender_client.send(msg).unwrap();
+                sender_client.send(msg);
             });
         }
         Ok(())
@@ -150,7 +151,7 @@ impl Server {
             CommandResult::Error("Debe introducir una contraseña primero\n".to_string())
         }
     }
-    pub fn set_client_username(
+    /*pub fn set_client_username(
         &mut self,
         client_id: usize,
         prefix: Option<String>,
@@ -196,29 +197,60 @@ impl Server {
             }
         }
 
-    }
+    }*/
 
 
     pub fn send_message_to_receivers(
         &mut self,
         receivers: Vec<String>,
         message: String,
+        sender_id: i32,
     ) -> CommandResult {
         for receiver in receivers {
             //El receiver podria ser un channel o un generico, se haria el match del receiver aca.
-            let mut clients = self.clients.lock().unwrap();
-
-            match clients.get_client_mut_by_nickname(receiver.to_string()) {
-                None => {
-                    println!("Receiver no encontrado\n");
+            let nickname = self.clients.lock().unwrap().get_client_by_id(sender_id).unwrap().get_nickname().unwrap().clone();
+            match is_channel(receiver.clone()) {
+                true => {
+                    self.handle_message_to_channel(receiver, message.clone(), nickname);
                 }
-                Some(client) => {
-                    self.send_message_to_client(client, message.clone())
-                        .unwrap();
+                false => {
+                    self.handle_message_to_client(receiver, message.clone());
                 }
             }
         }
-        CommandResult::Success(String::from("Mensaje enviado\n"))
+        CommandResult::Success(String::from("Message Sent\n"))
+    }
+
+    fn handle_message_to_channel(&mut self, channel_name: String, message: String, sender: String) {
+        match self.channels.iter().find(|ch| ch.name == channel_name){
+            None => {
+                println!("Channel not found");
+                //CommandResult::Error(String::from("Channel not found\n"))
+            }
+            Some(channel) => {
+                if !channel.user_in_channel(sender) {
+                    println!("User not in channel");
+                    //return CommandResult::Error("User ".to_string() + &sender.nickname.unwrap().clone() + " is not in channel " + &channel_name.clone() + "\n")
+                }
+                for user in &channel.clients {
+                    self.handle_message_to_client(user.clone().nickname.unwrap(), message.clone());
+                }
+                //CommandResult::Success(String::from("Mensaje enviado\n"))
+            }
+        }
+    }
+
+    fn handle_message_to_client(&self, client_nickname: String, message: String) {
+        let mut clients = self.clients.lock().unwrap();
+        match clients.get_client_mut_by_nickname(client_nickname) {
+            None => {
+                println!("Receiver no encontrado\n");
+            }
+            Some(client) => {
+                self.send_message_to_client(client, message)
+                    .unwrap();
+            }
+        }
     }
 
     pub fn send_message_to_client(
@@ -232,7 +264,34 @@ impl Server {
         Ok(())
     }
 
-    pub fn set_operator(&mut self, client_id: usize, _user: String, _pass: String) -> CommandResult {
+    pub fn remove_client_from_channel(&mut self, channel_name: String, client_id: i32) -> CommandResult {
+        let client = self.clients.lock().unwrap().get_client_by_id(client_id).unwrap().clone();
+        for channel in &mut self.channels{
+            if channel.name == channel_name {
+                let result = channel.part_client(client);
+                if channel.is_empty() {
+                    //delete channel
+                    if let Some(pos) = self.channels.iter().position(|c| c.name == channel_name) {
+                        self.channels.swap_remove(pos);
+                    }
+                }
+                return result
+            }
+        }
+        CommandResult::Error("Channel ".to_string() + &channel_name + " doesn't exist\n")
+    }
+
+    pub fn show_names(&mut self, channels: Option<Vec<String>>) -> CommandResult {
+        //match Some->lista los usuarios de solo esos canales, None->lista los usuarios de todos lo canales
+        CommandResult::Success("a\n".to_string())
+    }
+
+    pub fn list_channels(&mut self, channels: Option<Vec<String>>) -> CommandResult {
+        //match Some->lista solo esos canales, None->lista todos
+        CommandResult::Success("a\n".to_string())
+    }
+
+    /*pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
 
         let mut clients = self.clients.lock().unwrap();
         let client = clients
@@ -241,11 +300,11 @@ impl Server {
         if client.is_none() {
             return CommandResult::Error("No se encontró el usuario\n".to_string());
         }
-        
+
 
         if client.unwrap().get_password().is_none() {
             return CommandResult::Error("El usuario no tiene asignada una contraseña\n".to_string());
-        } else if client.unwrap().get_nickname().is_none() { 
+        } else if client.unwrap().get_nickname().is_none() {
             return CommandResult::Error("El usuario no tiene asignada un nickname\n".to_string());
         }
 
@@ -259,6 +318,6 @@ impl Server {
             None => CommandResult::Error("Error seteando Operador a usuario\n".to_string()),
         }
 
-    }
+    }*/
 
 }

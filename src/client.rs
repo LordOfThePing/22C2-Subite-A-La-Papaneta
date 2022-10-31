@@ -80,7 +80,7 @@ impl Client {
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
     }
-    
+
     pub fn listen(
         &self,
         wrapped_observers: Vec<Arc<Mutex<ClientViewController>>>,
@@ -91,7 +91,7 @@ impl Client {
                 let handle = thread::spawn(move || {
                     let reader = BufReader::new(listen_socket);
                     let lines = reader.lines();
-                    // iteramos las lineas que recibimos del server
+                    // iteramos las lineas que recibimos de nuestro cliente
                     for line in lines {
                         match line {
                             Ok(line) => {

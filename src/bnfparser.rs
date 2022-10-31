@@ -1,3 +1,4 @@
+use crate::channel::is_channel;
 use crate::command::*;
 use crate::utils::tokenizer;
 
@@ -7,7 +8,7 @@ pub fn parse(line: String) -> Command {
     if tokens.is_empty() {
         return Command {
             executable: Box::new(NoCMD {
-                error_message:Some("ERR_NOCMD".to_string())
+                error_message:Some("ERR_NOCMD\n".to_string())
             }),
 
             client_id: None,
@@ -28,7 +29,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
 
     if num_of_tokens == 0 {
         return Box::new(NoCMD {
-            error_message:Some("ERR_NOCMD".to_string())
+            error_message:Some("ERR_NOCMD\n".to_string())
         });
     }
 
@@ -40,7 +41,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
                 })
             }
         }
@@ -60,7 +61,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NONICKNAMEGIVEN".to_string())
+                    error_message:Some("ERR_NONICKNAMEGIVEN\n".to_string())
                 })
             }
         }
@@ -77,7 +78,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
                 })
             }
         }
@@ -90,7 +91,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
                 })
             }
         }
@@ -113,12 +114,106 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS".to_string())
+                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
                 })
             }
         }
+
+        "JOIN" => {
+            if num_of_tokens >= 2 {
+                let keys = match num_of_tokens{
+                    2 => {
+                        Vec::new()
+                    }
+                    _ => {
+                        parse_keys(tokens[2].clone())
+                    }
+                };
+                match parse_channels(tokens[1].clone()) {
+                    Ok(channels) => {
+                        Box::new(Join {
+                            channels,
+                            keys
+                        })
+                    }
+                    Err(e) => {
+                        Box::new(NoCMD {
+                            error_message:Some(e)
+                        })
+                    }
+                }
+            } else {
+                Box::new(NoCMD {
+                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
+                })
+            }
+        }
+
+        "PART" => {
+            if num_of_tokens >= 2 {
+                match parse_channels(tokens[1].clone()) {
+                    Ok(channels) => {
+                        Box::new(Part {
+                            channels,
+                        })
+                    }
+                    Err(e) => {
+                        Box::new(NoCMD {
+                            error_message:Some(e)
+                        })
+                    }
+                }
+            } else {
+                Box::new(NoCMD {
+                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
+                })
+            }
+        }
+
+        "NAMES" => {
+            if num_of_tokens < 2 {
+                Box::new(Names {
+                    channels: None,
+                })
+            } else {
+                match parse_channels(tokens[1].clone()) {
+                    Ok(ch) => {
+                        Box::new(Names {
+                            channels: Some(ch),
+                        })
+                    }
+                    Err(e) => {
+                        Box::new(NoCMD {
+                            error_message:Some(e)
+                        })
+                    }
+                }
+            }
+        }
+
+        "LIST" => {
+            if num_of_tokens < 2 {
+                Box::new(List {
+                    channels: None,
+                })
+            } else {
+                match parse_channels(tokens[1].clone()) {
+                    Ok(ch) => {
+                        Box::new(List {
+                            channels: Some(ch),
+                        })
+                    }
+                    Err(e) => {
+                        Box::new(NoCMD {
+                            error_message:Some(e)
+                        })
+                    }
+                }
+            }
+        }
+
         _ => Box::new(NoCMD {
-            error_message:Some("ERR_UNKNOWNCMD".to_string())
+            error_message:Some("ERR_UNKNOWNCMD\n".to_string())
         }),
     }
 }
@@ -133,6 +228,19 @@ fn parse_prefix(tokens: &mut Vec<String>) -> Option<String> {
 
 fn parse_receivers(receivers: String) -> Vec<String> {
     tokenizer(receivers, ',')
+}
+
+fn parse_channels(channels: String) -> Result<Vec<String>, String> {
+    let channels = tokenizer(channels, ',');
+    for channel_name in &channels {
+        if !is_channel(channel_name.clone()) {
+            return Err("All Channel names must begin with either '&' or '#'\n".to_string())
+        }
+    }
+    Ok(channels)
+}
+
+fn parse_keys(keys: String) -> Vec<String> {tokenizer(keys, ',')
 }
 
 fn parse_real_name(tokens: &[String], start_from: usize) -> String {
