@@ -96,6 +96,16 @@ pub struct Part {
 }
 
 #[derive(Debug, PartialEq, Eq)]
+pub struct Names {
+    pub channels: Option<Vec<String>>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct List {
+    pub channels: Option<Vec<String>>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
 pub struct NoCMD {
     pub error_message: Option<String>
 }
@@ -174,6 +184,26 @@ impl CommandType for Part {
             return server.lock().unwrap().remove_client_from_channel(channel.to_string(), client_id)
         }
         CommandResult::Error("Err\n".to_string())
+    }
+
+    fn as_any(&self) -> &dyn Any{
+        self
+    }
+}
+
+impl CommandType for Names {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+        server.lock().unwrap().show_names(&self.channels)
+    }
+
+    fn as_any(&self) -> &dyn Any{
+        self
+    }
+}
+
+impl CommandType for List {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+        server.lock().unwrap().list_channels(&self.channels)
     }
 
     fn as_any(&self) -> &dyn Any{

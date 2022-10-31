@@ -170,6 +170,48 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
             }
         }
 
+        "NAMES" => {
+            if num_of_tokens < 2 {
+                Box::new(Names {
+                    channels: None,
+                })
+            } else {
+                match parse_channels(tokens[1].clone()) {
+                    Ok(ch) => {
+                        Box::new(Names {
+                            channels: Some(ch),
+                        })
+                    }
+                    Err(e) => {
+                        Box::new(NoCMD {
+                            error_message:Some(e)
+                        })
+                    }
+                }
+            }
+        }
+
+        "LIST" => {
+            if num_of_tokens < 2 {
+                Box::new(List {
+                    channels: None,
+                })
+            } else {
+                match parse_channels(tokens[1].clone()) {
+                    Ok(ch) => {
+                        Box::new(List {
+                            channels: Some(ch),
+                        })
+                    }
+                    Err(e) => {
+                        Box::new(NoCMD {
+                            error_message:Some(e)
+                        })
+                    }
+                }
+            }
+        }
+
         _ => Box::new(NoCMD {
             error_message:Some("ERR_UNKNOWNCMD\n".to_string())
         }),
@@ -188,8 +230,8 @@ fn parse_receivers(receivers: String) -> Vec<String> {
     tokenizer(receivers, ',')
 }
 
-fn parse_channels(receivers: String) -> Result<Vec<String>, String> {
-    let channels = tokenizer(receivers, ',');
+fn parse_channels(channels: String) -> Result<Vec<String>, String> {
+    let channels = tokenizer(channels, ',');
     for channel_name in &channels {
         if !is_channel(channel_name.clone()) {
             return Err("All Channel names must begin with either '&' or '#'\n".to_string())
@@ -198,7 +240,7 @@ fn parse_channels(receivers: String) -> Result<Vec<String>, String> {
     Ok(channels)
 }
 
-fn parse_keys(receivers: String) -> Vec<String> {tokenizer(receivers, ',')
+fn parse_keys(keys: String) -> Vec<String> {tokenizer(keys, ',')
 }
 
 fn parse_real_name(tokens: &[String], start_from: usize) -> String {

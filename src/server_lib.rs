@@ -272,6 +272,16 @@ impl Server {
         CommandResult::Error("Channel ".to_string() + &channel_name + " doesn't exist\n")
     }
 
+    pub fn show_names(&mut self, channels: Option<Vec<String>>) -> CommandResult {
+        //match Some->lista los usuarios de solo esos canales, None->lista los usuarios de todos lo canales
+        CommandResult::Success("a\n".to_string())
+    }
+
+    pub fn list_channels(&mut self, channels: Option<Vec<String>>) -> CommandResult {
+        //match Some->lista solo esos canales, None->lista todos
+        CommandResult::Success("a\n".to_string())
+    }
+
     /*pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
 
         let client_mutex = self.get_client(client_id);
