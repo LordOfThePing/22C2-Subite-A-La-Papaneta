@@ -228,11 +228,15 @@ impl Server {
                 //CommandResult::Error(String::from("Channel not found\n"))
             }
             Some(channel) => {
-                if !channel.user_in_channel(sender) {
+                if !channel.user_in_channel(sender.clone()) {
                     println!("User not in channel");
+                    return
                     //return CommandResult::Error("User ".to_string() + &sender.nickname.unwrap().clone() + " is not in channel " + &channel_name.clone() + "\n")
                 }
                 for user in &channel.clients {
+                    if user.get_nickname().unwrap() == sender {
+                        continue
+                    }
                     self.handle_message_to_client(user.clone().nickname.unwrap(), message.clone());
                 }
                 //CommandResult::Success(String::from("Mensaje enviado\n"))
