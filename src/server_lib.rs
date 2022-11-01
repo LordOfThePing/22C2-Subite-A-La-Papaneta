@@ -100,7 +100,7 @@ impl Server {
                     .lock()
                     .unwrap()
                     .clone();
-                sender_client.send(msg);
+                sender_client.send(msg).unwrap();
             });
         }
         Ok(())
@@ -151,10 +151,10 @@ impl Server {
             CommandResult::Error("Debe introducir una contraseña primero\n".to_string())
         }
     }
-    /*pub fn set_client_username(
+    pub fn set_client_username(
         &mut self,
         client_id: usize,
-        prefix: Option<String>,
+        _prefix: Option<String>,
         username: String,
         hostname: String,
         servername: String,
@@ -169,6 +169,12 @@ impl Server {
             return CommandResult::Error("No se encontró el usuario\n".to_string());
         }
 
+        if client.unwrap().get_password().is_none() { 
+            return CommandResult::Error("El usuario no tiene contraseña asignada\n".to_string());
+        } else if client.unwrap().get_nickname().is_none() { 
+            return CommandResult::Error("El usuario no tiene nickname asignado\n".to_string());
+        }  
+
         //
         // Si el que envia el comando es un usuario, no debe haber prefio NICKNAME 
         //              Si es un server (server -> server), debe especificarlo. 
@@ -179,25 +185,17 @@ impl Server {
         //else if prefix == Some() && emisor == client {
         //    return CommandResult::Error("No debe incluir Nickname\n".to_string());
         //}
+        let c = clients.get_client_mut_by_id((client_id-1) as i32).unwrap(); 
+        c.set_username(
+            username,
+            hostname,
+            servername,
+            realname
+        );
+        
+        CommandResult::Success("Username guardado\n".to_string())
 
-        match clients.get_client_mut_by_nickname(prefix.unwrap()) {
-            Some(c) => {
-
-                c.set_username(
-                    username,
-                    hostname,
-                    servername,
-                    realname
-                );
-                CommandResult::Success("Username guardado\n".to_string())
-            }
-            None => {
-                CommandResult::Error(
-                    "No existe el Nickname ingresado\n".to_string())
-            }
-        }
-
-    }*/
+    }
 
 
     pub fn send_message_to_receivers(
@@ -267,7 +265,6 @@ impl Server {
         client_stream.write_all("\n".as_bytes())?;
         Ok(())
     }
-
     pub fn remove_client_from_channel(&mut self, channel_name: String, client_id: i32) -> CommandResult {
         let client = self.clients.lock().unwrap().get_client_by_id(client_id).unwrap().clone();
         for channel in &mut self.channels{
@@ -285,17 +282,16 @@ impl Server {
         CommandResult::Error("Channel ".to_string() + &channel_name + " doesn't exist\n")
     }
 
-    pub fn show_names(&mut self, channels: Option<Vec<String>>) -> CommandResult {
+    pub fn show_names(&mut self, _channels: Option<Vec<String>>) -> CommandResult {
         //match Some->lista los usuarios de solo esos canales, None->lista los usuarios de todos lo canales
         CommandResult::Success("a\n".to_string())
     }
 
-    pub fn list_channels(&mut self, channels: Option<Vec<String>>) -> CommandResult {
+    pub fn list_channels(&mut self, _channels: Option<Vec<String>>) -> CommandResult {
         //match Some->lista solo esos canales, None->lista todos
         CommandResult::Success("a\n".to_string())
     }
-
-    /*pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
+    pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
 
         let mut clients = self.clients.lock().unwrap();
         let client = clients
@@ -305,11 +301,19 @@ impl Server {
             return CommandResult::Error("No se encontró el usuario\n".to_string());
         }
 
-
-        if client.unwrap().get_password().is_none() {
+        
+        let tuser = client.unwrap().get_username();
+        let tpass = client.unwrap().get_password();
+        if tpass.is_none() {
             return CommandResult::Error("El usuario no tiene asignada una contraseña\n".to_string());
         } else if client.unwrap().get_nickname().is_none() {
             return CommandResult::Error("El usuario no tiene asignada un nickname\n".to_string());
+        } else if tuser.is_none() {
+            return CommandResult::Error("El usuario no tiene asignado un username\n".to_string());
+        }
+
+        if tuser.unwrap() != user || tpass.unwrap() != pass {
+            return CommandResult::Error("La combinación user pass es incorrecta\n".to_string());             
         }
 
         drop(client);
@@ -322,6 +326,5 @@ impl Server {
             None => CommandResult::Error("Error seteando Operador a usuario\n".to_string()),
         }
 
-    }*/
-
+    }
 }

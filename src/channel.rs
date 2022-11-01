@@ -1,7 +1,5 @@
-use std::sync::{Arc, Mutex};
 use crate::client_info::ClientInfo;
 use crate::command::CommandResult;
-use crate::server_lib::Server;
 
 pub struct Channel {
     pub name: String,

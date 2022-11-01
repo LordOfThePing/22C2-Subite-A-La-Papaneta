@@ -1,8 +1,6 @@
-use std::io::Error;
 use gtk::prelude::*;
-use gtk::{glib, Align, Application, ApplicationWindow, Button, Entry, Label, Orientation, Builder, MessageDialog, TextView};
+use gtk::{glib, Application, ApplicationWindow, Button, Entry, Builder, TextView};
 use std::sync::{Arc, Mutex};
-use gtk::glib::clone;
 use tp_papaneta::client;
 use tp_papaneta::client_view_controller::*;
 use tp_papaneta::events::Event;
@@ -59,16 +57,16 @@ fn on_activate(app: &Application) {
 
     let pipe_aux = sender.clone();
     send.connect_clicked(move |_| {
-        pipe_aux.send(Event::UiSendMessageButtonClicked(entrybox.clone().text().to_string()));
+        pipe_aux.send(Event::UiSendMessageButtonClicked(entrybox.clone().text().to_string())).unwrap();
     });
     let pipe_aux = sender.clone();
     connect_button.connect_clicked(move |_| {
-        pipe_aux.send(Event::UiConnectButtonClicked(connect_entry.clone().text().to_string()));
+        pipe_aux.send(Event::UiConnectButtonClicked(connect_entry.clone().text().to_string())).unwrap();
     });
 
     let pipe_aux = sender.clone();
     login_button.connect_clicked(move |_| {
-        pipe_aux.send(Event::UiLoginButtonClicked(nickname_entry.clone().text().to_string(), pass_entry.clone().text().to_string()));
+        pipe_aux.send(Event::UiLoginButtonClicked(nickname_entry.clone().text().to_string(), pass_entry.clone().text().to_string())).unwrap();
     });
 
     let pipe_aux = sender.clone();

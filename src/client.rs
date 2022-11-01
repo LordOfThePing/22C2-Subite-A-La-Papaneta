@@ -43,7 +43,7 @@ impl Client {
                 s.write_all(command.as_bytes())?;
                 let mut reader = BufReader::new(s);
                 let mut buf = String::new();
-                reader.read_line(&mut buf);
+                reader.read_line(&mut buf).unwrap();
                 println!("{:?}", &buf);
                 match buf.as_str() {
                     "Contraseña Guardada\n" => {
@@ -66,7 +66,7 @@ impl Client {
                 s.write_all(command.as_bytes())?;
                 let mut reader = BufReader::new(s);
                 let mut buf = String::new();
-                reader.read_line(&mut buf);
+                reader.read_line(&mut buf).unwrap();
                 println!("{:?}", &buf);
                 match buf.as_str() {
                     "Nickname guardado\n" => {

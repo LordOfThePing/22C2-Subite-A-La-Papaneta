@@ -192,7 +192,7 @@ impl CommandType for Part {
 }
 
 impl CommandType for Names {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
         server.lock().unwrap().show_names(self.channels.clone())
     }
 
@@ -202,7 +202,7 @@ impl CommandType for Names {
 }
 
 impl CommandType for List {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
         server.lock().unwrap().list_channels(self.channels.clone())
     }
 
@@ -213,16 +213,16 @@ impl CommandType for List {
 
 impl CommandType for User {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
-        /*server
+        server
             .lock()
             .unwrap()
             .set_client_username(
-                client_id,
+                client_id as usize,
                 self.prefix.clone(),
                 self.username.clone(),
                 self.hostname.clone(),
                 self.servername.clone(),
-                self.realname.clone())   */
+                self.realname.clone());
         CommandResult::Success("a\n".to_string())
     }
 
@@ -233,10 +233,10 @@ impl CommandType for User {
 
 impl CommandType for Oper {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
-        /*server
+        server
             .lock()
             .unwrap()
-            .set_operator(client_id, self.user.clone(), self.password.clone())*/
+            .set_operator(client_id as usize, self.user.clone(), self.password.clone());
         CommandResult::Success("a\n".to_string())
 
     }
