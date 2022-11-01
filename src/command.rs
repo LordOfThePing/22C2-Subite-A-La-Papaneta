@@ -118,8 +118,8 @@ pub trait CommandType {
 
 impl CommandType for Pass {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
-        server.lock().unwrap().set_client_password(client_id, Some(self.password.clone()))
-        //CommandResult::Success("a\n".to_string())
+        server.lock().unwrap().set_client_password(client_id, Some(self.password.clone()));
+        CommandResult::Success("Password set\n".to_string())
     }
 
     fn as_any(&self) -> &dyn Any{
@@ -130,8 +130,8 @@ impl CommandType for Pass {
 
 impl CommandType for Nick {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
-        server.lock().unwrap().set_client_nickname(client_id, self.nickname.clone())
-        //CommandResult::Success("a\n".to_string())
+        server.lock().unwrap().set_client_nickname(client_id, self.nickname.clone());
+        CommandResult::Success("Nickname set\n".to_string())
     }
     fn as_any(&self) -> &dyn Any{
         self
@@ -139,7 +139,6 @@ impl CommandType for Nick {
 }
 impl CommandType for PrivMsg {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
-        //CommandResult::Success("a\n".to_string())
         server.lock().unwrap().send_message_to_receivers(self.receivers.clone(), self.message.clone(), client_id)
     }
 
@@ -223,7 +222,7 @@ impl CommandType for User {
                 self.hostname.clone(),
                 self.servername.clone(),
                 self.realname.clone());
-        CommandResult::Success("a\n".to_string())
+        CommandResult::Success("Username set\n".to_string())
     }
 
     fn as_any(&self) -> &dyn Any{
@@ -237,7 +236,7 @@ impl CommandType for Oper {
             .lock()
             .unwrap()
             .set_operator(client_id as usize, self.user.clone(), self.password.clone());
-        CommandResult::Success("a\n".to_string())
+        CommandResult::Success("Operator set\n".to_string())
 
     }
     fn as_any(&self) -> &dyn Any{
