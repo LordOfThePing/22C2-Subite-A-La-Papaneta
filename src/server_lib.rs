@@ -206,12 +206,13 @@ impl Server {
                 .get_nickname()
                 .unwrap()
                 .clone();
+                
             match is_channel(receiver.clone()) {
                 true => {
                     self.handle_message_to_channel(receiver, message.clone(), nickname);
                 }
                 false => {
-                    self.handle_message_to_client(receiver, message.clone());
+                    self.handle_message_to_client(receiver, message.clone(), nickname);
                 }
             }
         }
@@ -234,21 +235,21 @@ impl Server {
                     if user.get_nickname().unwrap() == sender {
                         continue;
                     }
-                    self.handle_message_to_client(user.clone().nickname.unwrap(), message.clone());
+                    self.handle_message_to_client(user.clone().nickname.unwrap(), message.clone(), format!("{sender} (via {})", channel_name));
                 }
                 //CommandResult::Success(String::from("Mensaje enviado\n"))
             }
         }
     }
 
-    fn handle_message_to_client(&self, client_nickname: String, message: String) {
+    fn handle_message_to_client(&self, client_nickname: String, message: String, sender_nickname: String) {
         let mut clients = self.clients.lock().unwrap();
         match clients.get_client_mut_by_nickname(client_nickname) {
             None => {
                 println!("Receiver no encontrado\n");
             }
             Some(client) => {
-                self.send_message_to_client(client, message).unwrap();
+                self.send_message_to_client(client, message, sender_nickname).unwrap();
             }
         }
     }
@@ -257,10 +258,11 @@ impl Server {
         &self,
         client: &mut ClientInfo,
         msg: String,
+        sender_nickname: String
     ) -> Result<(), Error> {
         let mut client_stream = client.stream.try_clone()?;
-        client_stream.write_all(msg.as_bytes())?;
-        client_stream.write_all("\n".as_bytes())?;
+        let text = format!("{sender_nickname}: {msg}\n");
+        client_stream.write_all(text.as_bytes())?;
         Ok(())
     }
     pub fn remove_client_from_channel(
