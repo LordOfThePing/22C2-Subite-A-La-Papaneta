@@ -232,9 +232,6 @@ impl Server {
                     //return CommandResult::Error("User ".to_string() + &sender.nickname.unwrap().clone() + " is not in channel " + &channel_name.clone() + "\n")
                 }
                 for user in &channel.clients {
-                    if user.get_nickname().unwrap() == sender {
-                        continue;
-                    }
                     self.handle_message_to_client(user.clone().nickname.unwrap(), message.clone(), format!("{sender} (via {})", channel_name));
                 }
                 //CommandResult::Success(String::from("Mensaje enviado\n"))
