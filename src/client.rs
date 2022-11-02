@@ -1,6 +1,7 @@
 //! Se conecta mediante TCP a la dirección asignada por argv.
 //! Lee lineas desde stdin y las manda mediante el socket.
 use crate::client_view_controller::ClientViewController;
+use crate::command::command_result as cr;
 use crate::observer::Observer;
 use std::io::Write;
 use std::io::{BufRead, BufReader};
@@ -9,7 +10,6 @@ use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::thread::JoinHandle;
-
 pub struct Client {
     // username: String,
     // nickname: String,
@@ -44,14 +44,12 @@ impl Client {
                 let mut reader = BufReader::new(s);
                 let mut buf = String::new();
                 reader.read_line(&mut buf).unwrap();
-                println!("{:?}", &buf);
-                match buf.as_str() {
-                    "Contraseña Guardada\n" => {
-                        return Ok(());
-                    }
-                    &_ => {
-                        return Err(Error::new(ErrorKind::Other, "Error"));
-                    }
+                println!("{:?} vs {:?}", &buf, cr::ok().to_string());
+
+                if buf == cr::ok().to_string() {
+                    return Ok(());
+                } else {
+                    return Err(Error::new(ErrorKind::Other, "Error"));
                 }
             }
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
@@ -67,13 +65,10 @@ impl Client {
                 let mut buf = String::new();
                 reader.read_line(&mut buf).unwrap();
                 println!("{:?}", &buf);
-                match buf.as_str() {
-                    "Nickname guardado\n" => {
-                        return Ok(());
-                    }
-                    &_ => {
-                        return Err(Error::new(ErrorKind::Other, "Error"));
-                    }
+                if buf == cr::ok().to_string() {
+                    return Ok(());
+                } else {
+                    return Err(Error::new(ErrorKind::Other, "Error"));
                 }
             }
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),

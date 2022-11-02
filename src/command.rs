@@ -2,7 +2,7 @@ pub mod command_result;
 
 use crate::channel::Channel;
 use crate::server_lib::Server;
-use command_result::CommandResult;
+use command_result::{self as cr, CommandResult};
 use std::{
     any::Any,
     sync::{Arc, Mutex},
@@ -17,7 +17,7 @@ impl Command {
     pub fn execute(&self, server: Arc<Mutex<Server>>) -> CommandResult {
         match &self.client_id {
             Some(c_id) => self.executable.execute(server, *c_id),
-            _ => CommandResult::Code(command_result::ERR_NULL_CLIENT),
+            _ => cr::err_noclient(),
         }
     }
 
@@ -93,7 +93,7 @@ pub struct List {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct NoCMD {
-    pub error_message: Option<String>,
+    pub error_code: Option<String>,
 }
 
 pub trait CommandType {
@@ -169,11 +169,11 @@ impl CommandType for Join {
                 client.clone(),
                 key.clone(),
             ));
-            return CommandResult::Code(command_result::join::ERR_NOSUCHCHANNEL);
+            return cr::err_nosuchchannel(self.channels.first().unwrap().to_string());
             //CommandResult::Success("Channel ".to_string() + &self.channels[i] + " created succesfully\n")
         }
         //No se parsearon canales?
-        CommandResult::Code(command_result::join::ERR_NEEDMOREPARAMS)
+        cr::err_needmoreparams("JOIN".to_string())
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -191,7 +191,7 @@ impl CommandType for Part {
                 .remove_client_from_channel(channel.to_string(), client_id);
         }
         //No se parsearon canales?
-        CommandResult::Code(command_result::part::ERR_NEEDMOREPARAMS)
+        cr::err_needmoreparams("PART".to_string())
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -243,7 +243,7 @@ impl CommandType for Oper {
             self.user.clone(),
             self.password.clone(),
         );
-        CommandResult::Code(command_result::oper::OK)
+        cr::ok()
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -252,7 +252,7 @@ impl CommandType for Oper {
 
 impl CommandType for Quit {
     fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
-        CommandResult::Code(command_result::quit::OK)
+        cr::ok()
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -273,7 +273,7 @@ impl CommandType for NoCMD {
         //     Some(e) => CommandResult::Error(e.clone()),
         //     None => CommandResult::Error("No Error Msg\n".to_string()) //debugging
         // }
-        CommandResult::Code(command_result::nocmd::ERR_UNKNOWNCMD)
+        cr::err_unknowncommand()
     }
     fn as_any(&self) -> &dyn Any {
         self

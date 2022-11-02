@@ -1,88 +1,250 @@
-static OK: u32 = 200;
-static ERR_NEEDMOREPARAMS: u32 = 500;
-static ERR_UNKNOWNCMD: u32 = 501;
-pub static ERR_NULL_CLIENT: u32 = 502;
-pub static ERR_NOT_IMPLEMENTED: u32 = 600;
-
-pub mod pass {
-    pub static OK: u32 = super::OK;
-    pub static ERR_NEEDMOREPARAMS: u32 = super::ERR_NEEDMOREPARAMS; //*
-    pub static ERR_ALREADYREGISTRED: u32 = 2; //*
-}
-pub mod quit {
-    pub static OK: u32 = super::OK;
-}
-pub mod nick {
-    pub static OK: u32 = super::OK;
-    pub static ERR_NONICKNAMEGIVEN: u32 = super::ERR_NEEDMOREPARAMS; //*
-    pub static ERR_NICKNAMEINUSE: u32 = 2;
-    pub static ERR_ERRONEUSNICKNAME: u32 = 3;
-    pub static ERR_NICKCOLLISION: u32 = 4;
-    pub static ERR_NOPASSWORD: u32 = 5;
-}
-pub mod user {
-    pub static OK: u32 = super::OK;
-    pub static ERR_NEEDMOREPARAMS: u32 = super::ERR_NEEDMOREPARAMS; //*
-    pub static ERR_ALREADYREGISTRED: u32 = 2; //*
-    pub static ERR_NONICKNAME: u32 = 3;
-    pub static ERR_NOPASSWORD: u32 = 4;
-}
-pub mod oper {
-    pub static OK: u32 = super::OK;
-    pub static ERR_NEEDMOREPARAMS: u32 = super::ERR_NEEDMOREPARAMS;
-    pub static ERR_NOOPERHOST: u32 = 2;
-    pub static RPL_YOUREOPER: u32 = 3;
-    pub static ERR_PASSWDMISMATCH: u32 = 4;
-    pub static ERR_NOPASSWORD: u32 = 5;
-    pub static ERR_NONICKNAME: u32 = 6;
-    pub static ERR_NOUSERNAME: u32 = 7;
-}
-pub mod join {
-    pub static OK: u32 = super::OK;
-    pub static ERR_NEEDMOREPARAMS: u32 = super::ERR_NEEDMOREPARAMS;
-    pub static ERR_INVITEONLYCHAN: u32 = 2; //*
-    pub static ERR_CHANNELISFULL: u32 = 3; //*
-    pub static ERR_NOSUCHCHANNEL: u32 = 4;
-    pub static RPL_TOPIC: u32 = 5; //*
-    pub static ERR_BANNEDFROMCHAN: u32 = 6; //*
-    pub static ERR_BADCHANNELKEY: u32 = 7; //*
-    pub static ERR_BADCHANMASK: u32 = 8; //*
-    pub static ERR_TOOMANYCHANNELS: u32 = 9; //*
-}
-pub mod part {
-    pub static OK: u32 = super::OK;
-    pub static ERR_NEEDMOREPARAMS: u32 = super::ERR_NEEDMOREPARAMS;
-    pub static ERR_NOTONCHANNEL: u32 = 2;
-    pub static ERR_NOSUCHCHANNEL: u32 = 3;
+pub fn ok() -> CommandResult {
+    CommandResult {
+        code: 0,
+        name: "OK".to_string(),
+        description: "".to_string(),
+    }
 }
 
-pub mod privmsg {
-    pub static OK: u32 = super::OK;
-    pub static ERR_NORECIPIENT: u32 = 1;
-    pub static ERR_CANNOTSENDTOCHAN: u32 = 2;
-    pub static ERR_WILDTOPLEVEL: u32 = 3;
-    pub static ERR_NOSUCHNICK: u32 = 4;
-    pub static RPL_AWAY: u32 = 5;
-    pub static ERR_NOTEXTTOSEND: u32 = 6;
-    pub static ERR_NOTOPLEVEL: u32 = 7;
-    pub static ERR_TOOMANYTARGETS: u32 = 8;
+pub fn err_notimplemented() -> CommandResult {
+    CommandResult {
+        code: 1000,
+        name: "ERR_NOTIMPLEMENTED".to_string(),
+        description: ":Feature not implemented".to_string(),
+    }
 }
 
-pub mod nocmd {
-    pub static ERR_UNKNOWNCMD: u32 = super::ERR_UNKNOWNCMD;
+pub fn err_nopassword() -> CommandResult {
+    CommandResult {
+        code: 1001,
+        name: "ERR_NOPASSWORD".to_string(),
+        description: ":Password is not set".to_string(),
+    }
+}
+
+pub fn err_nonickname() -> CommandResult {
+    CommandResult {
+        code: 1002,
+        name: "ERR_NONICKNAME".to_string(),
+        description: ":Nickname is not set".to_string(),
+    }
+}
+pub fn err_nousername() -> CommandResult {
+    CommandResult {
+        code: 1003,
+        name: "ERR_NOUSERNAME".to_string(),
+        description: ":Username is not set".to_string(),
+    }
+}
+
+pub fn err_noclient() -> CommandResult {
+    CommandResult {
+        code: 1004,
+        name: "ERR_NOCLIENT".to_string(),
+        description: ":Client is None".to_string(),
+    }
+}
+
+pub fn err_badchannelkey(channel_name: String) -> CommandResult {
+    CommandResult {
+        code: 475,
+        name: "ERR_BADCHANNELKEY".to_string(),
+        description: format!("{channel_name} :Cannot join channel (+k)"),
+    }
+}
+pub fn err_toomanytargets(target: String) -> CommandResult {
+    CommandResult {
+        code: 407,
+        name: "ERR_TOOMANYTARGETS".to_string(),
+        description: format!("<{target}> :Duplicate recipients. No message delivered"),
+    }
+}
+pub fn err_bannedfromchan(channel_name: String) -> CommandResult {
+    CommandResult {
+        code: 474,
+        name: "ERR_BANNEDFROMCHAN".to_string(),
+        description: format!("{channel_name} :Cannot join channel (+b)"),
+    }
+}
+pub fn err_cannotsendtochan(channel_name: String) -> CommandResult {
+    CommandResult {
+        code: 404,
+        name: "ERR_CANNOTSENDTOCHAN".to_string(),
+        description: format!("{channel_name} :Cannot send to channel"),
+    }
+}
+
+pub fn err_notoplevel() -> CommandResult {
+    CommandResult {
+        code: 413,
+        name: "ERR_NOTOPLEVEL".to_string(),
+        description: "<mask> :No toplevel domain specified".to_string(),
+    }
+}
+pub fn err_inviteonlychan(channel_name: String) -> CommandResult {
+    CommandResult {
+        code: 473,
+        name: "ERR_INVITEONLYCHAN".to_string(),
+        description: format!("{channel_name} :Cannot join channel (+i)"),
+    }
+}
+pub fn err_nooperhost() -> CommandResult {
+    CommandResult {
+        code: 491,
+        name: "ERR_NOOPERHOST".to_string(),
+        description: ":No O-lines for your host".to_string(),
+    }
+}
+pub fn err_passwdmismatch() -> CommandResult {
+    CommandResult {
+        code: 464,
+        name: "ERR_PASSWDMISMATCH".to_string(),
+        description: ":Password incorrect".to_string(),
+    }
+}
+pub fn err_badchanmask() -> CommandResult {
+    CommandResult {
+        code: 476,
+        name: "ERR_BADCHANMASK".to_string(),
+        description: "".to_string(),
+    }
+}
+pub fn rpl_topic() -> CommandResult {
+    CommandResult {
+        code: 332,
+        name: "RPL_TOPIC".to_string(),
+        description: "<channel> :<topic>".to_string(),
+    }
+}
+pub fn err_nosuchchannel(channel_name: String) -> CommandResult {
+    CommandResult {
+        code: 403,
+        name: "ERR_NOSUCHCHANNEL".to_string(),
+        description: format!("{channel_name} :No such channel"),
+    }
+}
+pub fn err_needmoreparams(cmd: String) -> CommandResult {
+    CommandResult {
+        code: 461,
+        name: "ERR_NEEDMOREPARAMS".to_string(),
+        description: format!("<{cmd}> :Not enough parameters"),
+    }
+}
+pub fn err_notexttosend() -> CommandResult {
+    CommandResult {
+        code: 412,
+        name: "ERR_NOTEXTTOSEND".to_string(),
+        description: ":No text to send".to_string(),
+    }
+}
+pub fn rpl_youreoper() -> CommandResult {
+    CommandResult {
+        code: 381,
+        name: "RPL_YOUREOPER".to_string(),
+        description: ":You are now an IRC operator".to_string(),
+    }
+}
+pub fn err_nosuchnick(nick: String) -> CommandResult {
+    CommandResult {
+        code: 401,
+        name: "ERR_NOSUCHNICK".to_string(),
+        description: format!("{nick} :No such nick/channel"),
+    }
+}
+pub fn err_nickcollision(nick: String) -> CommandResult {
+    CommandResult {
+        code: 436,
+        name: "ERR_NICKCOLLISION".to_string(),
+        description: format!("{nick} :Nickname collision KILL"),
+    }
+}
+pub fn rpl_away() -> CommandResult {
+    CommandResult {
+        code: 301,
+        name: "RPL_AWAY".to_string(),
+        description: "<nick> :<away message>".to_string(),
+    }
+}
+pub fn err_erroneusnickname(nick: String) -> CommandResult {
+    CommandResult {
+        code: 432,
+        name: "ERR_ERRONEUSNICKNAME".to_string(),
+        description: format!("{nick} :Erroneus nickname"),
+    }
+}
+pub fn err_alreadyregistred() -> CommandResult {
+    CommandResult {
+        code: 462,
+        name: "ERR_ALREADYREGISTRED".to_string(),
+        description: ":You may not reregister".to_string(),
+    }
+}
+pub fn err_norecipient() -> CommandResult {
+    CommandResult {
+        code: 411,
+        name: "ERR_NORECIPIENT".to_string(),
+        description: ":No recipient given".to_string(),
+    }
+}
+pub fn err_notonchannel(channel_name: String) -> CommandResult {
+    CommandResult {
+        code: 442,
+        name: "ERR_NOTONCHANNEL".to_string(),
+        description: format!("{channel_name} :You're not on that channel"),
+    }
+}
+pub fn err_wildtoplevel() -> CommandResult {
+    CommandResult {
+        code: 414,
+        name: "ERR_WILDTOPLEVEL".to_string(),
+        description: "<mask> :Wildcard in toplevel domain".to_string(),
+    }
+}
+pub fn err_toomanychannels(channel_name: String) -> CommandResult {
+    CommandResult {
+        code: 405,
+        name: "ERR_TOOMANYCHANNELS".to_string(),
+        description: format!("{channel_name} :You have joined too many channels"),
+    }
+}
+pub fn err_nicknameinuse(nick: String) -> CommandResult {
+    CommandResult {
+        code: 433,
+        name: "ERR_NICKNAMEINUSE".to_string(),
+        description: format!("{nick} :Nickname is already in use"),
+    }
+}
+pub fn err_channelisfull(channel_name: String) -> CommandResult {
+    CommandResult {
+        code: 471,
+        name: "ERR_CHANNELISFULL".to_string(),
+        description: format!("{channel_name} :Cannot join channel (+l)"),
+    }
+}
+pub fn err_nonicknamegiven() -> CommandResult {
+    CommandResult {
+        code: 431,
+        name: "ERR_NONICKNAMEGIVEN".to_string(),
+        description: ":No nickname given".to_string(),
+    }
+}
+pub fn err_unknowncommand() -> CommandResult {
+    CommandResult {
+        code: 421,
+        name: "ERR_UNKNOWNCOMMAND".to_string(),
+        description: "<command> :Unknown command".to_string(),
+    }
 }
 
 #[derive(Debug)]
-pub enum CommandResult {
-    Code(u32),
+pub struct CommandResult {
+    pub code: u32,
+    pub name: String,
+    pub description: String,
 }
 
 impl CommandResult {
     pub fn to_string(&self) -> String {
-        match &self {
-            CommandResult::Code(code) => {
-                format!("{code}")
-            }
-        }
+        format!("({}) {}: {}\n", self.code, self.name, self.description)
     }
 }

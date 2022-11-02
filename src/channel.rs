@@ -1,5 +1,5 @@
 use crate::client_info::ClientInfo;
-use crate::command::command_result::{self, CommandResult};
+use crate::command::command_result::{self as cr, CommandResult};
 
 pub struct Channel {
     pub name: String,
@@ -17,7 +17,7 @@ impl Channel {
         if self.validate(key) {
             self.add_client(user)
         } else {
-            return CommandResult::Code(command_result::join::ERR_BANNEDFROMCHAN);
+            return cr::err_bannedfromchan(self.name.clone());
         }
     }
 
@@ -40,7 +40,7 @@ impl Channel {
                 //CommandResult::Success("Channel ".to_string() + &self.name + " joined succesfully\n")
             }
         }
-        CommandResult::Code(command_result::join::OK)
+        cr::ok()
     }
 
     pub fn part_client(&mut self, client: ClientInfo) -> CommandResult {
@@ -51,9 +51,9 @@ impl Channel {
             .position(|c| c.nickname == client.nickname)
         {
             self.clients.swap_remove(pos);
-            CommandResult::Code(command_result::part::OK)
+            cr::ok()
         } else {
-            CommandResult::Code(command_result::part::ERR_NOTONCHANNEL)
+            cr::err_notonchannel(self.name.clone())
         }
     }
 

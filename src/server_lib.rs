@@ -10,7 +10,7 @@ use crate::channel::{is_channel, Channel};
 use crate::client_handler::ClientHandler;
 use crate::client_info::ClientInfo;
 use crate::client_repository::ClientRepository;
-use crate::command::command_result::{self, CommandResult};
+use crate::command::command_result::{self as cr, CommandResult};
 use crate::default_client_handler::DefaultClientHandler;
 use crate::thread_pool::ThreadPool;
 
@@ -81,11 +81,10 @@ impl Server {
             let server_aux = server.clone();
             let server_aux2 = server.clone();
             pool.execute(move || {
-                let result = bnfparser::parse(cmd.clone())
-                    .set_client(client_id)
-                    .execute(server_aux);
-                let msg = match result {
-                    CommandResult::Code(t) => t.clone(),
+                let command_obj = bnfparser::parse(cmd.clone());
+                let result = match command_obj {
+                    Ok(mut cmd) => cmd.set_client(client_id).execute(server_aux),
+                    Err(parsing_error) => parsing_error,
                 };
                 let sender_client = server_aux2
                     .lock()
@@ -99,7 +98,8 @@ impl Server {
                     .lock()
                     .unwrap()
                     .clone();
-                sender_client.send(msg.to_string() + "\n").unwrap();
+
+                sender_client.send(result.to_string()).unwrap();
             });
         }
         Ok(())
@@ -122,7 +122,7 @@ impl Server {
         let mut clients = self.clients.lock().unwrap();
         let client = clients.get_client_mut_by_id(client_id).unwrap();
         client.set_password(password);
-        CommandResult::Code(command_result::pass::OK)
+        cr::ok()
     }
 
     pub fn set_client_nickname(
@@ -138,16 +138,16 @@ impl Server {
         if client.get_password().is_some() {
             if nickname_available {
                 client.set_nickname(Some(desired_nickname));
-                CommandResult::Code(command_result::nick::OK)
+                cr::ok()
             } else {
                 let conflicting_client = clients
-                    .get_client_mut_by_nickname(desired_nickname)
+                    .get_client_mut_by_nickname(desired_nickname.clone())
                     .unwrap();
                 conflicting_client.set_nickname(None);
-                CommandResult::Code(command_result::nick::ERR_NICKCOLLISION)
+                cr::err_nickcollision(desired_nickname)
             }
         } else {
-            CommandResult::Code(command_result::nick::ERR_NOPASSWORD)
+            cr::err_nopassword()
         }
     }
     pub fn set_client_username(
@@ -163,12 +163,12 @@ impl Server {
         let client = clients.get_client_by_id(client_id as i32);
 
         if client.is_none() {
-            return CommandResult::Code(command_result::ERR_NULL_CLIENT);
+            return cr::err_noclient();
         }
         if client.unwrap().get_password().is_none() {
-            return CommandResult::Code(command_result::user::ERR_NOPASSWORD);
+            return cr::err_nopassword();
         } else if client.unwrap().get_nickname().is_none() {
-            return CommandResult::Code(command_result::user::ERR_NONICKNAME);
+            return cr::err_nonickname();
         }
 
         //
@@ -186,7 +186,7 @@ impl Server {
             .unwrap();
         c.set_username(username, hostname, servername, realname);
 
-        CommandResult::Code(command_result::user::OK)
+        cr::ok()
     }
 
     pub fn send_message_to_receivers(
@@ -215,7 +215,7 @@ impl Server {
                 }
             }
         }
-        CommandResult::Code(command_result::privmsg::OK)
+        cr::ok()
     }
 
     fn handle_message_to_channel(&mut self, channel_name: String, message: String, sender: String) {
@@ -287,39 +287,39 @@ impl Server {
                 return result;
             }
         }
-        CommandResult::Code(command_result::part::ERR_NOSUCHCHANNEL)
+        cr::err_nosuchchannel(channel_name)
         //CommandResult::Error("Channel ".to_string() + &channel_name + " doesn't exist\n")
     }
 
     pub fn show_names(&mut self, _channels: Option<Vec<String>>) -> CommandResult {
         //match Some->lista los usuarios de solo esos canales, None->lista los usuarios de todos lo canales
-        return CommandResult::Code(command_result::ERR_NOT_IMPLEMENTED);
+        cr::err_notimplemented()
     }
 
     pub fn list_channels(&mut self, _channels: Option<Vec<String>>) -> CommandResult {
         //match Some->lista solo esos canales, None->lista todos
-        return CommandResult::Code(command_result::ERR_NOT_IMPLEMENTED);
+        cr::err_notimplemented()
     }
     pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
         let mut clients = self.clients.lock().unwrap();
         let client = clients.get_client_by_id(client_id as i32);
 
         if client.is_none() {
-            return CommandResult::Code(command_result::ERR_NULL_CLIENT);
+            return cr::err_noclient();
         }
 
         let tuser = client.unwrap().get_username();
         let tpass = client.unwrap().get_password();
         if tpass.is_none() {
-            return CommandResult::Code(command_result::oper::ERR_NOPASSWORD);
+            return cr::err_nopassword();
         } else if client.unwrap().get_nickname().is_none() {
-            return CommandResult::Code(command_result::oper::ERR_NONICKNAME);
+            return cr::err_nonickname();
         } else if tuser.is_none() {
-            return CommandResult::Code(command_result::oper::ERR_NOUSERNAME);
+            return cr::err_noclient();
         }
 
         if tuser.unwrap() != user || tpass.unwrap() != pass {
-            return CommandResult::Code(command_result::oper::ERR_PASSWDMISMATCH);
+            return cr::err_passwdmismatch();
         }
         drop(client);
 
@@ -331,9 +331,9 @@ impl Server {
         {
             Some(cl) => {
                 cl.set_operator();
-                return CommandResult::Code(command_result::oper::OK);
+                cr::ok()
             }
-            None => CommandResult::Code(command_result::ERR_NULL_CLIENT),
+            None => cr::err_noclient(),
         }
     }
 }
