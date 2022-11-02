@@ -8,7 +8,7 @@ pub fn parse(line: String) -> Command {
     if tokens.is_empty() {
         return Command {
             executable: Box::new(NoCMD {
-                error_message:Some("ERR_NOCMD\n".to_string())
+                error_message: Some("ERR_NOCMD\n".to_string()),
             }),
 
             client_id: None,
@@ -29,7 +29,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
 
     if num_of_tokens == 0 {
         return Box::new(NoCMD {
-            error_message:Some("ERR_NOCMD\n".to_string())
+            error_message: Some("ERR_NOCMD\n".to_string()),
         });
     }
 
@@ -41,7 +41,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
+                    error_message: Some("ERR_NEEDMOREPARAMS\n".to_string()),
                 })
             }
         }
@@ -61,7 +61,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NONICKNAMEGIVEN\n".to_string())
+                    error_message: Some("ERR_NONICKNAMEGIVEN\n".to_string()),
                 })
             }
         }
@@ -78,7 +78,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
+                    error_message: Some("ERR_NEEDMOREPARAMS\n".to_string()),
                 })
             }
         }
@@ -91,7 +91,7 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
+                    error_message: Some("ERR_NEEDMOREPARAMS\n".to_string()),
                 })
             }
         }
@@ -114,37 +114,26 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
                 })
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
+                    error_message: Some("ERR_NEEDMOREPARAMS\n".to_string()),
                 })
             }
         }
 
         "JOIN" => {
             if num_of_tokens >= 2 {
-                let keys = match num_of_tokens{
-                    2 => {
-                        Vec::new()
-                    }
-                    _ => {
-                        parse_keys(tokens[2].clone())
-                    }
+                let keys = match num_of_tokens {
+                    2 => Vec::new(),
+                    _ => parse_keys(tokens[2].clone()),
                 };
                 match parse_channels(tokens[1].clone()) {
-                    Ok(channels) => {
-                        Box::new(Join {
-                            channels,
-                            keys
-                        })
-                    }
-                    Err(e) => {
-                        Box::new(NoCMD {
-                            error_message:Some(e)
-                        })
-                    }
+                    Ok(channels) => Box::new(Join { channels, keys }),
+                    Err(e) => Box::new(NoCMD {
+                        error_message: Some(e),
+                    }),
                 }
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
+                    error_message: Some("ERR_NEEDMOREPARAMS\n".to_string()),
                 })
             }
         }
@@ -152,68 +141,46 @@ fn parse_aux(tokens: Vec<String>, prefix: Option<String>) -> Box<dyn CommandType
         "PART" => {
             if num_of_tokens >= 2 {
                 match parse_channels(tokens[1].clone()) {
-                    Ok(channels) => {
-                        Box::new(Part {
-                            channels,
-                        })
-                    }
-                    Err(e) => {
-                        Box::new(NoCMD {
-                            error_message:Some(e)
-                        })
-                    }
+                    Ok(channels) => Box::new(Part { channels }),
+                    Err(e) => Box::new(NoCMD {
+                        error_message: Some(e),
+                    }),
                 }
             } else {
                 Box::new(NoCMD {
-                    error_message:Some("ERR_NEEDMOREPARAMS\n".to_string())
+                    error_message: Some("ERR_NEEDMOREPARAMS\n".to_string()),
                 })
             }
         }
 
         "NAMES" => {
             if num_of_tokens < 2 {
-                Box::new(Names {
-                    channels: None,
-                })
+                Box::new(Names { channels: None })
             } else {
                 match parse_channels(tokens[1].clone()) {
-                    Ok(ch) => {
-                        Box::new(Names {
-                            channels: Some(ch),
-                        })
-                    }
-                    Err(e) => {
-                        Box::new(NoCMD {
-                            error_message:Some(e)
-                        })
-                    }
+                    Ok(ch) => Box::new(Names { channels: Some(ch) }),
+                    Err(e) => Box::new(NoCMD {
+                        error_message: Some(e),
+                    }),
                 }
             }
         }
 
         "LIST" => {
             if num_of_tokens < 2 {
-                Box::new(List {
-                    channels: None,
-                })
+                Box::new(List { channels: None })
             } else {
                 match parse_channels(tokens[1].clone()) {
-                    Ok(ch) => {
-                        Box::new(List {
-                            channels: Some(ch),
-                        })
-                    }
-                    Err(e) => {
-                        Box::new(NoCMD {
-                            error_message:Some(e)
-                        })
-                    }
+                    Ok(ch) => Box::new(List { channels: Some(ch) }),
+                    Err(e) => Box::new(NoCMD {
+                        error_message: Some(e),
+                    }),
                 }
             }
         }
 
         _ => Box::new(NoCMD {
-            error_message:Some("ERR_UNKNOWNCMD\n".to_string())
+            error_message: Some("ERR_UNKNOWNCMD\n".to_string()),
         }),
     }
 }
@@ -234,13 +201,14 @@ fn parse_channels(channels: String) -> Result<Vec<String>, String> {
     let channels = tokenizer(channels, ',');
     for channel_name in &channels {
         if !is_channel(channel_name.clone()) {
-            return Err("All Channel names must begin with either '&' or '#'\n".to_string())
+            return Err("All Channel names must begin with either '&' or '#'\n".to_string());
         }
     }
     Ok(channels)
 }
 
-fn parse_keys(keys: String) -> Vec<String> {tokenizer(keys, ',')
+fn parse_keys(keys: String) -> Vec<String> {
+    tokenizer(keys, ',')
 }
 
 fn parse_real_name(tokens: &[String], start_from: usize) -> String {
@@ -256,7 +224,6 @@ fn parse_real_name(tokens: &[String], start_from: usize) -> String {
     }
     real_name
 }
-
 
 #[test]
 fn parse_prefix_sin_prefijo_devuelve_none() {
@@ -281,13 +248,13 @@ fn parse_correcto_de_pass() {
     let line = String::from("PASS p4ssw0rd");
     let comm = parse(line);
     let comm_pass: &Pass = (*comm.executable).as_any().downcast_ref::<Pass>().unwrap();
-    assert_eq!(Pass {
-        password:"p4ssw0rd".to_string(),
-        }, 
-        *comm_pass)
+    assert_eq!(
+        Pass {
+            password: "p4ssw0rd".to_string(),
+        },
+        *comm_pass
+    )
 }
-
-
 
 #[test]
 fn parse_correcto_de_nick_sin_prefijo_ni_hopcount() {
@@ -295,28 +262,30 @@ fn parse_correcto_de_nick_sin_prefijo_ni_hopcount() {
     let comm = parse(line);
     let comm_nick: &Nick = (*comm.executable).as_any().downcast_ref::<Nick>().unwrap();
 
-    assert_eq!(Nick {
-        prefix:None,
-        nickname:"john".to_string(),
-        hopcount:None,
-        }, 
-        *comm_nick);
-
+    assert_eq!(
+        Nick {
+            prefix: None,
+            nickname: "john".to_string(),
+            hopcount: None,
+        },
+        *comm_nick
+    );
 }
-
 
 #[test]
 fn parse_correcto_de_nick_con_prefijo_y_hopcount() {
     let line = String::from(":john-wick NICK john 2");
     let comm = parse(line);
     let comm_nick: &Nick = (*comm.executable).as_any().downcast_ref::<Nick>().unwrap();
-    
-    assert_eq!(Nick {
-        prefix:Some("john-wick".to_string()),
-        nickname:"john".to_string(),
-        hopcount:Some(2 as u8),
-        }, 
-        *comm_nick);
+
+    assert_eq!(
+        Nick {
+            prefix: Some("john-wick".to_string()),
+            nickname: "john".to_string(),
+            hopcount: Some(2 as u8),
+        },
+        *comm_nick
+    );
 }
 
 #[test]
@@ -325,15 +294,16 @@ fn parse_correcto_de_user() {
     let comm = parse(line);
     let comm_user: &User = (*comm.executable).as_any().downcast_ref::<User>().unwrap();
 
-    assert_eq!(User {
-        prefix:Some("u2".to_string()),
-        username:"username".to_string(),
-        hostname:"hostname".to_string(),
-        servername:"servername".to_string(),
-        realname:"realname".to_string()
-        }, 
-        *comm_user);
-
+    assert_eq!(
+        User {
+            prefix: Some("u2".to_string()),
+            username: "username".to_string(),
+            hostname: "hostname".to_string(),
+            servername: "servername".to_string(),
+            realname: "realname".to_string()
+        },
+        *comm_user
+    );
 }
 
 #[test]
@@ -341,45 +311,46 @@ fn parse_correcto_de_user_con_realname_con_espacios() {
     let line = String::from(":u2 USER username hostname servername :real name is juan");
     let comm = parse(line);
     let comm_user: &User = (*comm.executable).as_any().downcast_ref::<User>().unwrap();
-    
-    assert_eq!(User {
-        prefix:Some("u2".to_string()),
-        username:"username".to_string(),
-        hostname:"hostname".to_string(),
-        servername:"servername".to_string(),
-        realname:"real name is juan".to_string()
-        }, 
-        *comm_user);   
 
+    assert_eq!(
+        User {
+            prefix: Some("u2".to_string()),
+            username: "username".to_string(),
+            hostname: "hostname".to_string(),
+            servername: "servername".to_string(),
+            realname: "real name is juan".to_string()
+        },
+        *comm_user
+    );
 }
 
 #[test]
 fn parse_correcto_de_oper() {
-
     let line = String::from("OPER user password");
     let comm = parse(line);
     let comm_oper: &Oper = (*comm.executable).as_any().downcast_ref::<Oper>().unwrap();
 
-    assert_eq!(Oper {
-        user:"user".to_string(),
-        password:"password".to_string()
-        }, 
-        *comm_oper);
-
-
-    
+    assert_eq!(
+        Oper {
+            user: "user".to_string(),
+            password: "password".to_string()
+        },
+        *comm_oper
+    );
 }
 
 #[test]
 fn parse_correcto_de_quit() {
-
     let line = String::from("QUIT exit");
     let comm = parse(line);
     let comm_quit: &Quit = (*comm.executable).as_any().downcast_ref::<Quit>().unwrap();
 
-    assert_eq!(Quit {quit_message:Some("exit".to_string())}, *comm_quit);
-
-
+    assert_eq!(
+        Quit {
+            quit_message: Some("exit".to_string())
+        },
+        *comm_quit
+    );
 }
 
 #[test]
@@ -388,9 +359,12 @@ fn un_comando_que_no_lleva_prefijos_lo_ignora_si_hay_alguno() {
     let comm = parse(line);
     let comm_pass: &Pass = (*comm.executable).as_any().downcast_ref::<Pass>().unwrap();
 
-    assert_eq!(Pass {password:"password".to_string()}, *comm_pass);
-
-
+    assert_eq!(
+        Pass {
+            password: "password".to_string()
+        },
+        *comm_pass
+    );
 }
 
 #[test]
@@ -399,21 +373,24 @@ fn un_comando_que_con_insuficientes_params_devuelve_nothing() {
     let comm = parse(line);
     let comm_nocmd: &NoCMD = (*comm.executable).as_any().downcast_ref::<NoCMD>().unwrap();
 
-    assert_eq!(NoCMD {
-        error_message:Some("ERR_NEEDMOREPARAMS".to_string())
-    }, 
-    *comm_nocmd);
+    assert_eq!(
+        NoCMD {
+            error_message: Some("ERR_NEEDMOREPARAMS".to_string())
+        },
+        *comm_nocmd
+    );
 }
 
 #[test]
 fn un_comando_desconocido_devuelve_nothing() {
-
     let line = String::from("UNKNOWN arg1");
     let comm = parse(line);
     let comm_nocmd: &NoCMD = (*comm.executable).as_any().downcast_ref::<NoCMD>().unwrap();
 
-    assert_eq!(NoCMD {
-        error_message:Some("ERR_UNKNOWNCMD".to_string())
-    }, *comm_nocmd);
-
+    assert_eq!(
+        NoCMD {
+            error_message: Some("ERR_UNKNOWNCMD".to_string())
+        },
+        *comm_nocmd
+    );
 }

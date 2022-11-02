@@ -3,26 +3,17 @@ use crate::observer::Observer;
 use crate::events::Event;
 use gtk::glib;
 
-
-
-
-
-pub struct ClientViewController{
-    pipe: glib::Sender<Event>
+pub struct ClientViewController {
+    pipe: glib::Sender<Event>,
 }
-impl ClientViewController{
+impl ClientViewController {
     pub fn new(pipe: glib::Sender<Event>) -> ClientViewController {
-        ClientViewController{
-            pipe
-        }
-
+        ClientViewController { pipe }
     }
 }
 impl Observer for ClientViewController {
     fn on_notify(&mut self, event: String) {
-
-        match self.pipe.send(Event::MessageFromServer(event)){
-
+        match self.pipe.send(Event::MessageFromServer(event)) {
             Ok(()) => println!("Mensaje enviado al pipe"),
             Err(_) => println!("Error al enviar al pipe"),
         }

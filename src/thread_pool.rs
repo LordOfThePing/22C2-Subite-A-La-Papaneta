@@ -1,7 +1,6 @@
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 
-
 pub struct ThreadPool {
     _workers: Vec<Worker>,
     sender: mpsc::Sender<Job>,
@@ -23,7 +22,10 @@ impl ThreadPool {
             workers.push(Worker::new(id, Arc::clone(&receiver)));
         }
 
-        Ok(ThreadPool { _workers: workers, sender })
+        Ok(ThreadPool {
+            _workers: workers,
+            sender,
+        })
     }
 
     pub fn execute<F>(&self, f: F)
@@ -48,6 +50,9 @@ impl Worker {
             job();
         });
 
-        Worker { _id : id, _thread : thread }
+        Worker {
+            _id: id,
+            _thread: thread,
+        }
     }
 }

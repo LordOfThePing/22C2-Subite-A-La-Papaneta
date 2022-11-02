@@ -1,6 +1,6 @@
+use fmt::Write;
 use std::fmt;
 use std::fs;
-use fmt::Write; 
 use std::net::TcpStream;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
@@ -35,42 +35,44 @@ impl ClientInfo {
     }
 
     fn write_user(&mut self) -> Result<(), String> {
+        let mut file_content = fs::read_to_string(&self.filepath).expect("Error de lectura");
 
-        let mut file_content = fs::read_to_string(&self.filepath)
-        .expect("Error de lectura");
-
-        write!(&mut file_content, "{};{};{};{};{};{};\n", 
-        self.nickname.as_ref().unwrap(),
-        self.username.as_ref().unwrap(),
-        self.password.as_ref().unwrap(),
-        self.hostname.as_ref().unwrap(),
-        self.servername.as_ref().unwrap(),
-        match self.realname.as_ref() {
-            Some(c) => c,
-            None => "",
-        }
-        ).unwrap();
+        write!(
+            &mut file_content,
+            "{};{};{};{};{};{};\n",
+            self.nickname.as_ref().unwrap(),
+            self.username.as_ref().unwrap(),
+            self.password.as_ref().unwrap(),
+            self.hostname.as_ref().unwrap(),
+            self.servername.as_ref().unwrap(),
+            match self.realname.as_ref() {
+                Some(c) => c,
+                None => "",
+            }
+        )
+        .unwrap();
         fs::write(&self.filepath, file_content).expect("Error en escritura");
         Ok(())
     }
 
-    fn write_oper(&mut self) -> Result<(),String> {
+    fn write_oper(&mut self) -> Result<(), String> {
+        let mut file_content = fs::read_to_string(&self.filepath).expect("Error de lectura");
 
-        let mut file_content = fs::read_to_string(&self.filepath)
-        .expect("Error de lectura");
-
-        write!(&mut file_content, "{};{};{};{};{};{};{}\n", 
-        self.nickname.as_ref().unwrap(),
-        self.username.as_ref().unwrap(),
-        self.password.as_ref().unwrap(),
-        self.hostname.as_ref().unwrap(),
-        self.servername.as_ref().unwrap(),
-        match self.realname.as_ref() {
-            Some(c) => c,
-            None => "",
-        },
-        "+o".to_string()
-        ).unwrap();
+        write!(
+            &mut file_content,
+            "{};{};{};{};{};{};{}\n",
+            self.nickname.as_ref().unwrap(),
+            self.username.as_ref().unwrap(),
+            self.password.as_ref().unwrap(),
+            self.hostname.as_ref().unwrap(),
+            self.servername.as_ref().unwrap(),
+            match self.realname.as_ref() {
+                Some(c) => c,
+                None => "",
+            },
+            "+o".to_string()
+        )
+        .unwrap();
         fs::write(&self.filepath, file_content).expect("Error en escritura");
         Ok(())
     }
@@ -84,18 +86,18 @@ impl ClientInfo {
     }
 
     pub fn set_username(
-        &mut self, 
+        &mut self,
         username: String,
-        hostname: String, 
+        hostname: String,
         servername: String,
-        realname: String) {
+        realname: String,
+    ) {
         self.username = Some(username);
         self.hostname = Some(hostname);
         self.servername = Some(servername);
         self.realname = Some(realname);
 
-        self.write_user().unwrap(); 
-
+        self.write_user().unwrap();
     }
 
     pub fn get_password(&self) -> Option<String> {
@@ -110,16 +112,12 @@ impl ClientInfo {
         self.username.as_ref().map(|n| n.to_string())
     }
 
-
     pub fn set_operator(&mut self) {
-        self.oper = true; 
+        self.oper = true;
         self.write_oper().unwrap();
     }
 
     pub fn unset_operator(&mut self) {
-        self.oper = false; 
+        self.oper = false;
     }
-
-
 }
-

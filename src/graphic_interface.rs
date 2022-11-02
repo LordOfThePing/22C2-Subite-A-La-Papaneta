@@ -1,5 +1,5 @@
 use gtk::prelude::*;
-use gtk::{glib, Application, ApplicationWindow, Button, Entry, Builder, TextView};
+use gtk::{glib, Application, ApplicationWindow, Builder, Button, Entry, TextView};
 use std::sync::{Arc, Mutex};
 use tp_papaneta::client;
 use tp_papaneta::client_view_controller::*;
@@ -22,7 +22,9 @@ fn on_activate(app: &Application) {
         .build();
     let glade_src_main_box = include_str!("main_box.glade");
     let builder_main_box = Builder::from_string(glade_src_main_box);
-    let main_box: gtk::Box = builder_main_box.object("mainbox").expect("Couldn't get main_box");
+    let main_box: gtk::Box = builder_main_box
+        .object("mainbox")
+        .expect("Couldn't get main_box");
     main_box.show();
     window.add(&main_box);
 
@@ -30,43 +32,69 @@ fn on_activate(app: &Application) {
     let builder = Builder::from_string(glade_src_main);
     let chat_box: gtk::Fixed = builder.object("chatbox").expect("Couldn't get chat_box");
     let send: Button = builder.object("boton1").expect("Couldn't get sendbutton");
-    let textview:TextView = builder.object("chat1").expect("Couldn't get chat1");
-    let entrybox:Entry = builder.object("entry1").expect("Couldn't get entry1");
+    let textview: TextView = builder.object("chat1").expect("Couldn't get chat1");
+    let entrybox: Entry = builder.object("entry1").expect("Couldn't get entry1");
     chat_box.hide();
     main_box.add(&chat_box);
 
     let glade_src_login = include_str!("login_box.glade");
     let builder_sv = Builder::from_string(glade_src_login);
-    let login_box: gtk::Box = builder_sv.object("loginbox").expect("Couldn't get server_box");
-    let login_button: Button = builder_sv.object("loginentrarbutton").expect("Couldn't get button");
-    let nickname_entry: Entry = builder_sv.object("loginnickentry").expect("Couldn't get entry");
-    let pass_entry: Entry = builder_sv.object("loginpassentry").expect("Couldn't get entry");
+    let login_box: gtk::Box = builder_sv
+        .object("loginbox")
+        .expect("Couldn't get server_box");
+    let login_button: Button = builder_sv
+        .object("loginentrarbutton")
+        .expect("Couldn't get button");
+    let nickname_entry: Entry = builder_sv
+        .object("loginnickentry")
+        .expect("Couldn't get entry");
+    let pass_entry: Entry = builder_sv
+        .object("loginpassentry")
+        .expect("Couldn't get entry");
     login_box.hide();
     main_box.add(&login_box);
 
     let glade_src_connect_sv = include_str!("server_connect.glade");
     let builder_sv = Builder::from_string(glade_src_connect_sv);
-    let connect_box: gtk::Box = builder_sv.object("serverbox").expect("Couldn't get server_box");
-    let connect_button: Button = builder_sv.object("serverbutton").expect("Couldn't get button");
-    let connect_entry: Entry = builder_sv.object("serverentry").expect("Couldn't get entry");
+    let connect_box: gtk::Box = builder_sv
+        .object("serverbox")
+        .expect("Couldn't get server_box");
+    let connect_button: Button = builder_sv
+        .object("serverbutton")
+        .expect("Couldn't get button");
+    let connect_entry: Entry = builder_sv
+        .object("serverentry")
+        .expect("Couldn't get entry");
     connect_box.show_all();
     main_box.add(&connect_box);
-
 
     let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
 
     let pipe_aux = sender.clone();
     send.connect_clicked(move |_| {
-        pipe_aux.send(Event::UiSendMessageButtonClicked(entrybox.clone().text().to_string())).unwrap();
+        pipe_aux
+            .send(Event::UiSendMessageButtonClicked(
+                entrybox.clone().text().to_string(),
+            ))
+            .unwrap();
     });
     let pipe_aux = sender.clone();
     connect_button.connect_clicked(move |_| {
-        pipe_aux.send(Event::UiConnectButtonClicked(connect_entry.clone().text().to_string())).unwrap();
+        pipe_aux
+            .send(Event::UiConnectButtonClicked(
+                connect_entry.clone().text().to_string(),
+            ))
+            .unwrap();
     });
 
     let pipe_aux = sender.clone();
     login_button.connect_clicked(move |_| {
-        pipe_aux.send(Event::UiLoginButtonClicked(nickname_entry.clone().text().to_string(), pass_entry.clone().text().to_string())).unwrap();
+        pipe_aux
+            .send(Event::UiLoginButtonClicked(
+                nickname_entry.clone().text().to_string(),
+                pass_entry.clone().text().to_string(),
+            ))
+            .unwrap();
     });
 
     let pipe_aux = sender.clone();
@@ -74,7 +102,6 @@ fn on_activate(app: &Application) {
     let cvc = ClientViewController::new(pipe_aux);
     let cvcarc = Arc::new(Mutex::new(cvc));
     let vec = vec![cvcarc];
-
 
     let connect_box_clone = connect_box.clone();
     let chat_box_clone = chat_box.clone();
@@ -88,43 +115,36 @@ fn on_activate(app: &Application) {
                 let st = format!("\n{}", text);
                 buf.insert(&mut end, &st);
             }
-            Event::UiConnectButtonClicked(sv) => {
-                match client.connect(sv) {
-                    Ok(()) => {
-                        println!("Conectado exitosamente");
-                        connect_box_clone.hide();
-                        login_box_clone.show_all();
-                    }
-                    Err(e) => {
-                        println!("Error en la conexion {}", e)
-                    }
+            Event::UiConnectButtonClicked(sv) => match client.connect(sv) {
+                Ok(()) => {
+                    println!("Conectado exitosamente");
+                    connect_box_clone.hide();
+                    login_box_clone.show_all();
                 }
-            }
-            Event::UiSendMessageButtonClicked(message) => {
-                match client.write(message) {
-                    Ok(()) => {
-                        println!("Mensaje enviado")
-                    }
-                    Err(_e) => {
-                        println!("Error al enviar mensaje")
-                    }
+                Err(e) => {
+                    println!("Error en la conexion {}", e)
                 }
-            }
+            },
+            Event::UiSendMessageButtonClicked(message) => match client.write(message) {
+                Ok(()) => {
+                    println!("Mensaje enviado")
+                }
+                Err(_e) => {
+                    println!("Error al enviar mensaje")
+                }
+            },
             Event::UiLoginButtonClicked(nickname, password) => {
-                match client.set_password(password){
-                    Ok(_) => {
-                        match client.set_nickname(nickname){
-                            Ok(_) => {
-                                login_box_clone.hide();
-                                chat_box_clone.show_all();
-                                client.listen(vec.clone()).unwrap();
-                            }
-                            Err(_) => {}
+                match client.set_password(password) {
+                    Ok(_) => match client.set_nickname(nickname) {
+                        Ok(_) => {
+                            login_box_clone.hide();
+                            chat_box_clone.show_all();
+                            client.listen(vec.clone()).unwrap();
                         }
-
-                    }
-                    Err(_) => {
-                        println!("NOOK");
+                        Err(_) => {}
+                    },
+                    Err(e) => {
+                        println!("NOOK: {:?}", e);
                     }
                 }
             }

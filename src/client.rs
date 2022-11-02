@@ -58,7 +58,6 @@ impl Client {
         }
     }
 
-
     pub fn set_nickname(&mut self, nick: String) -> Result<(), Error> {
         match &mut self.socket {
             Some(s) => {

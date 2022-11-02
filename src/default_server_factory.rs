@@ -1,9 +1,5 @@
-
 use std::sync::Mutex;
-use std::{
-    fs::read_to_string,
-    sync::Arc,
-};
+use std::{fs::read_to_string, sync::Arc};
 
 use crate::{
     client_repository::ClientRepository, server_factory::ServerFactory, server_lib::Server,
