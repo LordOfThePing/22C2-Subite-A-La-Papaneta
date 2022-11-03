@@ -33,7 +33,7 @@ impl Server {
             if let Ok((new_stream, _address)) = listener.accept() {
                 //Channels with Client Handlers
                 let sender_new_client = sender_client.clone();
-                let (sender_sv, receiver_client): (Sender<String>, Receiver<String>) =
+                let (sender_sv, receiver_client): (Sender<Vec<CommandResult>>, Receiver<Vec<CommandResult>>) =
                     mpsc::channel();
 
                 //Add new Client To Repository
@@ -82,9 +82,9 @@ impl Server {
             let server_aux2 = server.clone();
             pool.execute(move || {
                 let command_obj = bnfparser::parse(cmd.clone());
-                let result = match command_obj {
+                let results = match command_obj {
                     Ok(mut cmd) => cmd.set_client(client_id).execute(server_aux),
-                    Err(parsing_error) => parsing_error,
+                    Err(parsing_error) => vec![parsing_error],
                 };
                 let sender_client = server_aux2
                     .lock()
@@ -99,7 +99,8 @@ impl Server {
                     .unwrap()
                     .clone();
 
-                sender_client.send(result.to_string()).unwrap();
+                    sender_client.send(results).unwrap();
+
             });
         }
         Ok(())
@@ -118,18 +119,18 @@ impl Server {
         &mut self,
         client_id: i32,
         password: Option<String>,
-    ) -> CommandResult {
+    ) -> Vec<CommandResult> {
         let mut clients = self.clients.lock().unwrap();
         let client = clients.get_client_mut_by_id(client_id).unwrap();
         client.set_password(password);
-        cr::ok()
+        vec![cr::ok()]
     }
 
     pub fn set_client_nickname(
         &mut self,
         client_id: i32,
         desired_nickname: String,
-    ) -> CommandResult {
+    ) -> Vec<CommandResult> {
         let mut clients = self.clients.lock().unwrap();
         let nickname_available = clients
             .get_client_by_nickname(desired_nickname.clone())
@@ -138,16 +139,16 @@ impl Server {
         if client.get_password().is_some() {
             if nickname_available {
                 client.set_nickname(Some(desired_nickname));
-                cr::ok()
+                vec![cr::ok()]
             } else {
                 let conflicting_client = clients
                     .get_client_mut_by_nickname(desired_nickname.clone())
                     .unwrap();
                 conflicting_client.set_nickname(None);
-                cr::err_nickcollision(desired_nickname)
+                vec![cr::err_nickcollision(desired_nickname)]
             }
         } else {
-            cr::err_nopassword()
+            vec![cr::err_nopassword()]
         }
     }
     pub fn set_client_username(
@@ -158,17 +159,17 @@ impl Server {
         hostname: String,
         servername: String,
         realname: String,
-    ) -> CommandResult {
+    ) -> Vec<CommandResult> {
         let mut clients = self.clients.lock().unwrap();
         let client = clients.get_client_by_id(client_id as i32);
 
         if client.is_none() {
-            return cr::err_noclient();
+            return vec![cr::err_noclient()];
         }
         if client.unwrap().get_password().is_none() {
-            return cr::err_nopassword();
+            return vec![cr::err_nopassword()];
         } else if client.unwrap().get_nickname().is_none() {
-            return cr::err_nonickname();
+            return vec![cr::err_nonickname()];
         }
 
         //
@@ -186,7 +187,7 @@ impl Server {
             .unwrap();
         c.set_username(username, hostname, servername, realname);
 
-        cr::ok()
+        vec![cr::ok()]
     }
 
     pub fn send_message_to_receivers(
@@ -194,7 +195,8 @@ impl Server {
         receivers: Vec<String>,
         message: String,
         sender_id: i32,
-    ) -> CommandResult {
+    ) -> Vec<CommandResult> {
+        let mut results = vec!();
         for receiver in receivers {
             //El receiver podria ser un channel o un generico, se haria el match del receiver aca.
             let nickname = self
@@ -206,49 +208,47 @@ impl Server {
                 .get_nickname()
                 .unwrap()
                 .clone();
-            match is_channel(receiver.clone()) {
-                true => {
-                    self.handle_message_to_channel(receiver, message.clone(), nickname);
-                }
-                false => {
-                    self.handle_message_to_client(receiver, message.clone());
-                }
+                
+            if is_channel(receiver.clone()) {
+                results.push(self.handle_message_to_channel(receiver, message.clone(), nickname));
+            } else {
+                results.push(self.handle_message_to_client(receiver, message.clone(), nickname, None));
             }
         }
-        cr::ok()
+        results
     }
 
-    fn handle_message_to_channel(&mut self, channel_name: String, message: String, sender: String) {
+    fn handle_message_to_channel(&mut self, channel_name: String, message: String, sender: String) -> CommandResult{
         match self.channels.iter().find(|ch| ch.name == channel_name) {
             None => {
-                println!("Channel not found");
-                //CommandResult::Error(String::from("Channel not found\n"))
+                cr::err_nosuchnick(channel_name.clone())
             }
             Some(channel) => {
                 if !channel.user_in_channel(sender.clone()) {
-                    println!("User not in channel");
-                    return;
-                    //return CommandResult::Error("User ".to_string() + &sender.nickname.unwrap().clone() + " is not in channel " + &channel_name.clone() + "\n")
+                    return cr::err_cannotsendtochan(channel_name.clone())
+                    //results.push(cr::err_cannotsendtochan(channel_name.clone()));
                 }
                 for user in &channel.clients {
-                    if user.get_nickname().unwrap() == sender {
-                        continue;
+                    if user.get_nickname().unwrap() != sender{
+                        self.handle_message_to_client(user.clone().nickname.unwrap(), message.clone(), sender.clone(), Some(channel_name.clone()));
                     }
-                    self.handle_message_to_client(user.clone().nickname.unwrap(), message.clone());
                 }
-                //CommandResult::Success(String::from("Mensaje enviado\n"))
+                cr::ok()
             }
         }
     }
 
-    fn handle_message_to_client(&self, client_nickname: String, message: String) {
+    fn handle_message_to_client(&self, client_nickname: String, message: String, sender_nickname: String, channel_name: Option<String>) -> CommandResult{
         let mut clients = self.clients.lock().unwrap();
         match clients.get_client_mut_by_nickname(client_nickname) {
             None => {
-                println!("Receiver no encontrado\n");
+                cr::err_nosuchnick(sender_nickname)
             }
             Some(client) => {
-                self.send_message_to_client(client, message).unwrap();
+                match self.send_message_to_client(client, message, sender_nickname, channel_name) {
+                    Ok(_) => cr::ok(),
+                    Err(_) => cr::err_nonickname(),
+                }
             }
         }
     }
@@ -257,12 +257,45 @@ impl Server {
         &self,
         client: &mut ClientInfo,
         msg: String,
+        sender_nickname: String,
+        channel_name: Option<String>,
     ) -> Result<(), Error> {
         let mut client_stream = client.stream.try_clone()?;
-        client_stream.write_all(msg.as_bytes())?;
-        client_stream.write_all("\n".as_bytes())?;
-        Ok(())
+        let text = match channel_name {
+            None => format!("{sender_nickname}: {msg}\n"),
+            Some(ch) => format!("{sender_nickname} (via {}): {msg}\n", ch),
+        };
+        client_stream.write_all(text.as_bytes())
     }
+
+    pub fn add_client_to_channel(&mut self, channel_name: String, key: Option<String>, client_id: i32) -> CommandResult {
+        let client = self
+            .clients
+            .lock()
+            .unwrap()
+            .get_client_by_id(client_id)
+            .unwrap()
+            .clone();
+
+        for channel in &mut self.channels {
+            if channel_name == channel.name {
+                return channel.join_client(client.clone(), key.clone())
+            }
+        }
+        //if channel doesn't exist, create it
+        self.channels.push(Channel::new(
+            channel_name.clone(),
+            client.clone(),
+            key.clone(),
+        ));
+
+        //If a JOIN is successful, the user is then sent the channel's topic
+        //    (using RPL_TOPIC) and the list of users who are on the channel (using
+        //    RPL_NAMREPLY), which must include the user joining.
+        //devolver eso en vez de cr::ok()
+        cr::ok()
+    }
+
     pub fn remove_client_from_channel(
         &mut self,
         channel_name: String,
@@ -291,15 +324,83 @@ impl Server {
         //CommandResult::Error("Channel ".to_string() + &channel_name + " doesn't exist\n")
     }
 
-    pub fn show_names(&mut self, _channels: Option<Vec<String>>) -> CommandResult {
-        //match Some->lista los usuarios de solo esos canales, None->lista los usuarios de todos lo canales
-        cr::err_notimplemented()
+    pub fn select_channel_names(&mut self, channels: Option<Vec<String>>) -> Vec<String> {
+        match channels {
+            Some(l) => {
+                l
+            }
+            None => {
+                let mut channels_to_display = Vec::with_capacity(self.channels.len());
+                for ch in &self.channels {
+                    channels_to_display.push(ch.name.clone());
+                }
+                channels_to_display
+            }
+        }
     }
 
-    pub fn list_channels(&mut self, _channels: Option<Vec<String>>) -> CommandResult {
-        //match Some->lista solo esos canales, None->lista todos
-        cr::err_notimplemented()
+    pub fn list_nicknames_channel(&mut self, channel_name: String) -> Option<CommandResult> {
+        for channel in &mut self.channels {
+            if channel.name == channel_name {
+                //check for visibility here: Channel names
+                //    which they can see are those which aren't private (+p) or secret (+s)
+                //    or those which they are actually on. If not visible return None
+                return Some(channel.list_nicknames());
+            }
+        }
+        None
     }
+
+    pub fn show_names(&mut self, channels: Option<Vec<String>>) -> Vec<CommandResult> {
+        let mut results = vec!();
+        let display_channelless_users = if channels.is_none() {
+            true
+        } else {
+            false
+        };
+        let channels_to_display = self.select_channel_names(channels);
+
+
+        for channel in channels_to_display {
+            let channelaux = channel.clone();
+            match self.list_nicknames_channel(channel) {
+                Some(result) => results.push(result),
+                None => {},
+            }
+            results.push(cr::rpl_endofnames(channelaux));
+        }
+
+        if display_channelless_users {
+            //If no <channel> parameter is given, [...] At the end of this list, a list of users who
+            //    are visible but either not on any channel or not on a visible channel
+            //    are listed as being on `channel' "*".
+        }
+
+        results
+    }
+
+    pub fn list_channels(&mut self, channels: Option<Vec<String>>) -> Vec<CommandResult> {
+        let mut results = vec![cr::rpl_liststart()];
+        let channels_to_display = self.select_channel_names(channels);
+        for channel in channels_to_display {
+            match self.display_channel(channel) {
+                Some(result) => results.push(result),
+                None => {},
+            }
+        }
+        results.push(cr::rpl_listend());
+        results
+    }
+
+    pub fn display_channel(&mut self, channel_name: String) -> Option<CommandResult> {
+        for channel in &mut self.channels {
+            if channel.name == channel_name {
+                return Some(channel.list());
+            }
+        }
+        None
+    }
+
     pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
         let mut clients = self.clients.lock().unwrap();
         let client = clients.get_client_by_id(client_id as i32);

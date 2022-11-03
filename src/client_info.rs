@@ -4,6 +4,7 @@ use std::fs;
 use std::net::TcpStream;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
+use crate::command::command_result::CommandResult;
 
 #[derive(Clone)]
 pub struct ClientInfo {
@@ -15,11 +16,11 @@ pub struct ClientInfo {
     pub nickname: Option<String>,
     pub password: Option<String>,
     pub stream: Arc<TcpStream>,
-    pub sender_client: Arc<Mutex<Sender<String>>>,
+    pub sender_client: Arc<Mutex<Sender<Vec<CommandResult>>>>,
     pub oper: bool,
 }
 impl ClientInfo {
-    pub fn new(stream: Arc<TcpStream>, sender_client: Sender<String>) -> Self {
+    pub fn new(stream: Arc<TcpStream>, sender_client: Sender<Vec<CommandResult>>) -> Self {
         Self {
             nickname: None,
             hostname: None,

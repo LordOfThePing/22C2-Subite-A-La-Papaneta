@@ -228,6 +228,54 @@ pub fn err_nonicknamegiven() -> CommandResult {
         description: ":No nickname given".to_string(),
     }
 }
+
+pub fn rpl_liststart() -> CommandResult {
+    CommandResult {
+        code: 321,
+        name: "RPL_LISTSTART".to_string(),
+        description: "Channel :Users Name".to_string(),
+    }
+}
+
+pub fn rpl_list(channel_name: String, topic: String) -> CommandResult {
+    CommandResult {
+        code: 322,
+        name: "RPL_LIST".to_string(),
+        description: format!("{channel_name} <# visible> :{topic}"),
+    }
+}
+
+pub fn rpl_listend() -> CommandResult {
+    CommandResult {
+        code: 323,
+        name: "RPL_LISTEND".to_string(),
+        description: ":End of /LIST".to_string(),
+    }
+}
+
+pub fn rpl_namreply(channel_name: String, nicknames: Vec<String>) -> CommandResult {
+    let mut description = channel_name + " :";
+    for nick in &nicknames {
+        description.push('@');
+        description.push_str(nick);
+        description.push(' ');
+    }
+
+    CommandResult {
+        code: 353,
+        name: "RPL_NAMREPLY".to_string(),
+        description,
+    }
+}
+
+pub fn rpl_endofnames(channel_name: String) -> CommandResult {
+    CommandResult {
+        code: 366,
+        name: "RPL_ENDOFNAMES".to_string(),
+        description: format!("{channel_name} :End of /NAMES list"),
+    }
+}
+
 pub fn err_unknowncommand() -> CommandResult {
     CommandResult {
         code: 421,

@@ -5,6 +5,8 @@ use std::{
 };
 
 use crate::client_handler::ClientHandler;
+use crate::command::command_result::CommandResult;
+
 pub struct DefaultClientHandler {}
 
 impl ClientHandler for DefaultClientHandler {
@@ -12,7 +14,7 @@ impl ClientHandler for DefaultClientHandler {
         &self,
         mut stream: TcpStream,
         write_command: Sender<(i32, String)>,
-        read_result: Receiver<String>,
+        read_result: Receiver<Vec<CommandResult>>,
         client_id: i32,
     ) -> Result<(), Error> {
         // iteramos las lineas que recibimos de nuestro cliente
@@ -27,7 +29,11 @@ impl ClientHandler for DefaultClientHandler {
             // let command = parse(read);
             write_command.send((client_id as i32, read)).unwrap();
             match read_result.recv() {
-                Ok(result) => stream.write_all(result.to_string().as_bytes())?,
+                Ok(results) => {
+                    for result in results{
+                        stream.write_all(result.to_string().as_bytes())?;
+                    }
+                },
 
                 Err(e) => stream.write_all(format!("{:?}", e).as_bytes())?,
             }

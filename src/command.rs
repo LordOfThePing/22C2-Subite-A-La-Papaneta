@@ -1,6 +1,6 @@
 pub mod command_result;
 
-use crate::channel::Channel;
+//use crate::channel::Channel;
 use crate::server_lib::Server;
 use command_result::{self as cr, CommandResult};
 use std::{
@@ -14,10 +14,10 @@ pub struct Command {
 }
 
 impl Command {
-    pub fn execute(&self, server: Arc<Mutex<Server>>) -> CommandResult {
+    pub fn execute(&self, server: Arc<Mutex<Server>>) -> Vec<CommandResult> {
         match &self.client_id {
             Some(c_id) => self.executable.execute(server, *c_id),
-            _ => cr::err_noclient(),
+            _ => vec![cr::err_noclient()],
         }
     }
 
@@ -97,12 +97,12 @@ pub struct NoCMD {
 }
 
 pub trait CommandType {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult;
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult>;
     fn as_any(&self) -> &dyn Any;
 }
 
 impl CommandType for Pass {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
         server
             .lock()
             .unwrap()
@@ -115,7 +115,7 @@ impl CommandType for Pass {
 }
 
 impl CommandType for Nick {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
         server
             .lock()
             .unwrap()
@@ -126,7 +126,7 @@ impl CommandType for Nick {
     }
 }
 impl CommandType for PrivMsg {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
         server.lock().unwrap().send_message_to_receivers(
             self.receivers.clone(),
             self.message.clone(),
@@ -139,41 +139,19 @@ impl CommandType for PrivMsg {
     }
 }
 
-//por ahora solo funciona joinear de a un canal por comando
 impl CommandType for Join {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
-        let client = server
-            .lock()
-            .unwrap()
-            .clients
-            .lock()
-            .unwrap()
-            .get_client_by_id(client_id)
-            .unwrap()
-            .clone();
-        let server_channels = &mut server.lock().unwrap().channels;
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
+        let mut results = vec!();
+
         for i in 0..self.channels.len() {
-            let key = if self.keys.is_empty() || self.keys.len() <= i + 1 {
+            let key = if self.keys.is_empty() || self.keys.len() <= i {
                 None
             } else {
                 Some(self.keys[i].clone())
             };
-            for channel in &mut *server_channels {
-                if channel.name == self.channels[i] {
-                    return channel.join_client(client.clone(), key.clone());
-                }
-            }
-            //if channel doesn't exist, create it
-            server_channels.push(Channel::new(
-                self.channels[i].clone(),
-                client.clone(),
-                key.clone(),
-            ));
-            return cr::err_nosuchchannel(self.channels.first().unwrap().to_string());
-            //CommandResult::Success("Channel ".to_string() + &self.channels[i] + " created succesfully\n")
+            results.push(server.lock().unwrap().add_client_to_channel(self.channels[i].clone(), key.clone(), client_id));
         }
-        //No se parsearon canales?
-        cr::err_needmoreparams("JOIN".to_string())
+        results
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -181,17 +159,18 @@ impl CommandType for Join {
     }
 }
 
-//por ahora solo funciona abandonar de a un canal por comando
 impl CommandType for Part {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
+        let mut results = vec!();
         for channel in &self.channels {
-            return server
+            results.push(server
                 .lock()
                 .unwrap()
-                .remove_client_from_channel(channel.to_string(), client_id);
+                .remove_client_from_channel(channel.to_string(), client_id));
         }
+        results
         //No se parsearon canales?
-        cr::err_needmoreparams("PART".to_string())
+        //cr::err_needmoreparams("PART".to_string())
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -200,7 +179,7 @@ impl CommandType for Part {
 }
 
 impl CommandType for Names {
-    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: i32) -> Vec<CommandResult> {
         server.lock().unwrap().show_names(self.channels.clone())
     }
 
@@ -210,7 +189,7 @@ impl CommandType for Names {
 }
 
 impl CommandType for List {
-    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: i32) -> Vec<CommandResult> {
         server.lock().unwrap().list_channels(self.channels.clone())
     }
 
@@ -220,7 +199,7 @@ impl CommandType for List {
 }
 
 impl CommandType for User {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
         server.lock().unwrap().set_client_username(
             client_id as usize,
             self.prefix.clone(),
@@ -237,13 +216,13 @@ impl CommandType for User {
 }
 
 impl CommandType for Oper {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> CommandResult {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
         server.lock().unwrap().set_operator(
             client_id as usize,
             self.user.clone(),
             self.password.clone(),
         );
-        cr::ok()
+        vec![cr::ok()]
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -251,8 +230,8 @@ impl CommandType for Oper {
 }
 
 impl CommandType for Quit {
-    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
-        cr::ok()
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> Vec<CommandResult> {
+        vec![cr::ok()]
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -268,12 +247,12 @@ impl CommandType for Quit {
       }
   }*/
 impl CommandType for NoCMD {
-    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> CommandResult {
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> Vec<CommandResult> {
         // match &self.error_message {
         //     Some(e) => CommandResult::Error(e.clone()),
         //     None => CommandResult::Error("No Error Msg\n".to_string()) //debugging
         // }
-        cr::err_unknowncommand()
+        vec![cr::err_unknowncommand()]
     }
     fn as_any(&self) -> &dyn Any {
         self
