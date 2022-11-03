@@ -5,19 +5,29 @@ pub struct Channel {
     pub name: String,
     pub clients: Vec<ClientInfo>,
     key: Option<String>,
+    pub topic: Option<String>,
 }
 
 impl Channel {
     pub fn new(name: String, first_user: ClientInfo, key: Option<String>) -> Channel {
         let clients = vec![first_user];
-        Channel { name, clients, key }
+        Channel { name, clients, key, topic: None }
     }
 
     pub fn join_client(&mut self, user: ClientInfo, key: Option<String>) -> CommandResult {
+        let llave = match self.key.clone(){
+            None => "NULL".to_string(),
+            Some(x) => x.clone(),
+        };
+        let llaveusuario = match key.clone(){
+            None => "NULL".to_string(),
+            Some(x) => x.clone(),
+        };
+        println!("{}", self.name.clone() + " " + &llave + " " + &llaveusuario);
         if self.validate(key) {
             self.add_client(user)
         } else {
-            return cr::err_bannedfromchan(self.name.clone());
+            return cr::err_badchannelkey(self.name.clone());
         }
     }
 
@@ -55,6 +65,22 @@ impl Channel {
         } else {
             cr::err_notonchannel(self.name.clone())
         }
+    }
+
+    pub fn list_nicknames(&self) -> CommandResult {
+        let mut nicknames = vec!();
+        for user in &self.clients {
+            nicknames.push(user.get_nickname().unwrap().clone());
+        }
+        cr::rpl_namreply(self.name.clone(), nicknames)
+    }
+
+    pub fn list(&mut self) -> CommandResult {
+        let topic = match &self.topic {
+            Some(t) => t.clone(),
+            None => "<<No Topic>>".to_string()
+        };
+        cr::rpl_list(self.name.clone(), topic)
     }
 
     pub fn user_in_channel(&self, nickname: String) -> bool {
