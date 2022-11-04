@@ -1,5 +1,5 @@
 use gtk::prelude::*;
-use gtk::{glib, Application, ApplicationWindow, Builder, Button, Entry, TextView};
+use gtk::{glib, Application, ApplicationWindow, Builder, Button, Entry, TextView, ListBox};
 use std::sync::{Arc, Mutex};
 use tp_papaneta::client;
 use tp_papaneta::client_view_controller::*;
@@ -19,6 +19,7 @@ fn on_activate(app: &Application) {
         .title("First GTK Program")
         .default_width(350)
         .default_height(70)
+        .resizable(false)
         .build();
     let glade_src_main_box = include_str!("main_box.glade");
     let builder_main_box = Builder::from_string(glade_src_main_box);
@@ -30,13 +31,21 @@ fn on_activate(app: &Application) {
 
     let glade_src_main = include_str!("main.glade");
     let builder = Builder::from_string(glade_src_main);
-    let chat_box: gtk::Fixed = builder.object("chatbox").expect("Couldn't get chat_box");
+    let chat_box: gtk::Box = builder.object("chatbox").expect("Couldn't get chat_box");
     let send: Button = builder.object("boton1").expect("Couldn't get sendbutton");
     let textview: TextView = builder.object("chat1").expect("Couldn't get chat1");
     let entrybox: Entry = builder.object("entry1").expect("Couldn't get entry1");
+    let channels: Button = builder.object("canalesbutton").expect("Couldn't get canalesbutton");
+    let  list_box: ListBox = builder.object("listusuarios").expect("Couldn't get list1");
+    let lb = gtk::Label::new(Some("Test"));
+    lb.show();
+    list_box.add(&lb);
+    let lb2 = gtk::Label::new(Some("Test"));
+    lb2.set_label("Test2");
+    lb2.show();
+    list_box.add(&lb2);
     chat_box.hide();
     main_box.add(&chat_box);
-
     let glade_src_login = include_str!("login_box.glade");
     let builder_sv = Builder::from_string(glade_src_login);
     let login_box: gtk::Box = builder_sv
@@ -84,6 +93,12 @@ fn on_activate(app: &Application) {
             .send(Event::UiConnectButtonClicked(
                 connect_entry.clone().text().to_string(),
             ))
+            .unwrap();
+    });
+    let pipe_aux = sender.clone();
+    channels.connect_clicked(move |_| {
+        pipe_aux
+            .send(Event::UiShowChannelsButtonClicked)
             .unwrap();
     });
 
@@ -147,6 +162,9 @@ fn on_activate(app: &Application) {
                         println!("NOOK: {:?}", e);
                     }
                 }
+            },
+            Event::UiShowChannelsButtonClicked => {
+                //Mandar mensaje LIST y esperar hasta recibir RPL_END, ahi se abre la ventana y se muestra.
             }
         }
         // Returning false here would close the receiver
