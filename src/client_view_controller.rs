@@ -2,6 +2,7 @@ use crate::observer::Observer;
 
 use crate::events::Event;
 use gtk::glib;
+use crate::utils::tokenizer;
 
 pub struct ClientViewController {
     pipe: glib::Sender<Event>,

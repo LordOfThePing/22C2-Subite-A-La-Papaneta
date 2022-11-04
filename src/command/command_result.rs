@@ -1,6 +1,6 @@
 pub fn ok() -> CommandResult {
     CommandResult {
-        code: 0,
+        code: 000,
         name: "OK".to_string(),
         description: "".to_string(),
     }
@@ -8,7 +8,7 @@ pub fn ok() -> CommandResult {
 
 pub fn err_notimplemented() -> CommandResult {
     CommandResult {
-        code: 1000,
+        code: 900,
         name: "ERR_NOTIMPLEMENTED".to_string(),
         description: ":Feature not implemented".to_string(),
     }
@@ -16,7 +16,7 @@ pub fn err_notimplemented() -> CommandResult {
 
 pub fn err_nopassword() -> CommandResult {
     CommandResult {
-        code: 1001,
+        code: 901,
         name: "ERR_NOPASSWORD".to_string(),
         description: ":Password is not set".to_string(),
     }
@@ -24,14 +24,14 @@ pub fn err_nopassword() -> CommandResult {
 
 pub fn err_nonickname() -> CommandResult {
     CommandResult {
-        code: 1002,
+        code: 902,
         name: "ERR_NONICKNAME".to_string(),
         description: ":Nickname is not set".to_string(),
     }
 }
 pub fn err_nousername() -> CommandResult {
     CommandResult {
-        code: 1003,
+        code: 903,
         name: "ERR_NOUSERNAME".to_string(),
         description: ":Username is not set".to_string(),
     }
@@ -39,7 +39,7 @@ pub fn err_nousername() -> CommandResult {
 
 pub fn err_noclient() -> CommandResult {
     CommandResult {
-        code: 1004,
+        code: 904,
         name: "ERR_NOCLIENT".to_string(),
         description: ":Client is None".to_string(),
     }
