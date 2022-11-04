@@ -149,7 +149,7 @@ impl CommandType for Join {
             } else {
                 Some(self.keys[i].clone())
             };
-            results.push(server.lock().unwrap().add_client_to_channel(self.channels[i].clone(), key.clone(), client_id));
+            results.extend(server.lock().unwrap().add_client_to_channel(self.channels[i].clone(), key.clone(), client_id));
         }
         results
     }

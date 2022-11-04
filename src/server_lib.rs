@@ -268,7 +268,7 @@ impl Server {
         client_stream.write_all(text.as_bytes())
     }
 
-    pub fn add_client_to_channel(&mut self, channel_name: String, key: Option<String>, client_id: i32) -> CommandResult {
+    pub fn add_client_to_channel(&mut self, channel_name: String, key: Option<String>, client_id: i32) -> Vec<CommandResult> {
         let client = self
             .clients
             .lock()
@@ -279,21 +279,24 @@ impl Server {
 
         for channel in &mut self.channels {
             if channel_name == channel.name {
-                return channel.join_client(client.clone(), key.clone())
+                let aux = channel.join_client(client.clone(), key.clone());
+                if aux == cr::ok() {
+                    return vec![channel.show_topic(), channel.list_nicknames()]
+                } else {
+                    return vec![aux]
+                }
             }
         }
         //if channel doesn't exist, create it
-        self.channels.push(Channel::new(
+        let mut new_channel = Channel::new(
             channel_name.clone(),
             client.clone(),
             key.clone(),
-        ));
+        );
+        let results = vec![new_channel.show_topic(), new_channel.list_nicknames()];
+        self.channels.push(new_channel);
+        results
 
-        //If a JOIN is successful, the user is then sent the channel's topic
-        //    (using RPL_TOPIC) and the list of users who are on the channel (using
-        //    RPL_NAMREPLY), which must include the user joining.
-        //devolver eso en vez de cr::ok()
-        cr::ok()
     }
 
     pub fn remove_client_from_channel(
@@ -360,7 +363,6 @@ impl Server {
         };
         let channels_to_display = self.select_channel_names(channels);
 
-
         for channel in channels_to_display {
             let channelaux = channel.clone();
             match self.list_nicknames_channel(channel) {
@@ -371,12 +373,30 @@ impl Server {
         }
 
         if display_channelless_users {
+            results.extend(self.list_channelless_nicknames());
             //If no <channel> parameter is given, [...] At the end of this list, a list of users who
             //    are visible but either not on any channel or not on a visible channel
             //    are listed as being on `channel' "*".
         }
 
         results
+    }
+
+    pub fn list_channelless_nicknames(&mut self) -> Vec<CommandResult> {
+        let mut channellesnicknames = vec!();
+        for client in self.clients.lock().unwrap().as_iter_mut() {
+            let nickname = client.get_nickname().unwrap();
+            let mut is_channelless = true;
+            for channel in &self.channels {
+                if channel.user_in_channel(nickname.clone()) {
+                    is_channelless = false;
+                }
+            }
+            if is_channelless {
+                channellesnicknames.push(nickname.clone())
+            }
+        }
+        vec![cr::rpl_namreply("*".to_string(), channellesnicknames), cr::rpl_endofnames("*".to_string())]
     }
 
     pub fn list_channels(&mut self, channels: Option<Vec<String>>) -> Vec<CommandResult> {
