@@ -109,13 +109,7 @@ pub fn err_badchanmask() -> CommandResult {
         description: "".to_string(),
     }
 }
-pub fn rpl_topic() -> CommandResult {
-    CommandResult {
-        code: 332,
-        name: "RPL_TOPIC".to_string(),
-        description: "<channel> :<topic>".to_string(),
-    }
-}
+
 pub fn err_nosuchchannel(channel_name: String) -> CommandResult {
     CommandResult {
         code: 403,
@@ -276,6 +270,24 @@ pub fn rpl_endofnames(channel_name: String) -> CommandResult {
     }
 }
 
+pub fn rpl_notopic(channel_name: String) -> CommandResult {
+    CommandResult {
+        code: 331,
+        name: "RPL_NOTOPIC".to_string(),
+        description: format!("{channel_name} :No topic is set"),
+    }
+}
+
+pub fn rpl_topic(channel_name: String, topic: String) -> CommandResult {
+    CommandResult {
+        code: 332,
+        name: "RPL_TOPIC".to_string(),
+        description: format!("{channel_name} :{topic}"),
+    }
+}
+
+
+
 pub fn err_unknowncommand() -> CommandResult {
     CommandResult {
         code: 421,
@@ -284,7 +296,7 @@ pub fn err_unknowncommand() -> CommandResult {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Eq, PartialEq)]
 pub struct CommandResult {
     pub code: u32,
     pub name: String,

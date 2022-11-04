@@ -83,6 +83,13 @@ impl Channel {
         cr::rpl_list(self.name.clone(), topic)
     }
 
+    pub fn show_topic(&mut self) -> CommandResult {
+        match &self.topic {
+            None => cr::rpl_notopic(self.name.clone()),
+            Some(t) => cr::rpl_topic(self.name.clone(), t.clone()),
+        }
+    }
+
     pub fn user_in_channel(&self, nickname: String) -> bool {
         for user in &self.clients {
             if user.get_nickname().unwrap() == nickname {

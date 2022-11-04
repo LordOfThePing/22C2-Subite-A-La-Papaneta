@@ -67,6 +67,10 @@ impl ClientRepository for ClientVector {
             .iter_mut()
             .find(|client| client.get_nickname() == Some(nickname.clone()))
     }
+
+    fn as_iter_mut(&mut self) -> Box<dyn Iterator<Item = ClientInfo>> {
+        Box::new(self.clients.clone().into_iter())
+    }
 }
 
 /*
