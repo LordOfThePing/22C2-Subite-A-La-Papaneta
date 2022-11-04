@@ -1,5 +1,5 @@
 use gtk::prelude::*;
-use gtk::{glib, Application, ApplicationWindow, Builder, Button, Entry, TextView, ListBox};
+use gtk::{glib, Application, ApplicationWindow, Builder, Button, Entry, TextView, ListBox, Window, WindowType, MessageDialog, MessageType, ButtonsType, DialogFlags, Orientation, SelectionMode, Label};
 use std::sync::{Arc, Mutex};
 use tp_papaneta::client;
 use tp_papaneta::client_view_controller::*;
@@ -21,6 +21,7 @@ fn on_activate(app: &Application) {
         .default_height(70)
         .resizable(false)
         .build();
+
     let glade_src_main_box = include_str!("main_box.glade");
     let builder_main_box = Builder::from_string(glade_src_main_box);
     let main_box: gtk::Box = builder_main_box
@@ -122,6 +123,8 @@ fn on_activate(app: &Application) {
     let chat_box_clone = chat_box.clone();
     let login_box_clone = login_box.clone();
     let respuesta_clone = textview.clone();
+    let window_clone = window.clone();
+    let mut channels:Vec<String> = vec![];
     receiver.attach(None, move |msg| {
         match msg {
             Event::MessageFromServer(text) => {
@@ -165,6 +168,33 @@ fn on_activate(app: &Application) {
             },
             Event::UiShowChannelsButtonClicked => {
                 //Mandar mensaje LIST y esperar hasta recibir RPL_END, ahi se abre la ventana y se muestra.
+                client.write(String::from("LIST"));
+
+            },
+            Event::ListStartMessage =>{
+
+            },
+            Event::ListItemMessage(channel) => {
+                channels.push(channel);
+            },
+            Event::ListEndMessage =>{
+                let w = MessageDialog::new(Some(&window_clone), DialogFlags::DESTROY_WITH_PARENT, MessageType::Info, ButtonsType::None, "Canales");
+                let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+                let listbox = gtk::ListBox::new();
+                listbox.set_selection_mode(SelectionMode::None);
+                for channel in &channels{
+                    let lb = Label::new(Some(&channel));
+                    lb.show();
+                    listbox.add(&lb);
+                }
+                listbox.show();
+                vbox.add(&listbox);
+                vbox.show();
+                for widget in w.children(){
+                    let p = widget.downcast::<gtk::Box>().unwrap();
+                    p.add(&vbox);
+                }
+                w.show_all();
             }
         }
         // Returning false here would close the receiver

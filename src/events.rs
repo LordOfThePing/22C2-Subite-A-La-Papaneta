@@ -4,4 +4,7 @@ pub enum Event {
     UiLoginButtonClicked(String, String),
     MessageFromServer(String),
     UiShowChannelsButtonClicked,
+    ListStartMessage,
+    ListItemMessage(String),
+    ListEndMessage
 }
