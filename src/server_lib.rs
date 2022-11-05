@@ -80,15 +80,14 @@ impl Server {
         for command in receiver_server {
             let client_id = command.0;
             let cmd = command.1;
-            let server_aux = server.clone();
-            let server_aux2 = server.clone();
+            let server_aux = Arc::clone(&server);
             pool.execute(move || {
                 let command_obj = bnfparser::parse(cmd.clone());
                 let results = match command_obj {
-                    Ok(mut cmd) => cmd.set_client(client_id).execute(server_aux),
+                    Ok(mut cmd) => cmd.set_client(client_id).execute(Arc::clone(&server_aux)),
                     Err(parsing_error) => vec![parsing_error],
                 };
-                let sender_client = server_aux2
+                let sender_client = Arc::clone(&server_aux)
                     .lock()
                     .unwrap()
                     .clients
@@ -100,8 +99,11 @@ impl Server {
                     .lock()
                     .unwrap()
                     .clone();
-
-                sender_client.send(results).unwrap();
+                
+                match sender_client.send(results){
+                    Ok(_) => {},
+                    Err(_) => {return ();}
+                }
             });
         }
         Ok(())
@@ -260,12 +262,21 @@ impl Server {
         channel_name: Option<String>,
     ) -> CommandResult {
         let mut clients = self.clients.lock().unwrap();
-        match clients.get_client_mut_by_nickname(client_nickname) {
-            None => cr::err_nosuchnick(sender_nickname),
+        match clients.get_client_mut_by_nickname(client_nickname.clone()) {
+            None => cr::err_nosuchnick(client_nickname),
             Some(client) => {
-                match self.send_message_to_client(client, message, sender_nickname, channel_name) {
-                    Ok(_) => cr::ok(),
-                    Err(_) => cr::err_nonickname(),
+                if client.active {
+                    match self.send_message_to_client(
+                        client,
+                        message,
+                        sender_nickname,
+                        channel_name,
+                    ) {
+                        Ok(_) => cr::ok(),
+                        Err(_) => cr::err_nonickname(),
+                    }
+                } else {
+                    cr::err_nosuchnick(client_nickname)
                 }
             }
         }
@@ -331,7 +342,7 @@ impl Server {
             .clone();
         for channel in &mut self.channels {
             if channel.name == channel_name {
-                let result = channel.part_client(client);
+                let result = channel.part_client(&client);
                 if channel.is_empty() {
                     //delete channel
                     if let Some(pos) = self.channels.iter().position(|c| c.name == channel_name) {
@@ -474,5 +485,20 @@ impl Server {
             }
             None => cr::err_noclient(),
         }
+    }
+
+    pub fn quit_user(&mut self, client_id: usize, reason: String) -> CommandResult {
+        let mut channel_names = vec![];
+
+        for channel in &mut self.channels {
+            channel_names.push(channel.name.clone());
+        }
+        for channel_name in channel_names {
+            self.remove_client_from_channel(channel_name, client_id as i32);
+        }
+
+        let mut clients = self.clients.lock().unwrap();
+        clients.remove_by_id(client_id as i32, reason).unwrap();
+        cr::end_connection()
     }
 }

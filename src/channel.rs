@@ -30,7 +30,7 @@ impl Channel {
         };
         println!("{}", self.name.clone() + " " + &llave + " " + &llaveusuario);
         if self.validate(key) {
-            self.add_client(user)
+            self.add_client(&user)
         } else {
             return cr::err_badchannelkey(self.name.clone());
         }
@@ -45,7 +45,7 @@ impl Channel {
         key == self.key
     }
 
-    pub fn add_client(&mut self, client: ClientInfo) -> CommandResult {
+    pub fn add_client(&mut self, client: &ClientInfo) -> CommandResult {
         match self.clients.iter().find(|x| x.nickname == client.nickname) {
             Some(_c) => {
                 //     CommandResult::Error("User ".to_string() + &client.nickname.unwrap().clone() + " already in channel " + &self.name + "\n")
@@ -58,7 +58,7 @@ impl Channel {
         cr::ok()
     }
 
-    pub fn part_client(&mut self, client: ClientInfo) -> CommandResult {
+    pub fn part_client(&mut self, client: &ClientInfo) -> CommandResult {
         //self.clients.swap_remove(self.clients.iter().position(|&c| c == client).unwrap());
         if let Some(pos) = self
             .clients

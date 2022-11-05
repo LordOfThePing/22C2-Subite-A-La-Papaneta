@@ -21,7 +21,12 @@ impl ClientHandler for DefaultClientHandler {
         loop {
             let mut reader = BufReader::new(&stream);
             let mut read: String = String::new();
-            reader.read_line(&mut read)?;
+            
+            if let Err(e) = reader.read_line(&mut read) {
+                let reason = "QUIT :Connection failed".to_string();
+                write_command.send((client_id as i32, reason)).unwrap();
+                return Ok(());
+            }
             // let read = line;
             read.pop();
             println!("Recibido: {:?}", read);
@@ -31,6 +36,9 @@ impl ClientHandler for DefaultClientHandler {
             match read_result.recv() {
                 Ok(results) => {
                     for result in results {
+                        if result.is_quit() {
+                            return Ok(());
+                        }
                         stream.write_all(result.to_string().as_bytes())?;
                     }
                 }

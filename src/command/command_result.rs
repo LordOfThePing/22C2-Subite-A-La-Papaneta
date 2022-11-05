@@ -45,6 +45,14 @@ pub fn err_noclient() -> CommandResult {
     }
 }
 
+pub fn end_connection() -> CommandResult {
+    CommandResult {
+        code: 905,
+        name: "QUIT".to_string(),
+        description: "".to_string(),
+    }
+}
+
 pub fn err_badchannelkey(channel_name: String) -> CommandResult {
     CommandResult {
         code: 475,
@@ -304,5 +312,9 @@ pub struct CommandResult {
 impl CommandResult {
     pub fn to_string(&self) -> String {
         format!("({}) {}: {}\n", self.code, self.name, self.description)
+    }
+
+    pub fn is_quit(&self) -> bool {
+        self.code == end_connection().code
     }
 }

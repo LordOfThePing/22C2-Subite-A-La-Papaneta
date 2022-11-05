@@ -96,6 +96,12 @@ pub struct NoCMD {
     pub error_code: Option<String>,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct Notice {
+    pub receivers: Vec<String>,
+    pub message: String,
+}
+
 pub trait CommandType {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult>;
     fn as_any(&self) -> &dyn Any;
@@ -236,22 +242,26 @@ impl CommandType for Oper {
 }
 
 impl CommandType for Quit {
-    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> Vec<CommandResult> {
-        vec![cr::ok()]
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
+        let mut sv = server.lock().unwrap();
+        let msg = match &self.quit_message {
+            Some(m) => m.clone(),
+            None => sv
+                .clients
+                .lock()
+                .unwrap()
+                .get_client_by_id(client_id)
+                .unwrap()
+                .get_nickname()
+                .unwrap(),
+        };
+        vec![sv.quit_user(client_id as usize, msg)]
     }
     fn as_any(&self) -> &dyn Any {
         self
     }
-} /*
-  impl CommandType for PrivMsg {
-      fn execute(&self, server: Arc<Mutex<Server>>, _client_id: usize) -> CommandResult {
-          server.lock().unwrap().send_message_to_receivers(self.receivers.clone(), self.message.clone())
+}
 
-      }
-      fn as_any(&self) -> &dyn Any{
-          self
-      }
-  }*/
 impl CommandType for NoCMD {
     fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> Vec<CommandResult> {
         // match &self.error_message {
@@ -260,6 +270,20 @@ impl CommandType for NoCMD {
         // }
         vec![cr::err_unknowncommand()]
     }
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl CommandType for Notice {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
+        server.lock().unwrap().send_message_to_receivers(
+            self.receivers.clone(),
+            self.message.clone(),
+            client_id,
+        )
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

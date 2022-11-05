@@ -18,6 +18,8 @@ pub struct ClientInfo {
     pub stream: Arc<TcpStream>,
     pub sender_client: Arc<Mutex<Sender<Vec<CommandResult>>>>,
     pub oper: bool,
+    pub active: bool,
+    pub quit_msg: Option<String>,
 }
 impl ClientInfo {
     pub fn new(stream: Arc<TcpStream>, sender_client: Sender<Vec<CommandResult>>) -> Self {
@@ -32,6 +34,8 @@ impl ClientInfo {
             filepath: "file/login.csv".to_string(),
             sender_client: Arc::new(Mutex::new(sender_client)),
             oper: false,
+            active: true,
+            quit_msg: None,
         }
     }
 
@@ -123,6 +127,14 @@ impl ClientInfo {
     }
 
     pub fn is_valid(&self) -> bool {
-        self.password.is_some() && self.nickname.is_some()
+        self.password.is_some() && self.nickname.is_some() && self.active
+    }
+
+    pub fn soft_delete(&mut self) {
+        self.active = false;
+    }
+
+    pub fn set_quit_msg(&mut self, msg: String) {
+        self.quit_msg = Some(msg);
     }
 }

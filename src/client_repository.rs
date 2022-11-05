@@ -11,4 +11,5 @@ pub trait ClientRepository {
     fn get_client_by_nickname(&mut self, nickname: String) -> Option<&ClientInfo>;
     fn get_client_mut_by_nickname(&mut self, nickname: String) -> Option<&mut ClientInfo>;
     fn as_iter_mut(&mut self) -> Box<dyn Iterator<Item = ClientInfo>>;
+    fn remove_by_id(&mut self, id: i32, reason: String) -> Result<(), ()>;
 }

@@ -153,6 +153,17 @@ fn parse_aux(
             }
         }
 
+        "NOTICE" => {
+            if num_of_tokens >= 3 {
+                Ok(Box::new(Notice {
+                    receivers: parse_receivers(tokens[1].clone()),
+                    message: parse_real_name(&tokens, 2),
+                }))
+            } else {
+                Err(cr::err_needmoreparams("NOTICE".to_string()))
+            }
+        }
+
         _ => Err(cr::err_unknowncommand()),
     }
 }

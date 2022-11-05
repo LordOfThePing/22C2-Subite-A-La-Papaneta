@@ -71,6 +71,17 @@ impl ClientRepository for ClientVector {
     fn as_iter_mut(&mut self) -> Box<dyn Iterator<Item = ClientInfo>> {
         Box::new(self.clients.clone().into_iter())
     }
+
+    fn remove_by_id(&mut self, id: i32, reason: String) -> Result<(), ()> {
+        match self.get_client_mut_by_id(id) {
+            Some(c) => {
+                c.set_quit_msg(reason);
+                c.soft_delete();
+                Ok(())
+            }
+            _ => Err(()),
+        }
+    }
 }
 
 /*
