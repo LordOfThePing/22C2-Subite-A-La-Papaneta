@@ -21,5 +21,3 @@ pub fn tokenizer(input: String, separator: char) -> Vec<String> {
 
     tokens
 }
-
-

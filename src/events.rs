@@ -6,5 +6,5 @@ pub enum Event {
     UiShowChannelsButtonClicked,
     ListStartMessage,
     ListItemMessage(String),
-    ListEndMessage
+    ListEndMessage,
 }

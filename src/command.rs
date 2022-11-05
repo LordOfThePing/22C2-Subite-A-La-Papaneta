@@ -141,7 +141,7 @@ impl CommandType for PrivMsg {
 
 impl CommandType for Join {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
-        let mut results = vec!();
+        let mut results = vec![];
 
         for i in 0..self.channels.len() {
             let key = if self.keys.is_empty() || self.keys.len() <= i {
@@ -149,7 +149,11 @@ impl CommandType for Join {
             } else {
                 Some(self.keys[i].clone())
             };
-            results.extend(server.lock().unwrap().add_client_to_channel(self.channels[i].clone(), key.clone(), client_id));
+            results.extend(server.lock().unwrap().add_client_to_channel(
+                self.channels[i].clone(),
+                key.clone(),
+                client_id,
+            ));
         }
         results
     }
@@ -161,12 +165,14 @@ impl CommandType for Join {
 
 impl CommandType for Part {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
-        let mut results = vec!();
+        let mut results = vec![];
         for channel in &self.channels {
-            results.push(server
-                .lock()
-                .unwrap()
-                .remove_client_from_channel(channel.to_string(), client_id));
+            results.push(
+                server
+                    .lock()
+                    .unwrap()
+                    .remove_client_from_channel(channel.to_string(), client_id),
+            );
         }
         results
         //No se parsearon canales?

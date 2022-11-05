@@ -1,5 +1,8 @@
 use gtk::prelude::*;
-use gtk::{glib, Application, ApplicationWindow, Builder, Button, Entry, TextView, ListBox, Window, WindowType, MessageDialog, MessageType, ButtonsType, DialogFlags, Orientation, SelectionMode, Label};
+use gtk::{
+    glib, Application, ApplicationWindow, Builder, Button, ButtonsType, DialogFlags, Entry, Label,
+    ListBox, MessageDialog, MessageType, Orientation, SelectionMode, TextView, Window, WindowType,
+};
 use std::sync::{Arc, Mutex};
 use tp_papaneta::client;
 use tp_papaneta::client_view_controller::*;
@@ -36,8 +39,10 @@ fn on_activate(app: &Application) {
     let send: Button = builder.object("boton1").expect("Couldn't get sendbutton");
     let textview: TextView = builder.object("chat1").expect("Couldn't get chat1");
     let entrybox: Entry = builder.object("entry1").expect("Couldn't get entry1");
-    let channels: Button = builder.object("canalesbutton").expect("Couldn't get canalesbutton");
-    let  list_box: ListBox = builder.object("listusuarios").expect("Couldn't get list1");
+    let channels: Button = builder
+        .object("canalesbutton")
+        .expect("Couldn't get canalesbutton");
+    let list_box: ListBox = builder.object("listusuarios").expect("Couldn't get list1");
     let lb = gtk::Label::new(Some("Test"));
     lb.show();
     list_box.add(&lb);
@@ -98,9 +103,7 @@ fn on_activate(app: &Application) {
     });
     let pipe_aux = sender.clone();
     channels.connect_clicked(move |_| {
-        pipe_aux
-            .send(Event::UiShowChannelsButtonClicked)
-            .unwrap();
+        pipe_aux.send(Event::UiShowChannelsButtonClicked).unwrap();
     });
 
     let pipe_aux = sender.clone();
@@ -124,7 +127,7 @@ fn on_activate(app: &Application) {
     let login_box_clone = login_box.clone();
     let respuesta_clone = textview.clone();
     let window_clone = window.clone();
-    let mut channels:Vec<String> = vec![];
+    let mut channels: Vec<String> = vec![];
     receiver.attach(None, move |msg| {
         match msg {
             Event::MessageFromServer(text) => {
@@ -165,24 +168,27 @@ fn on_activate(app: &Application) {
                         println!("NOOK: {:?}", e);
                     }
                 }
-            },
+            }
             Event::UiShowChannelsButtonClicked => {
                 //Mandar mensaje LIST y esperar hasta recibir RPL_END, ahi se abre la ventana y se muestra.
                 client.write(String::from("LIST"));
-
-            },
-            Event::ListStartMessage =>{
-
-            },
+            }
+            Event::ListStartMessage => {}
             Event::ListItemMessage(channel) => {
                 channels.push(channel);
-            },
-            Event::ListEndMessage =>{
-                let w = MessageDialog::new(Some(&window_clone), DialogFlags::DESTROY_WITH_PARENT, MessageType::Info, ButtonsType::None, "Canales");
+            }
+            Event::ListEndMessage => {
+                let w = MessageDialog::new(
+                    Some(&window_clone),
+                    DialogFlags::DESTROY_WITH_PARENT,
+                    MessageType::Info,
+                    ButtonsType::None,
+                    "Canales",
+                );
                 let vbox = gtk::Box::new(Orientation::Horizontal, 0);
                 let listbox = gtk::ListBox::new();
                 listbox.set_selection_mode(SelectionMode::None);
-                for channel in &channels{
+                for channel in &channels {
                     let lb = Label::new(Some(&channel));
                     lb.show();
                     listbox.add(&lb);
@@ -190,7 +196,7 @@ fn on_activate(app: &Application) {
                 listbox.show();
                 vbox.add(&listbox);
                 vbox.show();
-                for widget in w.children(){
+                for widget in w.children() {
                     let p = widget.downcast::<gtk::Box>().unwrap();
                     p.add(&vbox);
                 }

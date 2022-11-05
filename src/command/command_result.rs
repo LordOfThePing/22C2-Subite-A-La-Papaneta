@@ -286,8 +286,6 @@ pub fn rpl_topic(channel_name: String, topic: String) -> CommandResult {
     }
 }
 
-
-
 pub fn err_unknowncommand() -> CommandResult {
     CommandResult {
         code: 421,

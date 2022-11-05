@@ -30,10 +30,10 @@ impl ClientHandler for DefaultClientHandler {
             write_command.send((client_id as i32, read)).unwrap();
             match read_result.recv() {
                 Ok(results) => {
-                    for result in results{
+                    for result in results {
                         stream.write_all(result.to_string().as_bytes())?;
                     }
-                },
+                }
 
                 Err(e) => stream.write_all(format!("{:?}", e).as_bytes())?,
             }

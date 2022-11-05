@@ -1,9 +1,9 @@
+use crate::command::command_result::CommandResult;
 use std::{
     io::Error,
     net::TcpStream,
     sync::mpsc::{Receiver, Sender},
 };
-use crate::command::command_result::CommandResult;
 
 pub trait ClientHandler {
     fn handle_client(
