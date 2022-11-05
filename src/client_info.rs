@@ -1,10 +1,10 @@
+use crate::command::command_result::CommandResult;
 use fmt::Write;
 use std::fmt;
 use std::fs;
 use std::net::TcpStream;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
-use crate::command::command_result::CommandResult;
 
 #[derive(Clone)]
 pub struct ClientInfo {
@@ -120,5 +120,9 @@ impl ClientInfo {
 
     pub fn unset_operator(&mut self) {
         self.oper = false;
+    }
+
+    pub fn is_valid(&self) -> bool {
+        self.password.is_some() && self.nickname.is_some()
     }
 }
