@@ -1,8 +1,5 @@
 use gtk::prelude::*;
-use gtk::{
-    glib, Application, ApplicationWindow, Builder, Button, ButtonsType, DialogFlags, Entry, Label,
-    ListBox, MessageDialog, MessageType, Orientation, SelectionMode, TextView, Window, WindowType,
-};
+use gtk::{glib, Application, ApplicationWindow, Builder, Button, Entry, TextView, ListBox, MessageDialog, MessageType, ButtonsType, DialogFlags, Orientation, SelectionMode, Label};
 use std::sync::{Arc, Mutex};
 use tp_papaneta::client;
 use tp_papaneta::client_view_controller::*;
@@ -19,7 +16,7 @@ fn main() {
 fn on_activate(app: &Application) {
     let window = ApplicationWindow::builder()
         .application(app)
-        .title("First GTK Program")
+        .title("Internet Rust Chat")
         .default_width(350)
         .default_height(70)
         .resizable(false)
@@ -39,17 +36,9 @@ fn on_activate(app: &Application) {
     let send: Button = builder.object("boton1").expect("Couldn't get sendbutton");
     let textview: TextView = builder.object("chat1").expect("Couldn't get chat1");
     let entrybox: Entry = builder.object("entry1").expect("Couldn't get entry1");
-    let channels: Button = builder
-        .object("canalesbutton")
-        .expect("Couldn't get canalesbutton");
-    let list_box: ListBox = builder.object("listusuarios").expect("Couldn't get list1");
-    let lb = gtk::Label::new(Some("Test"));
-    lb.show();
-    list_box.add(&lb);
-    let lb2 = gtk::Label::new(Some("Test"));
-    lb2.set_label("Test2");
-    lb2.show();
-    list_box.add(&lb2);
+    let channels: Button = builder.object("canalesbutton").expect("Couldn't get canalesbutton");
+    let  list_box_canales: ListBox = builder.object("listcanales").expect("Couldn't get listcanales");
+
     chat_box.hide();
     main_box.add(&chat_box);
     let glade_src_login = include_str!("login_box.glade");
@@ -86,10 +75,11 @@ fn on_activate(app: &Application) {
     let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
 
     let pipe_aux = sender.clone();
+    let entry_clone = entrybox.clone();
     send.connect_clicked(move |_| {
         pipe_aux
             .send(Event::UiSendMessageButtonClicked(
-                entrybox.clone().text().to_string(),
+                entry_clone.text().to_string(),
             ))
             .unwrap();
     });
@@ -126,6 +116,8 @@ fn on_activate(app: &Application) {
     let chat_box_clone = chat_box.clone();
     let login_box_clone = login_box.clone();
     let respuesta_clone = textview.clone();
+    let entry_clone = entrybox.clone();
+    let list_box_canales_clone = list_box_canales.clone();
     let window_clone = window.clone();
     let mut channels: Vec<String> = vec![];
     receiver.attach(None, move |msg| {
@@ -172,8 +164,11 @@ fn on_activate(app: &Application) {
             Event::UiShowChannelsButtonClicked => {
                 //Mandar mensaje LIST y esperar hasta recibir RPL_END, ahi se abre la ventana y se muestra.
                 client.write(String::from("LIST"));
-            }
-            Event::ListStartMessage => {}
+
+            },
+            Event::ListStartMessage =>{
+                channels.clear();
+            },
             Event::ListItemMessage(channel) => {
                 channels.push(channel);
             }
@@ -201,6 +196,33 @@ fn on_activate(app: &Application) {
                     p.add(&vbox);
                 }
                 w.show_all();
+            },
+            Event::NoTopicMessage(channel) => {
+                if !client.is_in_channel(channel.clone()){
+                    //Si el nombre del channel es mayor a 8 letras acortamos y ponemos el completo en tooltip
+                    client.join_channel(channel.clone());
+                    let botoncanal = gtk::Button::new();
+                    if channel.len() > 8 {
+                        let channel_aux = &channel.as_str()[..7];
+                        let a = format!{"{}..", channel_aux};
+                        botoncanal.set_label(a.as_str());
+
+                        botoncanal.set_tooltip_text(Some(channel.clone().as_str()));
+                    }else{
+                        botoncanal.set_label(channel.clone().as_str());
+                    }
+
+
+                    let aux = entry_clone.clone();
+                    let channel_aux = channel.clone();
+                    botoncanal.connect_clicked(move |_| {
+                        let respuesta = format!{"PRIVMSG {} :",channel_aux};
+                        aux.set_text(respuesta.as_str());
+                    });
+
+                    botoncanal.show();
+                    list_box_canales_clone.add(&botoncanal);
+                }
             }
         }
         // Returning false here would close the receiver

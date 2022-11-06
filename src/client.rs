@@ -15,6 +15,7 @@ pub struct Client {
     // nickname: String,
     pub sv_hostname: Option<String>,
     pub socket: Option<TcpStream>,
+    pub channels: Vec<String>
 }
 
 impl Default for Client {
@@ -28,6 +29,7 @@ impl Client {
         Client {
             sv_hostname: None,
             socket: None,
+            channels: vec![]
         }
     }
     pub fn connect(&mut self, server_ip: String) -> Result<(), Error> {
@@ -46,10 +48,10 @@ impl Client {
                 reader.read_line(&mut buf).unwrap();
                 println!("{:?} vs {:?}", &buf, cr::ok().to_string());
 
-                if buf == cr::ok().to_string() {
-                    return Ok(());
+                return if buf == cr::ok().to_string() {
+                    Ok(())
                 } else {
-                    return Err(Error::new(ErrorKind::Other, "Error"));
+                    Err(Error::new(ErrorKind::Other, "Error"))
                 }
             }
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
@@ -65,14 +67,21 @@ impl Client {
                 let mut buf = String::new();
                 reader.read_line(&mut buf).unwrap();
                 println!("{:?}", &buf);
-                if buf == cr::ok().to_string() {
-                    return Ok(());
+                return if buf == cr::ok().to_string() {
+                    Ok(())
                 } else {
-                    return Err(Error::new(ErrorKind::Other, "Error"));
+                    Err(Error::new(ErrorKind::Other, "Error"))
                 }
             }
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
+    }
+
+    pub fn join_channel(&mut self, channel: String) {
+        self.channels.push(channel);
+    }
+    pub fn is_in_channel(&self, channel: String) -> bool {
+        self.channels.contains(&channel)
     }
 
     pub fn listen(
