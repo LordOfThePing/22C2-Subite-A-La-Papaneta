@@ -70,7 +70,7 @@ impl Server {
                         println!("[SERVER] Thread Joined");
                         break;
                     }
-                    if i == threads.len(){
+                    if i == (threads.len() -1){
                         threads_unchecked = false;
                     }
                 }    
