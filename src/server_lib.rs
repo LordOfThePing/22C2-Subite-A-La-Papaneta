@@ -61,12 +61,19 @@ impl Server {
             }
 
             //Join finished handles
-            for i in 0..threads.len() {
-                if threads.get(i).unwrap().is_finished() {
-                    let t = threads.remove(i);
-                    t.join();
-                    println!("[SERVER] Thread Joined");
-                }
+            let mut threads_unchecked = true;
+            while threads_unchecked {
+                for i in 0..threads.len() {
+                    if threads.get(i).unwrap().is_finished() {
+                        let t = threads.remove(i);
+                        t.join();
+                        println!("[SERVER] Thread Joined");
+                        break;
+                    }
+                    if i == threads.len(){
+                        threads_unchecked = false;
+                    }
+                }    
             }
         }
     }
