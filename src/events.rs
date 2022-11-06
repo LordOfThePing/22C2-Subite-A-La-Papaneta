@@ -7,8 +7,6 @@ pub enum Event {
     ListStartMessage,
     ListItemMessage(String),
     ListEndMessage,
-<<<<<<< HEAD
-=======
     NoTopicMessage(String)
->>>>>>> Channels joineados por el usuario a la izquierda de la GUI
+
 }
