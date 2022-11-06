@@ -1,7 +1,6 @@
 use crate::observer::Observer;
 
 use crate::events::Event;
-use crate::utils::tokenizer;
 use gtk::glib;
 
 pub struct ClientViewController {
@@ -15,7 +14,7 @@ impl ClientViewController {
         let indice_desc = event.find(':').unwrap();
         let desc = &event.as_str()[indice_desc..];
         let code = &event.as_str()[1..4];
-        let mut respuesta = vec![code.to_string(), desc.to_string()];
+        let respuesta = vec![code.to_string(), desc.to_string()];
 
         respuesta
     }
