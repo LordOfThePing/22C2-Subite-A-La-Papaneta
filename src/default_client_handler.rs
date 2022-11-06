@@ -18,32 +18,48 @@ impl ClientHandler for DefaultClientHandler {
         client_id: i32,
     ) -> Result<(), Error> {
         // iteramos las lineas que recibimos de nuestro cliente
+
         loop {
             let mut reader = BufReader::new(&stream);
             let mut read: String = String::new();
-            
-            if let Err(e) = reader.read_line(&mut read) {
-                let reason = "QUIT :Connection failed".to_string();
-                write_command.send((client_id as i32, reason)).unwrap();
+
+            match reader.read_line(&mut read) {
+                Ok(_) => {
+                    read.pop();
+                }
+                Err(_e) => read = "".to_string(),
+            };
+
+            //If connection was suddenly closed Client Sends empty string,
+            //so this block replaces it with QUIT command.
+            if read.is_empty() {
+                read = "QUIT :Connection Failed".to_string();
+            }
+            write_command
+                .send((client_id as i32, read.clone()))
+                .unwrap();
+
+            //If the command was QUIT, exit
+            if read.split(' ').nth(0).unwrap() == "QUIT" {
                 return Ok(());
             }
-            // let read = line;
-            read.pop();
-            println!("Recibido: {:?}", read);
-            // channel.send(command)
-            // let command = parse(read);
-            write_command.send((client_id as i32, read)).unwrap();
+            //Otherwise the command results are read
             match read_result.recv() {
                 Ok(results) => {
                     for result in results {
-                        if result.is_quit() {
-                            return Ok(());
+                        if let Err(_e) = stream.write_all(result.to_string().as_bytes()) {
+                            println!("[ClientHandler] Connection Error: Cannot Send Result");
+                            // write_command
+                            //     .send((client_id as i32, "QUIT :Connection Failed".to_string()))
+                            //     .unwrap();
+                            // return Ok(());
                         }
-                        stream.write_all(result.to_string().as_bytes())?;
                     }
                 }
-
-                Err(e) => stream.write_all(format!("{:?}", e).as_bytes())?,
+                Err(e) => {
+                    println!("[ClientHandler] Server Error: {:?}", e);
+                    stream.write_all(format!("Internal Erorr").as_bytes())?
+                }
             }
         }
     }

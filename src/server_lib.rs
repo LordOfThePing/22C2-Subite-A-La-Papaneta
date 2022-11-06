@@ -59,6 +59,15 @@ impl Server {
                 });
                 threads.push(handler);
             }
+
+            //Join finished handles
+            for i in 0..threads.len() {
+                if threads.get(i).unwrap().is_finished() {
+                    let t = threads.remove(i);
+                    t.join();
+                    println!("[SERVER] Thread Joined");
+                }
+            }
         }
     }
 
@@ -76,7 +85,6 @@ impl Server {
         });
 
         //Execute commands
-
         for command in receiver_server {
             let client_id = command.0;
             let cmd = command.1;
@@ -87,6 +95,15 @@ impl Server {
                     Ok(mut cmd) => cmd.set_client(client_id).execute(Arc::clone(&server_aux)),
                     Err(parsing_error) => vec![parsing_error],
                 };
+
+                //If command type was QUIT, don't send result back to client
+                if let Some(res) = results.get(0) {
+                    if res.is_quit() {
+                        println!("[SERVER] A client has quit");
+                        return ();
+                    }
+                }
+
                 let sender_client = Arc::clone(&server_aux)
                     .lock()
                     .unwrap()
@@ -99,23 +116,21 @@ impl Server {
                     .lock()
                     .unwrap()
                     .clone();
-                
-                match sender_client.send(results){
-                    Ok(_) => {},
-                    Err(_) => {return ();}
+
+                match sender_client.send(results) {
+                    Ok(_) => {}
+                    Err(_) => {
+                        println!("[SERVER] Connection error with Client {client_id}");
+                        server_aux
+                            .lock()
+                            .unwrap()
+                            .quit_user(client_id as usize, "Connection Error".to_string());
+                        return ();
+                    }
                 }
             });
         }
         Ok(())
-
-        //Join finished handles
-        /*for i in 0..threads.len() {
-            if threads.get(i).unwrap().is_finished() {
-                let t = threads.remove(i);
-                t.join().unwrap();
-                println!("Client with id {} Disconnected", i);
-            }
-        }*/
     }
 
     pub fn set_client_password(
