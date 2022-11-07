@@ -149,45 +149,49 @@ fn on_activate(app: &Application) {
                 }
             },
             Event::UiSendMessageButtonClicked(message) => {
-                entry_clone.set_text("");
-                //No dejar q se mande PART / Cuando se manda QUIT cerrar window
-                let message_command = parse_client_message(message);
-                match message_command[0].as_str() {
-                    "QUIT" => {
-                        let message = match message_command.len() {
-                            1 => message_command[0].clone(),
-                            _ => {
-                                format!("{} {}", message_command[0], message_command[1])
-                            }
-                        };
+                if message.len() > 0 {
+                    entry_clone.set_text("");
+                    //No dejar q se mande PART / Cuando se manda QUIT cerrar window
+                    let message_command = parse_client_message(message);
+                    match message_command[0].as_str() {
+                        "QUIT" => {
+                            let message = match message_command.len() {
+                                1 => message_command[0].clone(),
+                                _ => {
+                                    format!("{} {}", message_command[0], message_command[1])
+                                }
+                            };
 
-                        client.write(message).unwrap();
-                        window_clone.close();
-                    }
-                    "PART" => {
-                        let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
-                        let (_start, mut end) = buf.bounds();
-                        let st =
-                            String::from("\n [UI] No se puede usar comando PART desde terminal");
-                        buf.insert(&mut end, &st);
-                    }
-                    _ => {
-                        let mut mensaje = String::from("");
-                        if message_command.len() > 1 {
-                            mensaje = format!("{} {}", message_command[0], message_command[1]);
-                        } else {
-                            mensaje = message_command[0].clone();
+                            client.write(message).unwrap();
+                            window_clone.close();
                         }
-                        match client.write(mensaje.clone()) {
-                            Ok(()) => {
-                                println!("Mensaje enviado");
-                                let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
-                                let (_start, mut end) = buf.bounds();
-                                let st = format!("\n --> {}", mensaje);
-                                buf.insert(&mut end, &st);
+                        "PART" => {
+                            let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                            let (_start, mut end) = buf.bounds();
+                            let st = String::from(
+                                "\n [UI] No se puede usar comando PART desde terminal",
+                            );
+                            buf.insert(&mut end, &st);
+                        }
+                        _ => {
+                            let mut mensaje = String::from("");
+                            if message_command.len() > 1 {
+                                mensaje = format!("{} {}", message_command[0], message_command[1]);
+                            } else {
+                                mensaje = message_command[0].clone();
                             }
-                            Err(_e) => {
-                                println!("Error al enviar mensaje");
+                            match client.write(mensaje.clone()) {
+                                Ok(()) => {
+                                    println!("Mensaje enviado");
+                                    let buf =
+                                        respuesta_clone.buffer().expect("Couldn't get buffer");
+                                    let (_start, mut end) = buf.bounds();
+                                    let st = format!("\n --> {}", mensaje);
+                                    buf.insert(&mut end, &st);
+                                }
+                                Err(_e) => {
+                                    println!("Error al enviar mensaje");
+                                }
                             }
                         }
                     }

@@ -535,10 +535,14 @@ impl Server {
             Some(m) => {
                 let filter = !(m == "*" || m == "0");
                 let mut clients = self.clients.lock().unwrap();
-                let sender = clients.get_client_by_id(client_id as i32).unwrap().get_nickname().unwrap();
+                let sender = clients
+                    .get_client_by_id(client_id as i32)
+                    .unwrap()
+                    .get_nickname()
+                    .unwrap();
 
                 for mut client in clients.as_iter_mut() {
-                    if !client.is_valid() || sender == client.get_nickname().unwrap(){
+                    if !client.is_valid() || sender == client.get_nickname().unwrap() {
                         continue;
                     }
 
@@ -550,7 +554,7 @@ impl Server {
                     }
                 }
                 let mut vec = vec![];
-                for nickname in nicknames{
+                for nickname in nicknames {
                     vec.push(cr::rpl_whoreply(nickname))
                 }
                 vec.push(cr::rpl_endofwho());
@@ -558,7 +562,11 @@ impl Server {
             }
             None => {
                 let mut clients = self.clients.lock().unwrap();
-                let sender = clients.get_client_by_id(client_id as i32).unwrap().get_nickname().unwrap();
+                let sender = clients
+                    .get_client_by_id(client_id as i32)
+                    .unwrap()
+                    .get_nickname()
+                    .unwrap();
                 for mut client in clients.as_iter_mut() {
                     if !client.is_valid() || sender == client.get_nickname().unwrap() {
                         continue;
@@ -567,7 +575,7 @@ impl Server {
                     nicknames.push(nickname.clone());
                 }
                 let mut vec = vec![];
-                for nickname in nicknames{
+                for nickname in nicknames {
                     vec.push(cr::rpl_whoreply(nickname))
                 }
                 vec.push(cr::rpl_endofwho());
