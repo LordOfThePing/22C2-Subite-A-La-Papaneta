@@ -180,7 +180,7 @@ fn parse_aux(
                     oper: false,
                 }))
             } else {
-                Err(cr::err_needmoreparams("NOTICE".to_string()))
+                Err(cr::err_needmoreparams("WHO".to_string()))
             }
         }
 
@@ -196,7 +196,7 @@ fn parse_aux(
                     server: Some(tokens[1].clone()),
                 }))
             } else {
-                Err(cr::err_needmoreparams("NOTICE".to_string()))
+                Err(cr::err_needmoreparams("WHOIS".to_string()))
             }
         }
 
