@@ -208,7 +208,7 @@ impl Server {
         //    return CommandResult::Error("No debe incluir Nickname\n".to_string());
         //}
         let c = clients
-            .get_client_mut_by_id((client_id - 1) as i32)
+            .get_client_mut_by_id((client_id) as i32)
             .unwrap();
         c.set_username(username, hostname, servername, realname);
 
