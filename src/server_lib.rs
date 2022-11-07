@@ -535,8 +535,10 @@ impl Server {
             Some(m) => {
                 let filter = !(m == "*" || m == "0");
                 let mut clients = self.clients.lock().unwrap();
+                let sender = clients.get_client_by_id(client_id as i32).unwrap().get_nickname().unwrap();
+
                 for mut client in clients.as_iter_mut() {
-                    if !client.is_valid() || clients.get_client_by_id(client_id as i32).unwrap().get_nickname().unwrap() == client.get_nickname().unwrap(){
+                    if !client.is_valid() || sender == client.get_nickname().unwrap(){
                         continue;
                     }
 
@@ -555,8 +557,10 @@ impl Server {
                 vec
             }
             None => {
-                for client in self.clients.lock().unwrap().as_iter_mut() {
-                    if !client.is_valid() {
+                let mut clients = self.clients.lock().unwrap();
+                let sender = clients.get_client_by_id(client_id as i32).unwrap().get_nickname().unwrap();
+                for mut client in clients.as_iter_mut() {
+                    if !client.is_valid() || sender == client.get_nickname().unwrap() {
                         continue;
                     }
                     let nickname = client.get_nickname().unwrap();
