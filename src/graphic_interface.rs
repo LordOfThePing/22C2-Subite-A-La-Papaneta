@@ -165,18 +165,26 @@ fn on_activate(app: &Application) {
                             String::from("\n [UI] No se puede usar comando PART desde terminal");
                         buf.insert(&mut end, &st);
                     }
-                    _ => match client.write(message_command[0].clone()) {
-                        Ok(()) => {
-                            println!("Mensaje enviado");
-                            let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
-                            let (_start, mut end) = buf.bounds();
-                            let st = format!("\n --> {}", message_command[0]);
-                            buf.insert(&mut end, &st);
+                    _ => {
+                        let mut mensaje = String::from("");
+                        if message_command.len() > 1 {
+                            mensaje = format!("{} {}", message_command[0], message_command[1]);
+                        } else {
+                            mensaje = message_command[0].clone();
                         }
-                        Err(_e) => {
-                            println!("Error al enviar mensaje");
+                        match client.write(mensaje.clone()) {
+                            Ok(()) => {
+                                println!("Mensaje enviado");
+                                let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                                let (_start, mut end) = buf.bounds();
+                                let st = format!("\n --> {}", mensaje);
+                                buf.insert(&mut end, &st);
+                            }
+                            Err(_e) => {
+                                println!("Error al enviar mensaje");
+                            }
                         }
-                    },
+                    }
                 }
             }
             Event::UiLoginButtonClicked(nickname, password) => {
