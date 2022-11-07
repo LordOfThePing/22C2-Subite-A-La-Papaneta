@@ -74,7 +74,7 @@ fn parse_aux(
         }
 
         "OPER" => {
-            if num_of_tokens >= 2 {
+            if num_of_tokens >= 3 {
                 Ok(Box::new(Oper {
                     user: tokens[1].clone(),
                     password: tokens[2].clone(),
