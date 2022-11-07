@@ -1,5 +1,9 @@
 use gtk::prelude::*;
-use gtk::{glib, Application, ApplicationWindow, Builder, Button, Entry, TextView, ListBox, MessageDialog, MessageType, ButtonsType, DialogFlags, Orientation, SelectionMode, Label};
+use gtk::{
+    glib, Application, ApplicationWindow, Builder, Button, ButtonsType, DialogFlags, Entry,
+    InputPurpose, Label, ListBox, Menu, MenuItem, MessageDialog, MessageType, Orientation,
+    SelectionMode, TextView,
+};
 use std::sync::{Arc, Mutex};
 use tp_papaneta::client;
 use tp_papaneta::client_view_controller::*;
@@ -36,8 +40,12 @@ fn on_activate(app: &Application) {
     let send: Button = builder.object("boton1").expect("Couldn't get sendbutton");
     let textview: TextView = builder.object("chat1").expect("Couldn't get chat1");
     let entrybox: Entry = builder.object("entry1").expect("Couldn't get entry1");
-    let channels: Button = builder.object("canalesbutton").expect("Couldn't get canalesbutton");
-    let  list_box_canales: ListBox = builder.object("listcanales").expect("Couldn't get listcanales");
+    let channels: Button = builder
+        .object("canalesbutton")
+        .expect("Couldn't get canalesbutton");
+    let list_box_canales: ListBox = builder
+        .object("listcanales")
+        .expect("Couldn't get listcanales");
 
     chat_box.hide();
     main_box.add(&chat_box);
@@ -55,6 +63,7 @@ fn on_activate(app: &Application) {
     let pass_entry: Entry = builder_sv
         .object("loginpassentry")
         .expect("Couldn't get entry");
+    pass_entry.set_input_purpose(InputPurpose::Password);
     login_box.hide();
     main_box.add(&login_box);
 
@@ -117,6 +126,7 @@ fn on_activate(app: &Application) {
     let login_box_clone = login_box.clone();
     let respuesta_clone = textview.clone();
     let entry_clone = entrybox.clone();
+    let pipe_aux = sender.clone();
     let list_box_canales_clone = list_box_canales.clone();
     let window_clone = window.clone();
     let mut channels: Vec<String> = vec![];
@@ -135,17 +145,40 @@ fn on_activate(app: &Application) {
                     login_box_clone.show_all();
                 }
                 Err(e) => {
-                    println!("Error en la conexion {}", e)
+                    create_error_message(&window_clone, &e.to_string());
                 }
             },
-            Event::UiSendMessageButtonClicked(message) => match client.write(message) {
-                Ok(()) => {
-                    println!("Mensaje enviado")
+            Event::UiSendMessageButtonClicked(message) => {
+                entry_clone.set_text("");
+                //No dejar q se mande PART / Cuando se manda QUIT cerrar window
+                let message_command = parse_client_message(message);
+                match message_command[0].as_str() {
+                    "QUIT" => {
+                        let message = format!("{} {}", message_command[0], message_command[1]);
+                        client.write(message);
+                        window_clone.close();
+                    }
+                    "PART" => {
+                        let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                        let (_start, mut end) = buf.bounds();
+                        let st =
+                            String::from("\n [UI] No se puede usar comando PART desde terminal");
+                        buf.insert(&mut end, &st);
+                    }
+                    _ => match client.write(message_command[0].clone()) {
+                        Ok(()) => {
+                            println!("Mensaje enviado");
+                            let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                            let (_start, mut end) = buf.bounds();
+                            let st = format!("\n --> {}", message_command[0]);
+                            buf.insert(&mut end, &st);
+                        }
+                        Err(_e) => {
+                            println!("Error al enviar mensaje");
+                        }
+                    },
                 }
-                Err(_e) => {
-                    println!("Error al enviar mensaje")
-                }
-            },
+            }
             Event::UiLoginButtonClicked(nickname, password) => {
                 match client.set_password(password) {
                     Ok(_) => match client.set_nickname(nickname) {
@@ -154,7 +187,9 @@ fn on_activate(app: &Application) {
                             chat_box_clone.show_all();
                             client.listen(vec.clone()).unwrap();
                         }
-                        Err(_) => {}
+                        Err(e) => {
+                            create_error_message(&window_clone, &e.to_string());
+                        }
                     },
                     Err(e) => {
                         println!("NOOK: {:?}", e);
@@ -164,65 +199,43 @@ fn on_activate(app: &Application) {
             Event::UiShowChannelsButtonClicked => {
                 //Mandar mensaje LIST y esperar hasta recibir RPL_END, ahi se abre la ventana y se muestra.
                 client.write(String::from("LIST"));
-
-            },
-            Event::ListStartMessage =>{
+            }
+            Event::ListStartMessage => {
                 channels.clear();
-            },
+            }
             Event::ListItemMessage(channel) => {
                 channels.push(channel);
             }
             Event::ListEndMessage => {
-                let w = MessageDialog::new(
-                    Some(&window_clone),
-                    DialogFlags::DESTROY_WITH_PARENT,
-                    MessageType::Info,
-                    ButtonsType::None,
-                    "Canales",
-                );
-                let vbox = gtk::Box::new(Orientation::Horizontal, 0);
-                let listbox = gtk::ListBox::new();
-                listbox.set_selection_mode(SelectionMode::None);
-                for channel in &channels {
-                    let lb = Label::new(Some(&channel));
-                    lb.show();
-                    listbox.add(&lb);
-                }
-                listbox.show();
-                vbox.add(&listbox);
-                vbox.show();
-                for widget in w.children() {
-                    let p = widget.downcast::<gtk::Box>().unwrap();
-                    p.add(&vbox);
-                }
-                w.show_all();
-            },
+                //ref
+                create_channel_list(&window_clone, &channels);
+            }
             Event::NoTopicMessage(channel) => {
-                if !client.is_in_channel(channel.clone()){
+                if !client.is_in_channel(channel.clone()) {
                     //Si el nombre del channel es mayor a 8 letras acortamos y ponemos el completo en tooltip
                     client.join_channel(channel.clone());
-                    let botoncanal = gtk::Button::new();
-                    if channel.len() > 8 {
-                        let channel_aux = &channel.as_str()[..7];
-                        let a = format!{"{}..", channel_aux};
-                        botoncanal.set_label(a.as_str());
-
-                        botoncanal.set_tooltip_text(Some(channel.clone().as_str()));
-                    }else{
-                        botoncanal.set_label(channel.clone().as_str());
-                    }
-
-
-                    let aux = entry_clone.clone();
-                    let channel_aux = channel.clone();
-                    botoncanal.connect_clicked(move |_| {
-                        let respuesta = format!{"PRIVMSG {} :",channel_aux};
-                        aux.set_text(respuesta.as_str());
-                    });
-
-                    botoncanal.show();
+                    let botoncanal =
+                        create_channel_button(channel, entry_clone.clone(), pipe_aux.clone());
                     list_box_canales_clone.add(&botoncanal);
                 }
+            }
+            Event::UiPartChannelButtonClicked(channel) => {
+                let idx = client.index_of_channel(channel.clone()).unwrap();
+                let mut idx2 = 0;
+                for widgent in list_box_canales_clone.children() {
+                    if idx == idx2 {
+                        list_box_canales_clone.remove(&widgent);
+                        break;
+                    }
+                    idx2 = idx2 + 1;
+                }
+                client.part_channel(idx as usize);
+                let message = format!("PART {}", channel);
+                client.write(message);
+            }
+            Event::UiNamesChannelButtonClicked(channel) => {
+                let message = format!("NAMES {}", channel);
+                client.write(message);
             }
         }
         // Returning false here would close the receiver
@@ -230,4 +243,108 @@ fn on_activate(app: &Application) {
         glib::Continue(true)
     });
     window.show();
+}
+
+fn create_channel_button(
+    channel: String,
+    entry: gtk::Entry,
+    pipe: glib::Sender<Event>,
+) -> gtk::MenuButton {
+    let botoncanal = gtk::MenuButton::new();
+    if channel.len() > 8 {
+        let channel_aux = &channel.as_str()[..7];
+        let a = format! {"{}..", channel_aux};
+        botoncanal.set_label(a.as_str());
+        botoncanal.set_tooltip_text(Some(channel.clone().as_str()));
+    } else {
+        botoncanal.set_label(channel.clone().as_str());
+    }
+    let menu = Menu::new();
+    let message = MenuItem::with_label("Message");
+    let part = MenuItem::with_label("Part");
+    let names = MenuItem::with_label("Names");
+    let aux = entry.clone();
+    let channel_aux = channel.clone();
+    message.connect_activate(move |_| {
+        let respuesta = format! {"PRIVMSG {} :",channel_aux};
+        aux.set_text(respuesta.as_str());
+    });
+    let pipe_aux2 = pipe.clone();
+    let channel_aux = channel.clone();
+    names.connect_activate(move |_| {
+        pipe_aux2.send(Event::UiNamesChannelButtonClicked(channel_aux.clone()));
+    });
+    let pipe_aux2 = pipe.clone();
+    part.connect_activate(move |_| {
+        pipe_aux2.send(Event::UiPartChannelButtonClicked(channel.clone()));
+    });
+
+    message.show();
+    part.show();
+    names.show();
+    menu.show();
+    menu.append(&message);
+    menu.append(&names);
+    menu.append(&part);
+    botoncanal.set_popup(Some(&menu));
+    botoncanal.show();
+    botoncanal
+}
+fn create_channel_list(parent_window: &gtk::ApplicationWindow, channels: &Vec<String>) {
+    let w = MessageDialog::new(
+        Some(parent_window),
+        DialogFlags::DESTROY_WITH_PARENT,
+        MessageType::Info,
+        ButtonsType::None,
+        "Canales",
+    );
+    let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+    let listbox = gtk::ListBox::new();
+    listbox.set_selection_mode(SelectionMode::None);
+    for channel in channels {
+        let lb = Label::new(Some(&channel));
+        lb.show();
+        listbox.add(&lb);
+    }
+    listbox.show();
+    vbox.add(&listbox);
+    vbox.show();
+    for widget in w.children() {
+        let p = widget.downcast::<gtk::Box>().unwrap();
+        p.add(&vbox);
+    }
+    w.show_all();
+}
+fn create_error_message(parent_window: &gtk::ApplicationWindow, error: &String) {
+    let w = MessageDialog::new(
+        Some(parent_window),
+        DialogFlags::DESTROY_WITH_PARENT,
+        MessageType::Error,
+        ButtonsType::None,
+        "Error",
+    );
+    let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+    let label = gtk::Label::new(Some(error));
+    vbox.add(&label);
+    vbox.show();
+    for widget in w.children() {
+        let p = widget.downcast::<gtk::Box>().unwrap();
+        p.add(&vbox);
+    }
+    w.show_all();
+}
+
+fn parse_client_message(message: String) -> Vec<String> {
+    let indice_desc = message.find(' ');
+    match indice_desc {
+        Some(indice) => {
+            let desc = &message.as_str()[indice + 1..];
+            let code = &message.as_str()[..indice];
+            let respuesta = vec![code.to_string(), desc.to_string()];
+            respuesta
+        }
+        None => {
+            vec![message]
+        }
+    }
 }

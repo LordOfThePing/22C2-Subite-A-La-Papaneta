@@ -7,6 +7,7 @@ pub enum Event {
     ListStartMessage,
     ListItemMessage(String),
     ListEndMessage,
-    NoTopicMessage(String)
-
+    NoTopicMessage(String),
+    UiPartChannelButtonClicked(String),
+    UiNamesChannelButtonClicked(String),
 }

@@ -76,6 +76,7 @@
           <object class="GtkEntry" id="loginpassentry">
             <property name="visible">True</property>
             <property name="can-focus">True</property>
+            <property name="input-purpose">password</property>
           </object>
           <packing>
             <property name="expand">True</property>

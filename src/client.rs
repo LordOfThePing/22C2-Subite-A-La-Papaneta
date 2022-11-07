@@ -15,7 +15,7 @@ pub struct Client {
     // nickname: String,
     pub sv_hostname: Option<String>,
     pub socket: Option<TcpStream>,
-    pub channels: Vec<String>
+    pub channels: Vec<String>,
 }
 
 impl Default for Client {
@@ -29,7 +29,7 @@ impl Client {
         Client {
             sv_hostname: None,
             socket: None,
-            channels: vec![]
+            channels: vec![],
         }
     }
     pub fn connect(&mut self, server_ip: String) -> Result<(), Error> {
@@ -46,13 +46,12 @@ impl Client {
                 let mut reader = BufReader::new(s);
                 let mut buf = String::new();
                 reader.read_line(&mut buf).unwrap();
-                println!("{:?} vs {:?}", &buf, cr::ok().to_string());
 
                 return if buf == cr::ok().to_string() {
                     Ok(())
                 } else {
-                    Err(Error::new(ErrorKind::Other, "Error"))
-                }
+                    Err(Error::new(ErrorKind::Other, buf))
+                };
             }
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
@@ -66,12 +65,12 @@ impl Client {
                 let mut reader = BufReader::new(s);
                 let mut buf = String::new();
                 reader.read_line(&mut buf).unwrap();
-                println!("{:?}", &buf);
+
                 return if buf == cr::ok().to_string() {
                     Ok(())
                 } else {
-                    Err(Error::new(ErrorKind::Other, "Error"))
-                }
+                    Err(Error::new(ErrorKind::Other, buf))
+                };
             }
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
@@ -82,6 +81,19 @@ impl Client {
     }
     pub fn is_in_channel(&self, channel: String) -> bool {
         self.channels.contains(&channel)
+    }
+    pub fn index_of_channel(&self, channel: String) -> Option<i32> {
+        let mut idx = 0;
+        for c in &self.channels {
+            if c == &channel {
+                return Some(idx);
+            }
+            idx = idx + 1;
+        }
+        None
+    }
+    pub fn part_channel(&mut self, index: usize) {
+        self.channels.remove(index);
     }
 
     pub fn listen(
