@@ -1,6 +1,6 @@
 pub fn ok() -> CommandResult {
     CommandResult {
-        code: 000,
+        code: 100,
         name: "OK".to_string(),
         description: "".to_string(),
     }
