@@ -526,17 +526,17 @@ impl Server {
 
     pub fn who_command(
         &mut self,
-        _client_id: usize,
+        client_id: usize,
         matchname: Option<String>,
         oper: bool,
-    ) -> CommandResult {
+    ) -> Vec<CommandResult> {
         let mut nicknames: Vec<String> = Vec::new();
         match matchname {
             Some(m) => {
                 let filter = !(m == "*" || m == "0");
-
-                for mut client in self.clients.lock().unwrap().as_iter_mut() {
-                    if !client.is_valid() {
+                let mut clients = self.clients.lock().unwrap();
+                for mut client in clients.as_iter_mut() {
+                    if !client.is_valid() || clients.get_client_by_id(client_id as i32).unwrap().get_nickname().unwrap() == client.get_nickname().unwrap(){
                         continue;
                     }
 
@@ -547,8 +547,12 @@ impl Server {
                         nicknames.push(nickname.clone());
                     }
                 }
-
-                cr::rpl_whoreply(nicknames)
+                let mut vec = vec![];
+                for nickname in nicknames{
+                    vec.push(cr::rpl_whoreply(nickname))
+                }
+                vec.push(cr::rpl_endofwho());
+                vec
             }
             None => {
                 for client in self.clients.lock().unwrap().as_iter_mut() {
@@ -558,7 +562,12 @@ impl Server {
                     let nickname = client.get_nickname().unwrap();
                     nicknames.push(nickname.clone());
                 }
-                cr::rpl_whoreply(nicknames)
+                let mut vec = vec![];
+                for nickname in nicknames{
+                    vec.push(cr::rpl_whoreply(nickname))
+                }
+                vec.push(cr::rpl_endofwho());
+                vec
             }
         }
     }

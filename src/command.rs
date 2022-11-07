@@ -303,11 +303,11 @@ impl CommandType for Notice {
 
 impl CommandType for Who {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
-        vec![server.lock().unwrap().who_command(
+        server.lock().unwrap().who_command(
             client_id as usize,
             self.matchname.clone(),
             self.oper,
-        )]
+        )
     }
 
     fn as_any(&self) -> &dyn Any {

@@ -302,28 +302,18 @@ pub fn err_unknowncommand() -> CommandResult {
     }
 }
 
-pub fn rpl_whoreply(nicknames: Vec<String>) -> CommandResult {
-    let mut description = String::new();
-
-    if nicknames.is_empty() {
-        return CommandResult {
-            code: 377,
-            name: "RPL_WHOREPLY".to_string(),
-            description: "No matches found".to_string(),
-        };
-    }
-
-    description.push('\n');
-    for nick in &nicknames {
-        description.push('@');
-        description.push_str(nick);
-        description.push('\n');
-    }
-
+pub fn rpl_whoreply(nickname: String) -> CommandResult {
     CommandResult {
         code: 377,
         name: "RPL_WHOREPLY".to_string(),
-        description,
+        description: format!("@{nickname}"),
+    }
+}
+pub fn rpl_endofwho() -> CommandResult {
+    CommandResult {
+        code: 315,
+        name: "RPL_ENDOFWHO".to_string(),
+        description: format!("<name> :End of /NAMES list"),
     }
 }
 
