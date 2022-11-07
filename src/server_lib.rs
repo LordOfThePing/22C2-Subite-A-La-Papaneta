@@ -523,4 +523,75 @@ impl Server {
         clients.remove_by_id(client_id as i32, reason).unwrap();
         cr::end_connection()
     }
+
+    pub fn who_command(
+        &mut self,
+        _client_id: usize,
+        matchname: Option<String>,
+        oper: bool,
+    ) -> CommandResult {
+        let mut nicknames: Vec<String> = Vec::new();
+        match matchname {
+            Some(m) => {
+                let filter = !(m == "*" || m == "0");
+
+                for mut client in self.clients.lock().unwrap().as_iter_mut() {
+                    if !client.is_valid() {
+                        continue;
+                    }
+
+                    let nickname = client.get_nickname().unwrap();
+                    let oper_filter = (client.is_operator() && oper) || !oper;
+                    if (filter && nickname.contains(&m) && oper_filter) || (!filter && oper_filter)
+                    {
+                        nicknames.push(nickname.clone());
+                    }
+                }
+
+                cr::rpl_whoreply(nicknames)
+            }
+            None => {
+                for client in self.clients.lock().unwrap().as_iter_mut() {
+                    if !client.is_valid() {
+                        continue;
+                    }
+                    let nickname = client.get_nickname().unwrap();
+                    nicknames.push(nickname.clone());
+                }
+                cr::rpl_whoreply(nicknames)
+            }
+        }
+    }
+
+    pub fn who_is_command(
+        &mut self,
+        _client_id: usize,
+        matchnames: Vec<String>,
+        _server: Option<String>,
+    ) -> CommandResult {
+        let mut usernames: Vec<String> = Vec::new();
+        if matchnames.is_empty() {
+            return cr::rpl_whoisreply(usernames);
+        }
+
+        for m in matchnames {
+            let filter = !(m == "*" || m == "0");
+
+            for client in self.clients.lock().unwrap().as_iter_mut() {
+                if !client.is_valid() {
+                    continue;
+                }
+
+                match client.get_username() {
+                    Some(u) => {
+                        if (filter && u.contains(&m)) || !filter {
+                            usernames.push(u.clone());
+                        }
+                    }
+                    None => (),
+                };
+            }
+        }
+        cr::rpl_whoisreply(usernames)
+    }
 }

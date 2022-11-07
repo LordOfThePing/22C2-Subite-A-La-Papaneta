@@ -102,6 +102,18 @@ pub struct Notice {
     pub message: String,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct Who {
+    pub matchname: Option<String>,
+    pub oper: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct WhoIs {
+    pub nickmask: Vec<String>,
+    pub server: Option<String>,
+}
+
 pub trait CommandType {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult>;
     fn as_any(&self) -> &dyn Any;
@@ -282,6 +294,34 @@ impl CommandType for Notice {
             self.message.clone(),
             client_id,
         )
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl CommandType for Who {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
+        vec![server.lock().unwrap().who_command(
+            client_id as usize,
+            self.matchname.clone(),
+            self.oper,
+        )]
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl CommandType for WhoIs {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
+        vec![server.lock().unwrap().who_is_command(
+            client_id as usize,
+            self.nickmask.clone(),
+            self.server.clone(),
+        )]
     }
 
     fn as_any(&self) -> &dyn Any {

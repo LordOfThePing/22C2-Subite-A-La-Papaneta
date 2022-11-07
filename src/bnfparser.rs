@@ -163,6 +163,42 @@ fn parse_aux(
                 Err(cr::err_needmoreparams("NOTICE".to_string()))
             }
         }
+        "WHO" => {
+            if num_of_tokens == 2 {
+                Ok(Box::new(Who {
+                    matchname: Some(tokens[1].clone()),
+                    oper: false,
+                }))
+            } else if num_of_tokens >= 3 {
+                Ok(Box::new(Who {
+                    matchname: Some(tokens[1].clone()),
+                    oper: tokens[2] == "o",
+                }))
+            } else if num_of_tokens == 1 {
+                Ok(Box::new(Who {
+                    matchname: None,
+                    oper: false,
+                }))
+            } else {
+                Err(cr::err_needmoreparams("NOTICE".to_string()))
+            }
+        }
+
+        "WHOIS" => {
+            if num_of_tokens == 2 {
+                Ok(Box::new(WhoIs {
+                    nickmask: tokenizer(tokens[1].clone(), ','),
+                    server: None,
+                }))
+            } else if num_of_tokens >= 3 {
+                Ok(Box::new(WhoIs {
+                    nickmask: tokenizer(tokens[1].clone(), ','),
+                    server: Some(tokens[1].clone()),
+                }))
+            } else {
+                Err(cr::err_needmoreparams("NOTICE".to_string()))
+            }
+        }
 
         _ => Err(cr::err_unknowncommand()),
     }

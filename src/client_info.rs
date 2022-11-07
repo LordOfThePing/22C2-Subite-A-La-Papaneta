@@ -137,4 +137,26 @@ impl ClientInfo {
     pub fn set_quit_msg(&mut self, msg: String) {
         self.quit_msg = Some(msg);
     }
+
+    pub fn get_username_info(&self) -> String {
+        if self.username.as_ref().is_some()
+            && self.hostname.as_ref().is_some()
+            && self.servername.as_ref().is_some()
+            && self.realname.as_ref().is_some()
+        {
+            format!(
+                "ip1: {}\n ip2: {}\n hostname: {}\n realname: {}\n",
+                self.username.as_ref().unwrap(),
+                self.hostname.as_ref().unwrap(),
+                self.servername.as_ref().unwrap(),
+                self.realname.as_ref().unwrap()
+            )
+        } else {
+            format!("No user stored")
+        }
+    }
+
+    pub fn is_operator(&mut self) -> bool {
+        self.oper
+    }
 }

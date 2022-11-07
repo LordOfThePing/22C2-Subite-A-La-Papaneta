@@ -302,6 +302,55 @@ pub fn err_unknowncommand() -> CommandResult {
     }
 }
 
+pub fn rpl_whoreply(nicknames: Vec<String>) -> CommandResult {
+    let mut description = String::new();
+
+    if nicknames.is_empty() {
+        return CommandResult {
+            code: 377,
+            name: "RPL_WHOREPLY".to_string(),
+            description: "No matches found".to_string(),
+        };
+    }
+
+    description.push('\n');
+    for nick in &nicknames {
+        description.push('@');
+        description.push_str(nick);
+        description.push('\n');
+    }
+
+    CommandResult {
+        code: 377,
+        name: "RPL_WHOREPLY".to_string(),
+        description,
+    }
+}
+
+pub fn rpl_whoisreply(usernames: Vec<String>) -> CommandResult {
+    let mut description = String::new();
+
+    if usernames.is_empty() {
+        return CommandResult {
+            code: 377,
+            name: "RPL_WHOISREPLY".to_string(),
+            description: "No matches found".to_string(),
+        };
+    }
+
+    description.push('\n');
+    for user in &usernames {
+        description.push_str(user);
+        description.push('\n');
+    }
+
+    CommandResult {
+        code: 377,
+        name: "RPL_WHOREPLY".to_string(),
+        description,
+    }
+}
+
 #[derive(Debug, Eq, PartialEq)]
 pub struct CommandResult {
     pub code: u32,
