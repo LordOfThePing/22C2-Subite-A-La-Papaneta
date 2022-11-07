@@ -154,8 +154,14 @@ fn on_activate(app: &Application) {
                 let message_command = parse_client_message(message);
                 match message_command[0].as_str() {
                     "QUIT" => {
-                        let message = format!("{} {}", message_command[0], message_command[1]);
-                        client.write(message);
+                        let message = match message_command.len() {
+                            1 => message_command[0].clone(),
+                            _ => {
+                                format!("{} {}", message_command[0], message_command[1])
+                            }
+                        };
+
+                        client.write(message).unwrap();
                         window_clone.close();
                     }
                     "PART" => {
