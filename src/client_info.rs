@@ -130,6 +130,13 @@ impl ClientInfo {
         self.password.is_some() && self.nickname.is_some() && self.active
     }
 
+    pub fn has_info(&self) -> bool {
+        self.username.as_ref().is_some()
+            && self.hostname.as_ref().is_some()
+            && self.servername.as_ref().is_some()
+            && self.realname.as_ref().is_some()
+    }
+
     pub fn soft_delete(&mut self) {
         self.active = false;
     }
@@ -152,7 +159,8 @@ impl ClientInfo {
                 self.realname.as_ref().unwrap()
             )
         } else {
-            format!("No user stored")
+            format!("ERROR IN USER @{}\n",
+                self.nickname.as_ref().unwrap())
         }
     }
 

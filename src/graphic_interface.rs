@@ -174,7 +174,7 @@ fn on_activate(app: &Application) {
                             buf.insert(&mut end, &st);
                         }
                         _ => {
-                            let mut mensaje = String::from("");
+                            let mensaje;
                             if message_command.len() > 1 {
                                 mensaje = format!("{} {}", message_command[0], message_command[1]);
                             } else {
@@ -216,7 +216,7 @@ fn on_activate(app: &Application) {
             }
             Event::UiShowChannelsButtonClicked => {
                 //Mandar mensaje LIST y esperar hasta recibir RPL_END, ahi se abre la ventana y se muestra.
-                client.write(String::from("LIST"));
+                client.write(String::from("LIST")).unwrap();
             }
             Event::ListStartMessage => {
                 channels.clear();
@@ -249,11 +249,11 @@ fn on_activate(app: &Application) {
                 }
                 client.part_channel(idx as usize);
                 let message = format!("PART {}", channel);
-                client.write(message);
+                client.write(message).unwrap();
             }
             Event::UiNamesChannelButtonClicked(channel) => {
                 let message = format!("NAMES {}", channel);
-                client.write(message);
+                client.write(message).unwrap();
             }
         }
         // Returning false here would close the receiver
@@ -290,11 +290,11 @@ fn create_channel_button(
     let pipe_aux2 = pipe.clone();
     let channel_aux = channel.clone();
     names.connect_activate(move |_| {
-        pipe_aux2.send(Event::UiNamesChannelButtonClicked(channel_aux.clone()));
+        pipe_aux2.send(Event::UiNamesChannelButtonClicked(channel_aux.clone())).unwrap();
     });
     let pipe_aux2 = pipe.clone();
     part.connect_activate(move |_| {
-        pipe_aux2.send(Event::UiPartChannelButtonClicked(channel.clone()));
+        pipe_aux2.send(Event::UiPartChannelButtonClicked(channel.clone())).unwrap();
     });
 
     message.show();

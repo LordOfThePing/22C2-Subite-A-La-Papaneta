@@ -316,11 +316,11 @@ impl CommandType for Who {
 
 impl CommandType for WhoIs {
     fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
-        vec![server.lock().unwrap().who_is_command(
+        server.lock().unwrap().who_is_command(
             client_id as usize,
             self.nickmask.clone(),
             self.server.clone(),
-        )]
+        )
     }
 
     fn as_any(&self) -> &dyn Any {

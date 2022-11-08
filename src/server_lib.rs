@@ -66,7 +66,7 @@ impl Server {
                 for i in 0..threads.len() {
                     if threads.get(i).unwrap().is_finished() {
                         let t = threads.remove(i);
-                        t.join();
+                        t.join().unwrap();
                         println!("[SERVER] Thread Joined");
                         break;
                     }
@@ -567,7 +567,7 @@ impl Server {
                     .unwrap()
                     .get_nickname()
                     .unwrap();
-                for mut client in clients.as_iter_mut() {
+                for client in clients.as_iter_mut() {
                     if !client.is_valid() || sender == client.get_nickname().unwrap() {
                         continue;
                     }
@@ -586,33 +586,38 @@ impl Server {
 
     pub fn who_is_command(
         &mut self,
-        _client_id: usize,
+        client_id: usize,
         matchnames: Vec<String>,
         _server: Option<String>,
-    ) -> CommandResult {
-        let mut usernames: Vec<String> = Vec::new();
-        if matchnames.is_empty() {
-            return cr::rpl_whoisreply(usernames);
-        }
+    ) -> Vec<CommandResult> {
+        let mut userinfo: Vec<String> = Vec::new();
+        let mut vec = vec![];
+        for matchname in matchnames {
+            let mut clients = self.clients.lock().unwrap();
+            let sender = clients
+                .get_client_by_id(client_id as i32)
+                .unwrap()
+                .get_nickname()
+                .unwrap();
 
-        for m in matchnames {
-            let filter = !(m == "*" || m == "0");
+            for client in clients.as_iter_mut() {
+                if !client.is_valid() || sender == client.get_nickname().unwrap() || !client.has_info() 
+                    {continue;}
 
-            for client in self.clients.lock().unwrap().as_iter_mut() {
-                if !client.is_valid() {
-                    continue;
+                let nickname = client.get_nickname().unwrap();
+                let uinfo = client.get_username_info().clone();
+                if nickname.contains(&matchname) && !userinfo.contains(&uinfo){
+                    userinfo.push(uinfo);
                 }
-
-                match client.get_username() {
-                    Some(u) => {
-                        if (filter && u.contains(&m)) || !filter {
-                            usernames.push(u.clone());
-                        }
-                    }
-                    None => (),
-                };
             }
         }
-        cr::rpl_whoisreply(usernames)
+        if userinfo.is_empty() {
+            vec.push(cr::rpl_whoisreply("No matches found".to_string()));
+        }
+        for uinfo in userinfo {
+            vec.push(cr::rpl_whoisreply(uinfo))
+        }
+        vec.push(cr::rpl_endofwhois());
+        vec
     }
 }

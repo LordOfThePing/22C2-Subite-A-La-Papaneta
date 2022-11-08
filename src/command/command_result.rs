@@ -313,31 +313,23 @@ pub fn rpl_endofwho() -> CommandResult {
     CommandResult {
         code: 315,
         name: "RPL_ENDOFWHO".to_string(),
-        description: format!("<name> :End of /NAMES list"),
+        description: format!("<name> :End of /WHO list"),
     }
 }
 
-pub fn rpl_whoisreply(usernames: Vec<String>) -> CommandResult {
-    let mut description = String::new();
-
-    if usernames.is_empty() {
-        return CommandResult {
-            code: 377,
-            name: "RPL_WHOISREPLY".to_string(),
-            description: "No matches found".to_string(),
-        };
-    }
-
-    description.push('\n');
-    for user in &usernames {
-        description.push_str(user);
-        description.push('\n');
-    }
-
+pub fn rpl_whoisreply(uinfo: String) -> CommandResult {
     CommandResult {
         code: 377,
-        name: "RPL_WHOREPLY".to_string(),
-        description,
+        name: "RPL_WHOISREPLY".to_string(),
+        description: format!("{uinfo}"),
+    }
+}
+
+pub fn rpl_endofwhois() -> CommandResult {
+    CommandResult {
+        code: 315,
+        name: "RPL_ENDOFWHOIS".to_string(),
+        description: format!("<name> :End of /WHOIS list"),
     }
 }
 
