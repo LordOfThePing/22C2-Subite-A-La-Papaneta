@@ -40,12 +40,16 @@ fn on_activate(app: &Application) {
     let send: Button = builder.object("boton1").expect("Couldn't get sendbutton");
     let textview: TextView = builder.object("chat1").expect("Couldn't get chat1");
     let entrybox: Entry = builder.object("entry1").expect("Couldn't get entry1");
+    let label_usuarios_channel: Label = builder.object("labelusuarioschannel").expect("Couldn't get label");
     let channels: Button = builder
         .object("canalesbutton")
         .expect("Couldn't get canalesbutton");
     let list_box_canales: ListBox = builder
         .object("listcanales")
         .expect("Couldn't get listcanales");
+    let list_box_usuarios: ListBox = builder
+        .object("listusuarios")
+        .expect("Couldn't get listusuarios");
 
     chat_box.hide();
     main_box.add(&chat_box);
@@ -128,7 +132,10 @@ fn on_activate(app: &Application) {
     let entry_clone = entrybox.clone();
     let pipe_aux = sender.clone();
     let list_box_canales_clone = list_box_canales.clone();
+    let list_box_usuarios_clone = list_box_usuarios.clone();
+    let label_usuarios_clone = label_usuarios_channel.clone();
     let window_clone = window.clone();
+    let mut nameschannel: String = String::from("");
     let mut channels: Vec<String> = vec![];
     receiver.attach(None, move |msg| {
         match msg {
@@ -151,6 +158,7 @@ fn on_activate(app: &Application) {
             Event::UiSendMessageButtonClicked(message) => {
                 if message.len() > 0 {
                     entry_clone.set_text("");
+                    nameschannel = String::from("");
                     //No dejar q se mande PART / Cuando se manda QUIT cerrar window
                     let message_command = parse_client_message(message);
                     match message_command[0].as_str() {
@@ -253,7 +261,49 @@ fn on_activate(app: &Application) {
             }
             Event::UiNamesChannelButtonClicked(channel) => {
                 let message = format!("NAMES {}", channel);
+                nameschannel = channel;
                 client.write(message);
+            }
+            Event::NamesMessage(channel, users) =>{
+                if channel == nameschannel {
+                    let tooltiptext = format!("Usuarios en {}", channel.clone());
+                    label_usuarios_clone.set_tooltip_text(Some(tooltiptext.clone().as_str()));
+                    if channel.len() > 8 {
+                        let channel_aux = &channel[..7];
+                        let a = format! {"{}..", channel_aux};
+                        label_usuarios_clone.set_label(a.as_str());
+                    } else {
+                        label_usuarios_clone.set_label(channel.clone().as_str());
+                    }
+                    for widget in list_box_usuarios_clone.children(){
+                        list_box_usuarios_clone.remove(&widget);
+                    }
+                    println!("{}", &users);
+                    let v: Vec<&str> = users.split(' ').collect();
+                    println!("{:?}",v);
+                    for user in v{
+                        if user.len() > 0{
+                            let label = gtk::Label::new(Some(""));
+                            if user.len() > 8 {
+                                let user_aux = &user[..7];
+                                let a = format! {"{}..", user_aux};
+                                label.set_label(a.as_str());
+                                label.set_tooltip_text(Some(user.clone()));
+                            } else {
+                                label.set_label(user.clone());
+                            }
+
+                            label.show();
+                            list_box_usuarios_clone.add(&label);
+                        }
+                    }
+                }else{
+                    let respuesta = format!("Usuarios en {} : {}", channel, users);
+                    match pipe_aux.send(Event::MessageFromServer(respuesta)) {
+                        Ok(()) => println!("Mensaje enviado al pipe"),
+                        Err(_) => println!("Error al enviar al pipe"),
+                    }
+                }
             }
         }
         // Returning false here would close the receiver

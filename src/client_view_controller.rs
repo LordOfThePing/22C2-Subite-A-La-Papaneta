@@ -52,9 +52,8 @@ impl Observer for ClientViewController {
             "353" => {
                 let indice_desc = event_parsed[1].clone().find(':').unwrap();
                 let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
-                let usuarios = String::from(&event_parsed[1].clone().as_str()[indice_desc + 1..]);
-                let respuesta = format!("Usuarios en {} : {}", channel, usuarios);
-                match self.pipe.send(Event::MessageFromServer(respuesta)) {
+                let users = String::from(&event_parsed[1].clone().as_str()[indice_desc + 1..]);
+                match self.pipe.send(Event::NamesMessage(channel, users)) {
                     Ok(()) => println!("Mensaje enviado al pipe"),
                     Err(_) => println!("Error al enviar al pipe"),
                 }
