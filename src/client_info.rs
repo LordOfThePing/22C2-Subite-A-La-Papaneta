@@ -152,7 +152,7 @@ impl ClientInfo {
             && self.realname.as_ref().is_some()
         {
             format!(
-                "ip1: {}\n ip2: {}\n hostname: {}\n realname: {}\n",
+                "ip1: {} ip2: {} hostname: {} realname: {}",
                 self.username.as_ref().unwrap(),
                 self.hostname.as_ref().unwrap(),
                 self.servername.as_ref().unwrap(),
