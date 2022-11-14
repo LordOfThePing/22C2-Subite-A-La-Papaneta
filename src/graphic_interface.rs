@@ -40,7 +40,9 @@ fn on_activate(app: &Application) {
     let send: Button = builder.object("boton1").expect("Couldn't get sendbutton");
     let textview: TextView = builder.object("chat1").expect("Couldn't get chat1");
     let entrybox: Entry = builder.object("entry1").expect("Couldn't get entry1");
-    let label_usuarios_channel: Label = builder.object("labelusuarioschannel").expect("Couldn't get label");
+    let label_usuarios_channel: Label = builder
+        .object("labelusuarioschannel")
+        .expect("Couldn't get label");
     let channels: Button = builder
         .object("canalesbutton")
         .expect("Couldn't get canalesbutton");
@@ -264,7 +266,7 @@ fn on_activate(app: &Application) {
                 nameschannel = channel;
                 client.write(message);
             }
-            Event::NamesMessage(channel, users) =>{
+            Event::NamesMessage(channel, users) => {
                 if channel == nameschannel {
                     let tooltiptext = format!("Usuarios en {}", channel.clone());
                     label_usuarios_clone.set_tooltip_text(Some(tooltiptext.clone().as_str()));
@@ -275,14 +277,14 @@ fn on_activate(app: &Application) {
                     } else {
                         label_usuarios_clone.set_label(channel.clone().as_str());
                     }
-                    for widget in list_box_usuarios_clone.children(){
+                    for widget in list_box_usuarios_clone.children() {
                         list_box_usuarios_clone.remove(&widget);
                     }
                     println!("{}", &users);
                     let v: Vec<&str> = users.split(' ').collect();
-                    println!("{:?}",v);
-                    for user in v{
-                        if user.len() > 0{
+                    println!("{:?}", v);
+                    for user in v {
+                        if user.len() > 0 {
                             let label = gtk::Label::new(Some(""));
                             if user.len() > 8 {
                                 let user_aux = &user[..7];
@@ -297,7 +299,7 @@ fn on_activate(app: &Application) {
                             list_box_usuarios_clone.add(&label);
                         }
                     }
-                }else{
+                } else {
                     let respuesta = format!("Usuarios en {} : {}", channel, users);
                     match pipe_aux.send(Event::MessageFromServer(respuesta)) {
                         Ok(()) => println!("Mensaje enviado al pipe"),

@@ -10,5 +10,5 @@ pub enum Event {
     NoTopicMessage(String),
     UiPartChannelButtonClicked(String),
     UiNamesChannelButtonClicked(String),
-    NamesMessage(String, String)
+    NamesMessage(String, String),
 }
