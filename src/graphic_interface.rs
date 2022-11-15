@@ -43,15 +43,15 @@ fn on_activate(app: &Application) {
     let label_usuarios_channel: Label = builder
         .object("labelusuarioschannel")
         .expect("Couldn't get label");
+    let list_box_usuarios: ListBox = builder
+        .object("listusuarios")
+        .expect("Couldn't get listusuarios");
     let channels: Button = builder
         .object("canalesbutton")
         .expect("Couldn't get canalesbutton");
     let list_box_canales: ListBox = builder
         .object("listcanales")
         .expect("Couldn't get listcanales");
-    let list_box_usuarios: ListBox = builder
-        .object("listusuarios")
-        .expect("Couldn't get listusuarios");
 
     chat_box.hide();
     main_box.add(&chat_box);
@@ -127,17 +127,17 @@ fn on_activate(app: &Application) {
     let cvcarc = Arc::new(Mutex::new(cvc));
     let vec = vec![cvcarc];
 
-    let connect_box_clone = connect_box.clone();
-    let chat_box_clone = chat_box.clone();
-    let login_box_clone = login_box.clone();
-    let respuesta_clone = textview.clone();
-    let entry_clone = entrybox.clone();
-    let pipe_aux = sender.clone();
-    let list_box_canales_clone = list_box_canales.clone();
-    let list_box_usuarios_clone = list_box_usuarios.clone();
-    let label_usuarios_clone = label_usuarios_channel.clone();
-    let window_clone = window.clone();
+    let connect_box_clone = connect_box;
+    let chat_box_clone = chat_box;
+    let login_box_clone = login_box;
+    let respuesta_clone = textview;
+    let entry_clone = entrybox;
+    let pipe_aux = sender;
+    let list_box_canales_clone = list_box_canales;
+    let list_box_usuarios_clone = list_box_usuarios;
+    let label_usuarios_clone = label_usuarios_channel;
     let mut nameschannel: String = String::from("");
+    let window_clone = window.clone();
     let mut channels: Vec<String> = vec![];
     receiver.attach(None, move |msg| {
         match msg {
@@ -158,7 +158,7 @@ fn on_activate(app: &Application) {
                 }
             },
             Event::UiSendMessageButtonClicked(message) => {
-                if message.len() > 0 {
+                if !message.is_empty() {
                     entry_clone.set_text("");
                     nameschannel = String::from("");
                     //No dejar q se mande PART / Cuando se manda QUIT cerrar window
@@ -184,12 +184,11 @@ fn on_activate(app: &Application) {
                             buf.insert(&mut end, &st);
                         }
                         _ => {
-                            let mut mensaje = String::from("");
-                            if message_command.len() > 1 {
-                                mensaje = format!("{} {}", message_command[0], message_command[1]);
+                            let mensaje = if message_command.len() > 1 {
+                                format!("{} {}", message_command[0], message_command[1])
                             } else {
-                                mensaje = message_command[0].clone();
-                            }
+                                message_command[0].clone()
+                            };
                             match client.write(mensaje.clone()) {
                                 Ok(()) => {
                                     println!("Mensaje enviado");
@@ -226,7 +225,7 @@ fn on_activate(app: &Application) {
             }
             Event::UiShowChannelsButtonClicked => {
                 //Mandar mensaje LIST y esperar hasta recibir RPL_END, ahi se abre la ventana y se muestra.
-                client.write(String::from("LIST"));
+                client.write(String::from("LIST")).unwrap();
             }
             Event::ListStartMessage => {
                 channels.clear();
@@ -249,22 +248,20 @@ fn on_activate(app: &Application) {
             }
             Event::UiPartChannelButtonClicked(channel) => {
                 let idx = client.index_of_channel(channel.clone()).unwrap();
-                let mut idx2 = 0;
-                for widgent in list_box_canales_clone.children() {
-                    if idx == idx2 {
+                for (idx2, widgent) in list_box_canales_clone.children().into_iter().enumerate(){
+                    if idx == (idx2 as i32) {
                         list_box_canales_clone.remove(&widgent);
                         break;
                     }
-                    idx2 = idx2 + 1;
                 }
                 client.part_channel(idx as usize);
                 let message = format!("PART {}", channel);
-                client.write(message);
+                client.write(message).unwrap();
             }
             Event::UiNamesChannelButtonClicked(channel) => {
                 let message = format!("NAMES {}", channel);
                 nameschannel = channel;
-                client.write(message);
+                client.write(message).unwrap();
             }
             Event::NamesMessage(channel, users) => {
                 if channel == nameschannel {
@@ -327,13 +324,13 @@ fn create_channel_button(
         botoncanal.set_label(a.as_str());
         botoncanal.set_tooltip_text(Some(channel.clone().as_str()));
     } else {
-        botoncanal.set_label(channel.clone().as_str());
+        botoncanal.set_label(channel.as_str());
     }
     let menu = Menu::new();
     let message = MenuItem::with_label("Message");
     let part = MenuItem::with_label("Part");
     let names = MenuItem::with_label("Names");
-    let aux = entry.clone();
+    let aux = entry;
     let channel_aux = channel.clone();
     message.connect_activate(move |_| {
         let respuesta = format! {"PRIVMSG {} :",channel_aux};
@@ -342,11 +339,11 @@ fn create_channel_button(
     let pipe_aux2 = pipe.clone();
     let channel_aux = channel.clone();
     names.connect_activate(move |_| {
-        pipe_aux2.send(Event::UiNamesChannelButtonClicked(channel_aux.clone()));
+        pipe_aux2.send(Event::UiNamesChannelButtonClicked(channel_aux.clone())).unwrap();
     });
-    let pipe_aux2 = pipe.clone();
+    let pipe_aux2 = pipe;
     part.connect_activate(move |_| {
-        pipe_aux2.send(Event::UiPartChannelButtonClicked(channel.clone()));
+        pipe_aux2.send(Event::UiPartChannelButtonClicked(channel.clone())).unwrap();
     });
 
     message.show();
@@ -372,7 +369,7 @@ fn create_channel_list(parent_window: &gtk::ApplicationWindow, channels: &Vec<St
     let listbox = gtk::ListBox::new();
     listbox.set_selection_mode(SelectionMode::None);
     for channel in channels {
-        let lb = Label::new(Some(&channel));
+        let lb = Label::new(Some(channel));
         lb.show();
         listbox.add(&lb);
     }
