@@ -35,6 +35,9 @@ impl ClientHandler for DefaultClientHandler {
             if read.is_empty() {
                 read = "QUIT :Connection Failed".to_string();
             }
+
+            println!("[Client: {client_id}]: {read}");
+
             write_command
                 .send((client_id as i32, read.clone()))
                 .unwrap();

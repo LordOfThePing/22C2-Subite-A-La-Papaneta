@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{RwLock};
 use std::{fs::read_to_string, sync::Arc};
 
 use crate::{
@@ -12,7 +12,7 @@ impl ServerFactory for DefaultServerFactory {
     fn create_server(
         &self,
         file_path: String,
-        client_repository: Arc<Mutex<Box<dyn ClientRepository + Send + Sync + 'static>>>,
+        client_repository: Arc<RwLock<Box<dyn ClientRepository + Send + Sync>>>,
     ) -> Server {
         let addresses = Self::server_setup(file_path).unwrap();
 

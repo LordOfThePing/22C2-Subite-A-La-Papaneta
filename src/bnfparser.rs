@@ -76,7 +76,7 @@ fn parse_aux(
         "OPER" => {
             if num_of_tokens >= 3 {
                 Ok(Box::new(Oper {
-                    user: tokens[1].clone(),
+                    username: tokens[1].clone(),
                     password: tokens[2].clone(),
                 }))
             } else {
@@ -166,17 +166,17 @@ fn parse_aux(
         "WHO" => {
             if num_of_tokens == 2 {
                 Ok(Box::new(Who {
-                    matchname: Some(tokens[1].clone()),
+                    query: Some(tokens[1].clone()),
                     oper: false,
                 }))
             } else if num_of_tokens >= 3 {
                 Ok(Box::new(Who {
-                    matchname: Some(tokens[1].clone()),
+                    query: Some(tokens[1].clone()),
                     oper: tokens[2] == "o",
                 }))
             } else if num_of_tokens == 1 {
                 Ok(Box::new(Who {
-                    matchname: None,
+                    query: None,
                     oper: false,
                 }))
             } else {
@@ -351,7 +351,7 @@ fn parse_correcto_de_oper() {
 
     assert_eq!(
         Oper {
-            user: "user".to_string(),
+            username: "user".to_string(),
             password: "password".to_string()
         },
         *comm_oper

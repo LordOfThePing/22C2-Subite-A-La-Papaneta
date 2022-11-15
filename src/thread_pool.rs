@@ -6,7 +6,7 @@ pub struct ThreadPool {
     sender: mpsc::Sender<Job>,
 }
 
-type Job = Box<dyn FnOnce() + Send + 'static>;
+type Job = Box<dyn FnOnce() + Send>;
 
 impl ThreadPool {
     pub fn new(size: usize) -> Result<ThreadPool, String> {

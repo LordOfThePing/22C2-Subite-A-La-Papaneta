@@ -52,11 +52,11 @@ impl ClientRepository for ClientVector {
         self.clients.get_mut((id - 1) as usize)
     }
 
-    fn get_client_by_id(&mut self, id: i32) -> Option<&ClientInfo> {
+    fn get_client_by_id(&self, id: i32) -> Option<&ClientInfo> {
         self.clients.get((id - 1) as usize)
     }
 
-    fn get_client_by_nickname(&mut self, nickname: String) -> Option<&ClientInfo> {
+    fn get_client_by_nickname(&self, nickname: String) -> Option<&ClientInfo> {
         self.clients
             .iter()
             .find(|&client| client.get_nickname() == Some(nickname.clone()))
@@ -82,7 +82,11 @@ impl ClientRepository for ClientVector {
             _ => Err(()),
         }
     }
+    fn as_iter(&self) -> Box<dyn Iterator<Item = ClientInfo>> {
+        Box::new(self.clients.clone().into_iter())
+    }
 }
+
 
 /*
 #[test]

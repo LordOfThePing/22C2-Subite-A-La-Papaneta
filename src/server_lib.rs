@@ -1,22 +1,22 @@
 use std::io::{Error, Write};
 use std::net::TcpListener;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 use std::thread;
 use std::thread::JoinHandle;
 
-use crate::bnfparser;
+use crate::{bnfparser};
 use crate::channel::{is_channel, Channel};
 use crate::client_handler::ClientHandler;
 use crate::client_info::ClientInfo;
-use crate::client_repository::ClientRepository;
+use crate::client_repository::{ClientRepository};
 use crate::command::command_result::{self as cr, CommandResult};
 use crate::default_client_handler::DefaultClientHandler;
 use crate::thread_pool::ThreadPool;
 
 pub struct Server {
     pub addresses: Vec<String>,
-    pub clients: Arc<Mutex<Box<dyn ClientRepository + Send + Sync + 'static>>>,
+    pub clients: Arc<RwLock<Box<dyn ClientRepository + Send + Sync>>>,
     pub num_of_workers: i32,
     pub channels: Vec<Channel>,
 }
@@ -41,7 +41,7 @@ impl Server {
                 //Add new Client To Repository
                 let new_client =
                     ClientInfo::new(Arc::new(new_stream.try_clone().unwrap()), sender_sv);
-                let client_id = client_repository.lock().unwrap().add_client(new_client);
+                let client_id = client_repository.write().unwrap().add_client(new_client);
                 println!("New client with id: {}", &client_id);
                 let client_handler = DefaultClientHandler {};
                 let handler = thread::spawn(move || {
@@ -80,6 +80,7 @@ impl Server {
 
     pub fn run(self) -> std::io::Result<()> {
         //Crea el server en la adress pasada por parametro
+        let client_repository = self.clients.clone();
         let server = Arc::new(Mutex::new(self));
         let pool = ThreadPool::new(4).unwrap();
 
@@ -96,10 +97,11 @@ impl Server {
             let client_id = command.0;
             let cmd = command.1;
             let server_aux = Arc::clone(&server);
+            let client_repo_aux = Arc::clone(&client_repository);
             pool.execute(move || {
                 let command_obj = bnfparser::parse(cmd.clone());
                 let results = match command_obj {
-                    Ok(mut cmd) => cmd.set_client(client_id).execute(Arc::clone(&server_aux)),
+                    Ok(mut cmd) => cmd.set_client(client_id).execute(Arc::clone(&server_aux), Arc::clone(&client_repo_aux)),
                     Err(parsing_error) => vec![parsing_error],
                 };
 
@@ -111,11 +113,8 @@ impl Server {
                     }
                 }
 
-                let sender_client = Arc::clone(&server_aux)
-                    .lock()
-                    .unwrap()
-                    .clients
-                    .lock()
+                let sender_client = client_repo_aux
+                    .read()
                     .unwrap()
                     .get_client_by_id(client_id)
                     .unwrap()
@@ -145,7 +144,7 @@ impl Server {
         client_id: i32,
         password: Option<String>,
     ) -> Vec<CommandResult> {
-        let mut clients = self.clients.lock().unwrap();
+        let mut clients = self.clients.write().unwrap();
         let client = clients.get_client_mut_by_id(client_id).unwrap();
         client.set_password(password);
         vec![cr::ok()]
@@ -156,7 +155,7 @@ impl Server {
         client_id: i32,
         desired_nickname: String,
     ) -> Vec<CommandResult> {
-        let mut clients = self.clients.lock().unwrap();
+        let mut clients = self.clients.write().unwrap();
         let nickname_available = clients
             .get_client_by_nickname(desired_nickname.clone())
             .is_none();
@@ -185,7 +184,7 @@ impl Server {
         servername: String,
         realname: String,
     ) -> Vec<CommandResult> {
-        let mut clients = self.clients.lock().unwrap();
+        let mut clients = self.clients.write().unwrap();
         let client = clients.get_client_by_id(client_id as i32);
 
         if client.is_none() {
@@ -226,7 +225,7 @@ impl Server {
             //El receiver podria ser un channel o un generico, se haria el match del receiver aca.
             let nickname = self
                 .clients
-                .lock()
+                .read()
                 .unwrap()
                 .get_client_by_id(sender_id)
                 .unwrap()
@@ -283,7 +282,7 @@ impl Server {
         sender_nickname: String,
         channel_name: Option<String>,
     ) -> CommandResult {
-        let mut clients = self.clients.lock().unwrap();
+        let mut clients = self.clients.write().unwrap();
         match clients.get_client_mut_by_nickname(client_nickname.clone()) {
             None => cr::err_nosuchnick(client_nickname),
             Some(client) => {
@@ -327,7 +326,7 @@ impl Server {
     ) -> Vec<CommandResult> {
         let client = self
             .clients
-            .lock()
+            .read()
             .unwrap()
             .get_client_by_id(client_id)
             .unwrap()
@@ -357,7 +356,7 @@ impl Server {
     ) -> CommandResult {
         let client = self
             .clients
-            .lock()
+            .read()
             .unwrap()
             .get_client_by_id(client_id)
             .unwrap()
@@ -429,7 +428,7 @@ impl Server {
 
     pub fn list_channelless_nicknames(&mut self) -> Vec<CommandResult> {
         let mut channellesnicknames = vec![];
-        for client in self.clients.lock().unwrap().as_iter_mut() {
+        for client in self.clients.read().unwrap().as_iter() {
             if !client.is_valid() {
                 continue;
             }
@@ -473,7 +472,7 @@ impl Server {
     }
 
     pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
-        let mut clients = self.clients.lock().unwrap();
+        let clients = self.clients.read().unwrap();
         let client = clients.get_client_by_id(client_id as i32);
 
         if client.is_none() {
@@ -497,7 +496,7 @@ impl Server {
 
         match self
             .clients
-            .lock()
+            .write()
             .unwrap()
             .get_client_mut_by_id((client_id - 1) as i32)
         {
@@ -519,7 +518,7 @@ impl Server {
             self.remove_client_from_channel(channel_name, client_id as i32);
         }
 
-        let mut clients = self.clients.lock().unwrap();
+        let mut clients = self.clients.write().unwrap();
         clients.remove_by_id(client_id as i32, reason).unwrap();
         cr::end_connection()
     }
@@ -534,14 +533,14 @@ impl Server {
         match matchname {
             Some(m) => {
                 let filter = !(m == "*" || m == "0");
-                let mut clients = self.clients.lock().unwrap();
+                let clients = self.clients.read().unwrap();
                 let sender = clients
                     .get_client_by_id(client_id as i32)
                     .unwrap()
                     .get_nickname()
                     .unwrap();
 
-                for mut client in clients.as_iter_mut() {
+                for mut client in clients.as_iter() {
                     if !client.is_valid() || sender == client.get_nickname().unwrap() {
                         continue;
                     }
@@ -561,13 +560,13 @@ impl Server {
                 vec
             }
             None => {
-                let mut clients = self.clients.lock().unwrap();
+                let clients = self.clients.read().unwrap();
                 let sender = clients
                     .get_client_by_id(client_id as i32)
                     .unwrap()
                     .get_nickname()
                     .unwrap();
-                for client in clients.as_iter_mut() {
+                for client in clients.as_iter() {
                     if !client.is_valid() || sender == client.get_nickname().unwrap() {
                         continue;
                     }
@@ -593,14 +592,14 @@ impl Server {
         let mut userinfo: Vec<String> = Vec::new();
         let mut vec = vec![];
         for matchname in matchnames {
-            let mut clients = self.clients.lock().unwrap();
+            let clients = self.clients.read().unwrap();
             let sender = clients
                 .get_client_by_id(client_id as i32)
                 .unwrap()
                 .get_nickname()
                 .unwrap();
 
-            for client in clients.as_iter_mut() {
+            for client in clients.as_iter() {
                 if !client.is_valid() || sender == client.get_nickname().unwrap() || !client.has_info() 
                     {continue;}
 

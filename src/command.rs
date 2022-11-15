@@ -1,22 +1,21 @@
 pub mod command_result;
 
 //use crate::channel::Channel;
-use crate::server_lib::Server;
+use crate::{server_lib::Server, client_repository::*};
 use command_result::{self as cr, CommandResult};
 use std::{
     any::Any,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, RwLock},
 };
 
 pub struct Command {
     pub executable: Box<dyn CommandType>,
     pub client_id: Option<i32>,
 }
-
 impl Command {
-    pub fn execute(&self, server: Arc<Mutex<Server>>) -> Vec<CommandResult> {
+    pub fn execute(&self, server: Arc<Mutex<Server>>, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>) -> Vec<CommandResult> {
         match &self.client_id {
-            Some(c_id) => self.executable.execute(server, *c_id),
+            Some(c_id) => self.executable.execute(server, client_repository,*c_id),
             _ => vec![cr::err_noclient()],
         }
     }
@@ -55,7 +54,7 @@ pub struct User {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Oper {
-    pub user: String,
+    pub username: String,
     pub password: String,
 }
 
@@ -104,7 +103,7 @@ pub struct Notice {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Who {
-    pub matchname: Option<String>,
+    pub query: Option<String>,
     pub oper: bool,
 }
 
@@ -115,16 +114,19 @@ pub struct WhoIs {
 }
 
 pub trait CommandType {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult>;
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult>;
     fn as_any(&self) -> &dyn Any;
 }
 
 impl CommandType for Pass {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
-        server
-            .lock()
-            .unwrap()
-            .set_client_password(client_id, Some(self.password.clone()))
+    fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
+        match client_repository.write().unwrap().get_client_mut_by_id(client_id){
+            None => vec![cr::err_noclient()],
+            Some(client) => {
+                client.set_password(Some(self.password.clone()));
+                vec![cr::ok()]
+            }
+        }
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -133,18 +135,27 @@ impl CommandType for Pass {
 }
 
 impl CommandType for Nick {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
-        server
-            .lock()
-            .unwrap()
-            .set_client_nickname(client_id, self.nickname.clone())
+    fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
+        match client_repository.write().unwrap().get_client_mut_by_id(client_id){
+            None => vec![cr::err_noclient()],
+            Some(client) => {
+                match client.get_password(){
+                    None => vec![cr::err_nopassword()],
+                    Some(_) => {
+                        client.set_nickname(Some(self.nickname.clone()));
+                        vec![cr::ok()]
+                    }
+                }
+            }
+        }
     }
     fn as_any(&self) -> &dyn Any {
         self
     }
 }
+
 impl CommandType for PrivMsg {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
         server.lock().unwrap().send_message_to_receivers(
             self.receivers.clone(),
             self.message.clone(),
@@ -158,7 +169,7 @@ impl CommandType for PrivMsg {
 }
 
 impl CommandType for Join {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
         let mut results = vec![];
 
         for i in 0..self.channels.len() {
@@ -182,7 +193,7 @@ impl CommandType for Join {
 }
 
 impl CommandType for Part {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
         let mut results = vec![];
         for channel in &self.channels {
             results.push(
@@ -203,7 +214,7 @@ impl CommandType for Part {
 }
 
 impl CommandType for Names {
-    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: i32) -> Vec<CommandResult> {
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, _client_id: i32) -> Vec<CommandResult> {
         server.lock().unwrap().show_names(self.channels.clone())
     }
 
@@ -213,7 +224,7 @@ impl CommandType for Names {
 }
 
 impl CommandType for List {
-    fn execute(&self, server: Arc<Mutex<Server>>, _client_id: i32) -> Vec<CommandResult> {
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, _client_id: i32) -> Vec<CommandResult> {
         server.lock().unwrap().list_channels(self.channels.clone())
     }
 
@@ -223,15 +234,25 @@ impl CommandType for List {
 }
 
 impl CommandType for User {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
-        server.lock().unwrap().set_client_username(
-            client_id as usize,
-            self.prefix.clone(),
-            self.username.clone(),
-            self.hostname.clone(),
-            self.servername.clone(),
-            self.realname.clone(),
-        )
+    fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
+        match client_repository.write().unwrap().get_client_mut_by_id(client_id){
+            None => vec![cr::err_noclient()],
+            Some(client) => {
+                if client.get_nickname().is_none(){
+                    return vec![cr::err_nonickname()]
+                }
+                if client.get_password().is_none(){
+                    return vec![cr::err_nopassword()]
+                }
+                client.set_username(
+                    self.username.clone(),
+                    self.hostname.clone(),
+                    self.servername.clone(),
+                    self.realname.clone(),
+                );
+                vec![cr::ok()]   
+            }
+        }
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -240,13 +261,24 @@ impl CommandType for User {
 }
 
 impl CommandType for Oper {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
-        server.lock().unwrap().set_operator(
-            client_id as usize,
-            self.user.clone(),
-            self.password.clone(),
-        );
-        vec![cr::ok()]
+    fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
+        match client_repository.write().unwrap().get_client_mut_by_id(client_id){
+            None => vec![cr::err_noclient()],
+            Some(client) => {
+                if client.get_nickname().is_none(){
+                    return vec![cr::err_nonickname()];
+                }
+                if client.get_password().is_none(){
+                    return vec![cr::err_nopassword()];
+                }
+                if client.get_password().unwrap() != self.password
+                    || client.get_username().unwrap() != self.username {
+                    return vec![cr::err_passwdmismatch()];
+                }
+                client.set_operator();
+                vec![cr::ok()]   
+            }
+        }
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -254,19 +286,24 @@ impl CommandType for Oper {
 }
 
 impl CommandType for Quit {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
-        let mut sv = server.lock().unwrap();
+    fn execute(&self, server: Arc<Mutex<Server>>, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
+        let client_repository = client_repository.read().unwrap();
+        let client = client_repository.get_client_by_id(client_id);
+        let nickname = match client {
+            None => "".to_string(),
+            Some(c) => {
+                match c.get_nickname(){
+                    None => "".to_string(),
+                    Some(n) => n,
+                }
+            }
+        };
+        
         let msg = match &self.quit_message {
             Some(m) => m.clone(),
-            None => sv
-                .clients
-                .lock()
-                .unwrap()
-                .get_client_by_id(client_id)
-                .unwrap()
-                .get_nickname()
-                .unwrap(),
+            None => nickname,
         };
+        let mut sv = server.lock().unwrap();
         vec![sv.quit_user(client_id as usize, msg)]
     }
     fn as_any(&self) -> &dyn Any {
@@ -275,7 +312,7 @@ impl CommandType for Quit {
 }
 
 impl CommandType for NoCMD {
-    fn execute(&self, _server: Arc<Mutex<Server>>, _client_id: i32) -> Vec<CommandResult> {
+    fn execute(&self, _server: Arc<Mutex<Server>>, _client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, _client_id: i32) -> Vec<CommandResult> {
         // match &self.error_message {
         //     Some(e) => CommandResult::Error(e.clone()),
         //     None => CommandResult::Error("No Error Msg\n".to_string()) //debugging
@@ -288,7 +325,7 @@ impl CommandType for NoCMD {
 }
 
 impl CommandType for Notice {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
+    fn execute(&self, server: Arc<Mutex<Server>>, _client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
         server.lock().unwrap().send_message_to_receivers(
             self.receivers.clone(),
             self.message.clone(),
@@ -302,11 +339,52 @@ impl CommandType for Notice {
 }
 
 impl CommandType for Who {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
+    fn execute(&self, server: Arc<Mutex<Server>>, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
         server
             .lock()
             .unwrap()
-            .who_command(client_id as usize, self.matchname.clone(), self.oper)
+            .who_command(client_id as usize, self.query.clone(), self.oper);
+            
+        let mut nicknames: Vec<String> = vec![];
+        let client_repository = client_repository.read().unwrap();
+        let sender_nick = client_repository.get_client_by_id(client_id)
+            .unwrap()
+            .get_nickname()
+            .unwrap();
+        
+        match &self.query{
+            Some(query) => {
+                let filter = !(query == "*" || query == "0");
+                for mut client in client_repository.as_iter() {
+                    let cur_nickname = client.get_nickname().unwrap();
+                    if !client.is_valid() || sender_nick == cur_nickname {
+                        continue;
+                    }
+        
+                    let oper_filter = (client.is_operator() && self.oper) || !self.oper;
+                    if (filter && cur_nickname.contains(query) && oper_filter) || (!filter && oper_filter) {
+                        nicknames.push(cur_nickname);
+                    }
+                }
+            }
+            None => {
+                for client in client_repository.as_iter(){
+                    let cur_nickname = client.get_nickname().unwrap();
+                    if !client.is_valid() || sender_nick == cur_nickname {
+                        continue;
+                    }
+                    nicknames.push(cur_nickname);
+                }
+            },
+        }
+
+        let mut vec = vec![];
+        for nickname in nicknames {
+            vec.push(cr::rpl_whoreply(nickname))
+        }
+        vec.push(cr::rpl_endofwho());
+        vec
+      
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -315,12 +393,36 @@ impl CommandType for Who {
 }
 
 impl CommandType for WhoIs {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_id: i32) -> Vec<CommandResult> {
-        server.lock().unwrap().who_is_command(
-            client_id as usize,
-            self.nickmask.clone(),
-            self.server.clone(),
-        )
+    fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
+        let client_repository = client_repository.read().unwrap();
+        let mut userinfo: Vec<String> = Vec::new();
+        
+        for matchname in &self.nickmask {
+            let sender_nick = client_repository.get_client_by_id(client_id).unwrap()
+                .get_nickname()
+                .unwrap();
+
+            for client in client_repository.as_iter() {
+                let cur_nickname = client.get_nickname().unwrap();
+                if !client.is_valid() || sender_nick == cur_nickname || !client.has_info() {
+                    continue;
+                }
+                let uinfo = client.get_username_info().clone();
+                if cur_nickname.contains(matchname) && !userinfo.contains(&uinfo){
+                    userinfo.push(uinfo);
+                }
+            }
+        }
+
+        let mut vec = vec![];
+        if userinfo.is_empty(){
+            vec.push(cr::rpl_whoisreply("No matches found".to_string()));
+        }
+        for uinfo in userinfo {
+            vec.push(cr::rpl_whoisreply(uinfo))
+        }
+        vec.push(cr::rpl_endofwhois());
+        vec
     }
 
     fn as_any(&self) -> &dyn Any {
