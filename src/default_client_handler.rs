@@ -41,7 +41,7 @@ impl DefaultClientHandler{
 
     fn client_to_server(&self, stream: TcpStream, send_to_server: Sender<(i32, String)>, client_id: i32,) -> Result<(), ()> {
         let mut reader = BufReader::new(&stream);
-        let mut read: String = String::new();
+        let mut read: String;
         loop {
             read = String::new();
             match reader.read_line(&mut read) {
@@ -63,7 +63,7 @@ impl DefaultClientHandler{
                 .unwrap();
     
             //If the command was QUIT, exit
-            if read.split(' ').nth(0).unwrap() == "QUIT" {
+            if read.split(' ').next().unwrap() == "QUIT" {
                 //println!("[ClientToServer {client_id}] «Quitting»");
                 return Ok(());
             }
@@ -76,7 +76,7 @@ impl DefaultClientHandler{
             match read_from_server.recv(){
                 Err(e) => {
                     println!("[ServerToClient {client_id}] Server Error: {:?}", e);
-                    stream.write_all(format!("Internal Error").as_bytes()).unwrap();
+                    stream.write_all("Internal Error".to_string().as_bytes()).unwrap();
                 },
     
                 Ok(received) => {

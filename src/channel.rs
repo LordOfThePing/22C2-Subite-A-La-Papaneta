@@ -22,17 +22,17 @@ impl Channel {
     pub fn join_client(&mut self, user: ClientInfo, key: Option<String>) -> CommandResult {
         let llave = match self.key.clone() {
             None => "NULL".to_string(),
-            Some(x) => x.clone(),
+            Some(x) => x,
         };
         let llaveusuario = match key.clone() {
             None => "NULL".to_string(),
-            Some(x) => x.clone(),
+            Some(x) => x,
         };
         println!("{}", self.name.clone() + " " + &llave + " " + &llaveusuario);
         if self.validate(key) {
             self.add_client(&user)
         } else {
-            return cr::err_badchannelkey(self.name.clone());
+            cr::err_badchannelkey(self.name.clone())
         }
     }
 
@@ -110,9 +110,5 @@ impl Channel {
 }
 
 pub fn is_channel(name: String) -> bool {
-    if name.starts_with('#') || name.starts_with('&') {
-        true
-    } else {
-        false
-    }
+    name.starts_with('#') || name.starts_with('&')
 }

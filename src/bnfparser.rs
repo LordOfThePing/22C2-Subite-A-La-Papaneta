@@ -54,7 +54,7 @@ fn parse_aux(
                     hopcount: None,
                 }))
             } else {
-                return Err(cr::err_nonicknamegiven());
+                Err(cr::err_nonicknamegiven())
             }
         }
 

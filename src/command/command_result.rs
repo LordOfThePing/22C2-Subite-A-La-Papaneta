@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 pub fn ok() -> CommandResult {
     CommandResult {
         code: 100,
@@ -313,7 +315,7 @@ pub fn rpl_endofwho() -> CommandResult {
     CommandResult {
         code: 315,
         name: "RPL_ENDOFWHO".to_string(),
-        description: format!("<name> :End of /WHO list"),
+        description: "<name> :End of /WHO list".to_string(),
     }
 }
 
@@ -321,7 +323,7 @@ pub fn rpl_whoisreply(uinfo: String) -> CommandResult {
     CommandResult {
         code: 377,
         name: "RPL_WHOISREPLY".to_string(),
-        description: format!("{uinfo}"),
+        description: uinfo,
     }
 }
 
@@ -329,7 +331,7 @@ pub fn rpl_endofwhois() -> CommandResult {
     CommandResult {
         code: 315,
         name: "RPL_ENDOFWHOIS".to_string(),
-        description: format!("<name> :End of /WHOIS list"),
+        description: "<name> :End of /WHOIS list".to_string(),
     }
 }
 
@@ -340,11 +342,14 @@ pub struct CommandResult {
     pub description: String,
 }
 
-impl CommandResult {
-    pub fn to_string(&self) -> String {
-        format!("({}) {}: {}\n", self.code, self.name, self.description)
+impl Display for CommandResult{
+    fn fmt(&self, _f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        format!("({}) {}: {}\n", self.code, self.name, self.description);
+        Ok(())
     }
+}
 
+impl CommandResult {
     pub fn is_quit(&self) -> bool {
         self.code == end_connection().code
     }

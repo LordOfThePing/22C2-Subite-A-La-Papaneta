@@ -42,9 +42,9 @@ impl ClientInfo {
     fn write_user(&mut self) -> Result<(), String> {
         let mut file_content = fs::read_to_string(&self.filepath).expect("Error de lectura");
 
-        write!(
+        writeln!(
             &mut file_content,
-            "{};{};{};{};{};{};\n",
+            "{};{};{};{};{};{};",
             self.nickname.as_ref().unwrap(),
             self.username.as_ref().unwrap(),
             self.password.as_ref().unwrap(),
@@ -63,9 +63,9 @@ impl ClientInfo {
     fn write_oper(&mut self) -> Result<(), String> {
         let mut file_content = fs::read_to_string(&self.filepath).expect("Error de lectura");
 
-        write!(
+        writeln!(
             &mut file_content,
-            "{};{};{};{};{};{};{}\n",
+            "{};{};{};{};{};{};+o",
             self.nickname.as_ref().unwrap(),
             self.username.as_ref().unwrap(),
             self.password.as_ref().unwrap(),
@@ -74,8 +74,7 @@ impl ClientInfo {
             match self.realname.as_ref() {
                 Some(c) => c,
                 None => "",
-            },
-            "+o".to_string()
+            }
         )
         .unwrap();
         fs::write(&self.filepath, file_content).expect("Error en escritura");

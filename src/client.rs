@@ -47,11 +47,11 @@ impl Client {
                 let mut buf = String::new();
                 reader.read_line(&mut buf).unwrap();
 
-                return if buf == cr::ok().to_string() {
+                if buf == cr::ok().to_string() {
                     Ok(())
                 } else {
                     Err(Error::new(ErrorKind::Other, buf))
-                };
+                }
             }
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
@@ -66,11 +66,11 @@ impl Client {
                 let mut buf = String::new();
                 reader.read_line(&mut buf).unwrap();
 
-                return if buf == cr::ok().to_string() {
+                if buf == cr::ok().to_string() {
                     Ok(())
                 } else {
                     Err(Error::new(ErrorKind::Other, buf))
-                };
+                }
             }
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
@@ -83,12 +83,10 @@ impl Client {
         self.channels.contains(&channel)
     }
     pub fn index_of_channel(&self, channel: String) -> Option<i32> {
-        let mut idx = 0;
-        for c in &self.channels {
+        for (idx, c) in self.channels.iter().enumerate() {
             if c == &channel {
-                return Some(idx);
+                return Some(idx as i32);
             }
-            idx = idx + 1;
         }
         None
     }

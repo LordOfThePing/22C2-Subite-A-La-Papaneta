@@ -21,6 +21,8 @@ pub struct Server {
     pub channels: Vec<Channel>,
 }
 
+pub type ClientToServer = (i32, String);
+
 impl Server {
     fn listen_connections(server_mutex: Arc<Mutex<Self>>, sender_client: Sender<(i32, String)>) {
         let server = server_mutex.lock().unwrap();
@@ -77,14 +79,14 @@ impl Server {
             }
         }
     }
-
+    
     pub fn run(self) -> std::io::Result<()> {
         //Crea el server en la adress pasada por parametro
         let client_repository = self.clients.clone();
         let server = Arc::new(Mutex::new(self));
         let pool = ThreadPool::new(4).unwrap();
 
-        let (sender_clients, receiver_server): (Sender<(i32, String)>, Receiver<(i32, String)>) =
+        let (sender_clients, receiver_server): (Sender<(i32, String)>, Receiver<ClientToServer>) =
             mpsc::channel();
 
         let server_aux0 = server.clone();
@@ -123,7 +125,6 @@ impl Server {
                             .lock()
                             .unwrap()
                             .quit_user(client_id as usize, "Connection Error".to_string());
-                        return ();
                     }
                 }
             });
@@ -327,7 +328,7 @@ impl Server {
 
         for channel in &mut self.channels {
             if channel_name == channel.name {
-                let aux = channel.join_client(client.clone(), key.clone());
+                let aux = channel.join_client(client, key);
                 if aux == cr::ok() {
                     return vec![channel.show_topic(), channel.list_nicknames()];
                 } else {
@@ -336,7 +337,7 @@ impl Server {
             }
         }
         //if channel doesn't exist, create it
-        let mut new_channel = Channel::new(channel_name.clone(), client.clone(), key.clone());
+        let mut new_channel = Channel::new(channel_name, client, key);
         let results = vec![new_channel.show_topic(), new_channel.list_nicknames()];
         self.channels.push(new_channel);
         results
@@ -397,14 +398,13 @@ impl Server {
 
     pub fn show_names(&mut self, channels: Option<Vec<String>>) -> Vec<CommandResult> {
         let mut results = vec![];
-        let display_channelless_users = if channels.is_none() { true } else { false };
+        let display_channelless_users = channels.is_none();
         let channels_to_display = self.select_channel_names(channels);
 
         for channel in channels_to_display {
             let channelaux = channel.clone();
-            match self.list_nicknames_channel(channel) {
-                Some(result) => results.push(result),
-                None => {}
+            if let Some(result) = self.list_nicknames_channel(channel) {
+                results.push(result);
             }
             results.push(cr::rpl_endofnames(channelaux));
         }
@@ -446,9 +446,8 @@ impl Server {
         let mut results = vec![cr::rpl_liststart()];
         let channels_to_display = self.select_channel_names(channels);
         for channel in channels_to_display {
-            match self.display_channel(channel) {
-                Some(result) => results.push(result),
-                None => {}
+            if let Some(result) = self.display_channel(channel){
+                results.push(result);
             }
         }
         results.push(cr::rpl_listend());
@@ -485,7 +484,6 @@ impl Server {
         if tuser.unwrap() != user || tpass.unwrap() != pass {
             return cr::err_passwdmismatch();
         }
-        drop(client);
 
         match self
             .clients
@@ -539,8 +537,8 @@ impl Server {
                     }
 
                     let nickname = client.get_nickname().unwrap();
-                    let oper_filter = (client.is_operator() && oper) || !oper;
-                    if (filter && nickname.contains(&m) && oper_filter) || (!filter && oper_filter)
+                    let oper_filter = client.is_operator() || !oper;
+                    if (nickname.contains(&m) || !filter) && oper_filter
                     {
                         nicknames.push(nickname.clone());
                     }

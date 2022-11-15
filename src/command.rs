@@ -362,8 +362,8 @@ impl CommandType for Who {
                         continue;
                     }
         
-                    let oper_filter = (client.is_operator() && self.oper) || !self.oper;
-                    if (filter && cur_nickname.contains(query) && oper_filter) || (!filter && oper_filter) {
+                    let oper_filter = client.is_operator() || !self.oper;
+                    if (cur_nickname.contains(query) || !filter) && oper_filter {
                         nicknames.push(cur_nickname);
                     }
                 }
