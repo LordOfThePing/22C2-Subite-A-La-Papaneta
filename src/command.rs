@@ -298,7 +298,8 @@ impl CommandType for Quit {
                 }
             }
         };
-        
+
+        drop(client_repository);
         let msg = match &self.quit_message {
             Some(m) => m.clone(),
             None => nickname,

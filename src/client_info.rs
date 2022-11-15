@@ -1,4 +1,4 @@
-use crate::command::command_result::CommandResult;
+use crate::client_handler::ServerResponse;
 use fmt::Write;
 use std::fmt;
 use std::fs;
@@ -16,13 +16,13 @@ pub struct ClientInfo {
     pub nickname: Option<String>,
     pub password: Option<String>,
     pub stream: Arc<TcpStream>,
-    pub sender_client: Arc<Mutex<Sender<Vec<CommandResult>>>>,
+    pub sender_client: Arc<Mutex<Sender<ServerResponse>>>,
     pub oper: bool,
     pub active: bool,
     pub quit_msg: Option<String>,
 }
 impl ClientInfo {
-    pub fn new(stream: Arc<TcpStream>, sender_client: Sender<Vec<CommandResult>>) -> Self {
+    pub fn new(stream: Arc<TcpStream>, sender_client: Sender<ServerResponse>) -> Self {
         Self {
             nickname: None,
             hostname: None,

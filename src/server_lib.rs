@@ -1,4 +1,4 @@
-use std::io::{Error, Write};
+use std::io::Error;
 use std::net::TcpListener;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, RwLock};
@@ -7,7 +7,7 @@ use std::thread::JoinHandle;
 
 use crate::{bnfparser};
 use crate::channel::{is_channel, Channel};
-use crate::client_handler::ClientHandler;
+use crate::client_handler::{ClientHandler, ServerResponse};
 use crate::client_info::ClientInfo;
 use crate::client_repository::{ClientRepository};
 use crate::command::command_result::{self as cr, CommandResult};
@@ -34,8 +34,8 @@ impl Server {
                 //Channels with Client Handlers
                 let sender_new_client = sender_client.clone();
                 let (sender_sv, receiver_client): (
-                    Sender<Vec<CommandResult>>,
-                    Receiver<Vec<CommandResult>>,
+                    Sender<ServerResponse>,
+                    Receiver<ServerResponse>,
                 ) = mpsc::channel();
 
                 //Add new Client To Repository
@@ -105,14 +105,6 @@ impl Server {
                     Err(parsing_error) => vec![parsing_error],
                 };
 
-                //If command type was QUIT, don't send result back to client
-                if let Some(res) = results.get(0) {
-                    if res.is_quit() {
-                        println!("[SERVER] A client has quit");
-                        return ();
-                    }
-                }
-
                 let sender_client = client_repo_aux
                     .read()
                     .unwrap()
@@ -122,8 +114,8 @@ impl Server {
                     .lock()
                     .unwrap()
                     .clone();
-
-                match sender_client.send(results) {
+                
+                match sender_client.send(ServerResponse::Result(results)) {
                     Ok(_) => {}
                     Err(_) => {
                         println!("[SERVER] Connection error with Client {client_id}");
@@ -283,6 +275,7 @@ impl Server {
         channel_name: Option<String>,
     ) -> CommandResult {
         let mut clients = self.clients.write().unwrap();
+        
         match clients.get_client_mut_by_nickname(client_nickname.clone()) {
             None => cr::err_nosuchnick(client_nickname),
             Some(client) => {
@@ -310,12 +303,12 @@ impl Server {
         sender_nickname: String,
         channel_name: Option<String>,
     ) -> Result<(), Error> {
-        let mut client_stream = client.stream.try_clone()?;
         let text = match channel_name {
             None => format!("{sender_nickname}: {msg}\n"),
             Some(ch) => format!("{sender_nickname} (via {}): {msg}\n", ch),
         };
-        client_stream.write_all(text.as_bytes())
+        client.sender_client.lock().unwrap().send(ServerResponse::Message(text)).unwrap();
+        Ok(())
     }
 
     pub fn add_client_to_channel(
