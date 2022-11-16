@@ -26,7 +26,7 @@ impl ClientHandler for DefaultClientHandler {
         });
 
         let respond = thread::spawn(move || {
-            arc_self.server_to_client(stream.try_clone().unwrap(), read_from_server, client_id).unwrap();
+            arc_self.server_to_client(stream, read_from_server, client_id).unwrap();
         });
 
         listen.join().unwrap();
