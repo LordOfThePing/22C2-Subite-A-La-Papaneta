@@ -198,9 +198,7 @@ impl Server {
         //else if prefix == Some() && emisor == client {
         //    return CommandResult::Error("No debe incluir Nickname\n".to_string());
         //}
-        let c = clients
-            .get_client_mut_by_id((client_id) as i32)
-            .unwrap();
+        let c = clients.get_client_mut_by_id((client_id) as i32).unwrap();
         c.set_username(username, hostname, servername, realname);
 
         vec![cr::ok()]
