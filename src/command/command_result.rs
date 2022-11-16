@@ -343,9 +343,9 @@ pub struct CommandResult {
 }
 
 impl Display for CommandResult{
-    fn fmt(&self, _f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        format!("({}) {}: {}\n", self.code, self.name, self.description);
-        Ok(())
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let string = format!("({}) {}: {}", self.code, self.name, self.description);
+        writeln!(f, "{}",string)
     }
 }
 
