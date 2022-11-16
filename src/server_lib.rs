@@ -9,7 +9,7 @@ use crate::{bnfparser};
 use crate::channel::{is_channel, Channel};
 use crate::client_handler::{ClientHandler, ServerResponse};
 use crate::client_info::ClientInfo;
-use crate::client_repository::{ClientRepository};
+use crate::client_repository::{ClientRepository, ThreadSafeCRepo};
 use crate::command::command_result::{self as cr, CommandResult};
 use crate::default_client_handler::DefaultClientHandler;
 use crate::thread_pool::ThreadPool;
@@ -24,13 +24,10 @@ pub struct Server {
 pub type ClientToServer = (i32, String);
 
 impl Server {
-    fn listen_connections(server_mutex: Arc<Mutex<Self>>, sender_client: Sender<(i32, String)>) {
-        let server = server_mutex.lock().unwrap();
-        let listener = TcpListener::bind(&server.addresses[0]).unwrap();
-        let client_repository = &server.clients.clone();
+    fn listen_connections(address: String, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, sender_client: Sender<(i32, String)>) {
+        let listener = TcpListener::bind(address).unwrap();
         let mut threads: Vec<JoinHandle<_>> = vec![];
         //Establish connection with one client from the queue
-        drop(server);
         loop {
             if let Ok((new_stream, _address)) = listener.accept() {
                 //Channels with Client Handlers
@@ -83,15 +80,17 @@ impl Server {
     pub fn run(self) -> std::io::Result<()> {
         //Crea el server en la adress pasada por parametro
         let client_repository = self.clients.clone();
+        let client_repository_aux = Arc::clone(&client_repository);
+        let address = self.addresses[0].clone();
         let server = Arc::new(Mutex::new(self));
         let pool = ThreadPool::new(4).unwrap();
 
         let (sender_clients, receiver_server): (Sender<(i32, String)>, Receiver<ClientToServer>) =
             mpsc::channel();
 
-        let server_aux0 = server.clone();
+
         let _listened = thread::spawn(move || {
-            Server::listen_connections(server_aux0.clone(), sender_clients);
+            Server::listen_connections(address, client_repository_aux, sender_clients);
         });
 
         //Execute commands
