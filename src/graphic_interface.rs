@@ -79,11 +79,14 @@ fn on_activate(app: &Application) {
         .object("serverbox")
         .expect("Couldn't get server_box");
     let connect_button: Button = builder_sv
-        .object("serverbutton")
+        .object("connectbutton")
         .expect("Couldn't get button");
-    let connect_entry: Entry = builder_sv
-        .object("serverentry")
-        .expect("Couldn't get entry");
+    let puerto_entry: Entry = builder_sv
+        .object("puertoentry")
+        .expect("Couldn't get puertoentry");
+    let ip_entry: Entry = builder_sv
+        .object("ipentry")
+        .expect("Couldn't get puertoentry");
     connect_box.show_all();
     main_box.add(&connect_box);
 
@@ -100,9 +103,9 @@ fn on_activate(app: &Application) {
     });
     let pipe_aux = sender.clone();
     connect_button.connect_clicked(move |_| {
+        let server = format!("{}:{}",ip_entry.clone().text().to_string(), puerto_entry.clone().text().to_string());
         pipe_aux
-            .send(Event::UiConnectButtonClicked(
-                connect_entry.clone().text().to_string(),
+            .send(Event::UiConnectButtonClicked(server,
             ))
             .unwrap();
     });
