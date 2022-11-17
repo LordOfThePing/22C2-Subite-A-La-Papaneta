@@ -68,10 +68,6 @@ impl ClientRepository for ClientVector {
             .find(|client| client.get_nickname() == Some(nickname.clone()))
     }
 
-    fn as_iter_mut(&mut self) -> Box<dyn Iterator<Item = ClientInfo>> {
-        Box::new(self.clients.clone().into_iter())
-    }
-
     fn remove_by_id(&mut self, id: usize, reason: String) -> Result<(), ()> {
         match self.get_client_mut_by_id(id) {
             Some(c) => {

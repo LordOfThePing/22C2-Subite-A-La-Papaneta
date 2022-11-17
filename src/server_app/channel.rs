@@ -9,8 +9,8 @@ pub struct Channel {
 }
 
 impl Channel {
-    pub fn new(name: String, first_user: ClientInfo, key: Option<String>) -> Channel {
-        let clients = vec![first_user];
+    pub fn new(name: String, first_user: &ClientInfo, key: Option<String>) -> Channel {
+        let clients = vec![first_user.clone()];
         Channel {
             name,
             clients,
@@ -19,7 +19,7 @@ impl Channel {
         }
     }
 
-    pub fn join_client(&mut self, user: ClientInfo, key: Option<String>) -> CommandResult {
+    pub fn join_client(&mut self, user: &ClientInfo, key: Option<String>) -> CommandResult {
         let llave = match self.key.clone() {
             None => "NULL".to_string(),
             Some(x) => x,
@@ -30,7 +30,7 @@ impl Channel {
         };
         println!("{}", self.name.clone() + " " + &llave + " " + &llaveusuario);
         if self.validate(key) {
-            self.add_client(&user)
+            self.add_client(user)
         } else {
             cr::err_badchannelkey(self.name.clone())
         }
@@ -80,7 +80,7 @@ impl Channel {
         cr::rpl_namreply(self.name.clone(), nicknames)
     }
 
-    pub fn list(&mut self) -> CommandResult {
+    pub fn list(&self) -> CommandResult {
         let topic = match &self.topic {
             Some(t) => t.clone(),
             None => "<<No Topic>>".to_string(),

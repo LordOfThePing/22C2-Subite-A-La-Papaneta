@@ -1,6 +1,7 @@
 use std::sync::{RwLock};
 use std::{fs::read_to_string, sync::Arc};
 
+use crate::server_app::repository::channel_repository::ChannelRepository;
 use crate::server_app::{
     repository::client_repository::ClientRepository, server_factory::ServerFactory, server_lib::Server,
     utils::tokenizer,
@@ -13,6 +14,7 @@ impl ServerFactory for DefaultServerFactory {
         &self,
         file_path: String,
         client_repository: Arc<RwLock<Box<dyn ClientRepository + Send + Sync>>>,
+        channel_repository: Arc<RwLock<Box<dyn ChannelRepository + Send + Sync>>>,
     ) -> Server {
         let addresses = Self::server_setup(file_path).unwrap();
 
@@ -20,35 +22,8 @@ impl ServerFactory for DefaultServerFactory {
             addresses,
             clients: client_repository,
             num_of_workers: 10_i32,
-            channels: Vec::new(),
+            channels: channel_repository,
         }
-
-        //Channels with Workers
-        // let mut channel_pairs: Vec<(Sender<String>, Receiver<(i32, String)>)> = vec![];
-        // let mut sv_mutex = Arc::new(Mutex::new(self));
-        // let mut workers = vec![];
-
-        // for _i in 0..new_server.num_of_workers {
-        //     let (w_tx, w_rx): (Sender<(i32, String)>, Receiver<(i32, String)>) =
-        //         mpsc::channel();
-        //     let (w_tx2, w_rx2): (Sender<String>, Receiver<String>) = mpsc::channel();
-        //     channel_pairs.push((w_tx2,w_rx));
-        //     let worker = thread::spawn(move || {
-        //         loop{
-        //             match w_rx.recv(){
-        //                 Ok((client_id,cmd)) => {
-        //                     match bnfparser::parse(cmd).set_client(client_id as usize).execute(sv_mutex){
-        //                         Success(t) => ,
-        //                         Error(t) => ,
-        //                     }
-        //                 },
-        //                 Err(_) => {},
-        //             }
-
-        //         }
-        //     });
-        //     workers.push(worker);
-        // }
     }
 }
 

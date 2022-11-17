@@ -1,15 +1,13 @@
-use std::io::Error;
 use std::net::TcpListener;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, RwLock};
 use std::thread;
 use std::thread::JoinHandle;
-
 use super::utils::bnfparser;
-use super::channel::{is_channel, Channel};
 use super::client_handler::{ClientHandler, default_client_handler::DefaultClientHandler, ServerResponse};
 use super::client_info::ClientInfo;
-use super::repository::client_repository::{ClientRepository, ThreadSafeCRepo};
+use super::repository::client_repository::{ClientRepository, ThreadSafeClientRepo};
+use super::repository::channel_repository::{ChannelRepository, ThreadSafeChanRepo};
 use crate::command_result::{self as cr, CommandResult};
 use super::thread_pool::ThreadPool;
 
@@ -17,13 +15,15 @@ pub struct Server {
     pub addresses: Vec<String>,
     pub clients: Arc<RwLock<Box<dyn ClientRepository + Send + Sync>>>,
     pub num_of_workers: i32,
-    pub channels: Vec<Channel>,
+    pub channels: Arc<RwLock<Box<dyn ChannelRepository + Send + Sync>>>,
 }
 
+pub type SharedClientRepo = Arc<RwLock<Box<ThreadSafeClientRepo>>>;
+pub type SharedChannelRepo = Arc<RwLock<Box<ThreadSafeChanRepo>>>;
 pub type ClientToServer = (usize, String);
 
 impl Server {
-    fn listen_connections(address: String, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, sender_client: Sender<(usize, String)>) {
+    fn listen_connections(address: String, client_repository: SharedClientRepo, sender_client: Sender<ClientToServer>) {
         let listener = TcpListener::bind(address).unwrap();
         let mut threads: Vec<JoinHandle<_>> = vec![];
         //Establish connection with one client from the queue
@@ -80,11 +80,12 @@ impl Server {
         //Crea el server en la adress pasada por parametro
         let client_repository = self.clients.clone();
         let client_repository_aux = Arc::clone(&client_repository);
+        let channel_repository = self.channels.clone();
         let address = self.addresses[0].clone();
         let server = Arc::new(Mutex::new(self));
         let pool = ThreadPool::new(4).unwrap();
 
-        let (sender_clients, receiver_server): (Sender<(usize, String)>, Receiver<ClientToServer>) =
+        let (sender_clients, receiver_server): (Sender<ClientToServer>, Receiver<ClientToServer>) =
             mpsc::channel();
 
 
@@ -98,10 +99,18 @@ impl Server {
             let cmd = command.1;
             let server_aux = Arc::clone(&server);
             let client_repo_aux = Arc::clone(&client_repository);
+            let channel_repo_aux = Arc::clone(&channel_repository);
             pool.execute(move || {
                 let command_obj = bnfparser::parse(cmd.clone());
                 let results = match command_obj {
-                    Ok(mut cmd) => cmd.set_client(client_id).execute(Arc::clone(&server_aux), Arc::clone(&client_repo_aux)),
+                    Ok(mut cmd) => {
+                        let ref this = cmd.set_client(client_id);
+                        let server = Arc::clone(&server_aux);
+                        match &this.client_id {
+                            Some(c_id) => this.executable.execute(server, client_repo_aux.clone(), channel_repo_aux.clone(), *c_id),
+                            _ => vec![cr::err_noclient()],
+                        }
+                    },
                     Err(parsing_error) => vec![parsing_error],
                 };
 
@@ -129,140 +138,20 @@ impl Server {
         }
         Ok(())
     }
-    pub fn send_message_to_receivers(
-        &mut self,
-        receivers: Vec<String>,
-        message: String,
-        sender_id: usize,
-    ) -> Vec<CommandResult> {
-        let mut results = vec![];
-        for receiver in receivers {
-            //El receiver podria ser un channel o un generico, se haria el match del receiver aca.
-            let nickname = self
-                .clients
-                .read()
-                .unwrap()
-                .get_client_by_id(sender_id)
-                .unwrap()
-                .get_nickname()
-                .unwrap()
-                .clone();
 
-            if is_channel(receiver.clone()) {
-                results.push(self.handle_message_to_channel(receiver, message.clone(), nickname));
-            } else {
-                results.push(self.handle_message_to_client(
-                    receiver,
-                    message.clone(),
-                    nickname,
-                    None,
-                ));
-            }
+    pub fn quit_user(&mut self, client_id: usize, reason: String) -> CommandResult {
+       let mut channel_names = vec![];
+
+        for channel in self.channels.read().unwrap().as_iter() {
+            channel_names.push(channel.name.clone());
         }
-        results
-    }
-
-    fn handle_message_to_channel(
-        &mut self,
-        channel_name: String,
-        message: String,
-        sender: String,
-    ) -> CommandResult {
-        match self.channels.iter().find(|ch| ch.name == channel_name) {
-            None => cr::err_nosuchnick(channel_name.clone()),
-            Some(channel) => {
-                if !channel.user_in_channel(sender.clone()) {
-                    return cr::err_cannotsendtochan(channel_name.clone());
-                    //results.push(cr::err_cannotsendtochan(channel_name.clone()));
-                }
-                for user in &channel.clients {
-                    if user.get_nickname().unwrap() != sender {
-                        self.handle_message_to_client(
-                            user.clone().nickname.unwrap(),
-                            message.clone(),
-                            sender.clone(),
-                            Some(channel_name.clone()),
-                        );
-                    }
-                }
-                cr::ok()
-            }
+        for channel_name in channel_names {
+            self.remove_client_from_channel(channel_name, client_id);
         }
-    }
 
-    fn handle_message_to_client(
-        &self,
-        client_nickname: String,
-        message: String,
-        sender_nickname: String,
-        channel_name: Option<String>,
-    ) -> CommandResult {
         let mut clients = self.clients.write().unwrap();
-        
-        match clients.get_client_mut_by_nickname(client_nickname.clone()) {
-            None => cr::err_nosuchnick(client_nickname),
-            Some(client) => {
-                if client.active {
-                    match self.send_message_to_client(
-                        client,
-                        message,
-                        sender_nickname,
-                        channel_name,
-                    ) {
-                        Ok(_) => cr::ok(),
-                        Err(_) => cr::err_nonickname(),
-                    }
-                } else {
-                    cr::err_nosuchnick(client_nickname)
-                }
-            }
-        }
-    }
-
-    pub fn send_message_to_client(
-        &self,
-        client: &mut ClientInfo,
-        msg: String,
-        sender_nickname: String,
-        channel_name: Option<String>,
-    ) -> Result<(), Error> {
-        let text = match channel_name {
-            None => format!("{sender_nickname}: {msg}\n"),
-            Some(ch) => format!("{sender_nickname} (via {}): {msg}\n", ch),
-        };
-        client.sender_client.lock().unwrap().send(ServerResponse::Message(text)).unwrap();
-        Ok(())
-    }
-
-    pub fn add_client_to_channel(
-        &mut self,
-        channel_name: String,
-        key: Option<String>,
-        client_id: usize,
-    ) -> Vec<CommandResult> {
-        let client = self
-            .clients
-            .read()
-            .unwrap()
-            .get_client_by_id(client_id)
-            .unwrap()
-            .clone();
-
-        for channel in &mut self.channels {
-            if channel_name == channel.name {
-                let aux = channel.join_client(client, key);
-                if aux == cr::ok() {
-                    return vec![channel.show_topic(), channel.list_nicknames()];
-                } else {
-                    return vec![aux];
-                }
-            }
-        }
-        //if channel doesn't exist, create it
-        let mut new_channel = Channel::new(channel_name, client, key);
-        let results = vec![new_channel.show_topic(), new_channel.list_nicknames()];
-        self.channels.push(new_channel);
-        results
+        clients.remove_by_id(client_id, reason).unwrap();
+        cr::end_connection()
     }
 
     pub fn remove_client_from_channel(
@@ -277,126 +166,30 @@ impl Server {
             .get_client_by_id(client_id)
             .unwrap()
             .clone();
-        for channel in &mut self.channels {
+        let mut channels = self.channels.write().unwrap();
+        let mut channel_to_delete = None;
+        let mut result = cr::ok();
+        for channel in channels.as_iter_mut() {
             if channel.name == channel_name {
-                let result = channel.part_client(&client);
+                result = channel.part_client(&client);
                 if channel.is_empty() {
-                    //delete channel
-                    if let Some(pos) = self.channels.iter().position(|c| c.name == channel_name) {
-                        self.channels.swap_remove(pos);
-                    }
+                    channel_to_delete = Some(channel.name.clone());
                 }
-                return result;
             }
         }
-        cr::err_nosuchchannel(channel_name)
-        //CommandResult::Error("Channel ".to_string() + &channel_name + " doesn't exist\n")
-    }
-
-    pub fn select_channel_names(&mut self, channels: Option<Vec<String>>) -> Vec<String> {
-        match channels {
-            Some(l) => l,
+        drop(channels);
+        match channel_to_delete{
             None => {
-                let mut channels_to_display = Vec::with_capacity(self.channels.len());
-                for ch in &self.channels {
-                    channels_to_display.push(ch.name.clone());
-                }
-                channels_to_display
+                cr::err_nosuchchannel(channel_name)
+            },
+            Some(name) => {
+                let mut channels = self.channels.write().unwrap();
+                channels.remove_by_name(name).unwrap();
+                result
             }
         }
-    }
 
-    pub fn list_nicknames_channel(&mut self, channel_name: String) -> Option<CommandResult> {
-        for channel in &mut self.channels {
-            if channel.name == channel_name {
-                //check for visibility here: Channel names
-                //    which they can see are those which aren't private (+p) or secret (+s)
-                //    or those which they are actually on. If not visible return None
-                return Some(channel.list_nicknames());
-            }
-        }
-        None
-    }
-
-    pub fn show_names(&mut self, channels: Option<Vec<String>>) -> Vec<CommandResult> {
-        let mut results = vec![];
-        let display_channelless_users = channels.is_none();
-        let channels_to_display = self.select_channel_names(channels);
-
-        for channel in channels_to_display {
-            let channelaux = channel.clone();
-            if let Some(result) = self.list_nicknames_channel(channel) {
-                results.push(result);
-            }
-            results.push(cr::rpl_endofnames(channelaux));
-        }
-
-        if display_channelless_users {
-            results.extend(self.list_channelless_nicknames());
-            //If no <channel> parameter is given, [...] At the end of this list, a list of users who
-            //    are visible but either not on any channel or not on a visible channel
-            //    are listed as being on `channel' "*".
-        }
-
-        results
-    }
-
-    pub fn list_channelless_nicknames(&mut self) -> Vec<CommandResult> {
-        let mut channellesnicknames = vec![];
-        for client in self.clients.read().unwrap().as_iter() {
-            if !client.is_valid() {
-                continue;
-            }
-            let nickname = client.get_nickname().unwrap();
-            let mut is_channelless = true;
-            for channel in &self.channels {
-                if channel.user_in_channel(nickname.clone()) {
-                    is_channelless = false;
-                }
-            }
-            if is_channelless {
-                channellesnicknames.push(nickname.clone())
-            }
-        }
-        vec![
-            cr::rpl_namreply("*".to_string(), channellesnicknames),
-            cr::rpl_endofnames("*".to_string()),
-        ]
-    }
-
-    pub fn list_channels(&mut self, channels: Option<Vec<String>>) -> Vec<CommandResult> {
-        let mut results = vec![cr::rpl_liststart()];
-        let channels_to_display = self.select_channel_names(channels);
-        for channel in channels_to_display {
-            if let Some(result) = self.display_channel(channel){
-                results.push(result);
-            }
-        }
-        results.push(cr::rpl_listend());
-        results
-    }
-
-    pub fn display_channel(&mut self, channel_name: String) -> Option<CommandResult> {
-        for channel in &mut self.channels {
-            if channel.name == channel_name {
-                return Some(channel.list());
-            }
-        }
-        None
-    }
-
-    pub fn quit_user(&mut self, client_id: usize, reason: String) -> CommandResult {
-        let mut channel_names = vec![];
-
-        for channel in &mut self.channels {
-            channel_names.push(channel.name.clone());
-        }
-        for channel_name in channel_names {
-            self.remove_client_from_channel(channel_name, client_id);
-        }
-
-        let mut clients = self.clients.write().unwrap();
-        clients.remove_by_id(client_id, reason).unwrap();
-        cr::end_connection()
+        
+        //CommandResult::Error("Channel ".to_string() + &channel_name + " doesn't exist\n")
     }
 }

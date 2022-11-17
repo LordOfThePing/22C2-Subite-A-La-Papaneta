@@ -1,6 +1,6 @@
 use std::sync::{Arc, RwLock};
 
-use super::{repository::client_repository::ClientRepository, server_lib::Server};
+use super::{repository::{client_repository::ClientRepository, channel_repository::ChannelRepository}, server_lib::Server};
 
 pub mod default_server_factory;
 
@@ -9,5 +9,6 @@ pub trait ServerFactory {
         &self,
         filepath: String,
         client_repository: Arc<RwLock<Box<dyn ClientRepository + Send + Sync>>>,
+        channel_repository: Arc<RwLock<Box<dyn ChannelRepository + Send + Sync>>>
     ) -> Server;
 }

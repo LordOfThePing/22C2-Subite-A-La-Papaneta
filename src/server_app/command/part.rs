@@ -1,0 +1,67 @@
+
+use std::{sync::{Mutex, Arc}, any::Any};
+use crate::{server_app::server_lib::{SharedChannelRepo, SharedClientRepo, Server}};
+use crate::command_result::{self as cr, CommandResult};
+use super::CommandType;
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Part {
+    pub channels: Vec<String>,
+}
+
+impl CommandType for Part {
+    fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
+        channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult> {
+        let mut results = vec![];
+        for channel in &self.channels {
+            results.push(
+                self.remove_client_from_channel(
+                    client_repository.clone(),
+                    channel_repository.clone(),
+                    channel.to_string(),
+                    client_id)
+            );
+        }
+        results
+        //No se parsearon canales?
+        //cr::err_needmoreparams("PART".to_string())
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl Part{
+    fn remove_client_from_channel(
+        &self,
+        client_repository: SharedClientRepo,
+        channel_repository: SharedChannelRepo,
+        channel_name: String,
+        client_id: usize
+    ) -> CommandResult {
+        let clients = client_repository.read().unwrap(); 
+        let client = clients.get_client_by_id(client_id).unwrap();
+        let mut channels = channel_repository.write().unwrap();
+        let mut channel_to_delete = None;
+        let result;
+        match channels.get_channel_mut_by_name(channel_name.clone()){
+            Some(c) => {
+                result = c.part_client(&client);
+                if c.is_empty(){
+                    channel_to_delete = Some(c.name.clone());
+                }
+            }
+            None => {
+                return cr::err_nosuchchannel(channel_name);
+            }
+        }
+        
+        drop(channels);
+        if let Some(name) = channel_to_delete{
+            let mut channels = channel_repository.write().unwrap();
+            channels.remove_by_name(name).unwrap();
+        }
+        result
+    }
+}

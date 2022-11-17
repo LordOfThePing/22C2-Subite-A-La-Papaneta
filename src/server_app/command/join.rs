@@ -1,0 +1,71 @@
+use std::{sync::{Mutex, Arc}, any::Any};
+use crate::{server_app::server_lib::{SharedChannelRepo, SharedClientRepo, Server}};
+use crate::server_app::channel::Channel;
+use crate::command_result::{self as cr, CommandResult};
+use super::CommandType;
+
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Join {
+    pub channels: Vec<String>,
+    pub keys: Vec<String>,
+}
+
+impl CommandType for Join {
+    fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
+        channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult> {
+        let mut results = vec![];
+
+        for i in 0..self.channels.len() {
+            let key = if self.keys.is_empty() || self.keys.len() <= i {
+                None
+            } else {
+                Some(self.keys[i].clone())
+            };
+            results.extend(self.add_client_to_channel(
+                client_repository.clone(),
+                channel_repository.clone(),
+                self.channels[i].clone(),
+                key.clone(),
+                client_id,
+            ));
+        }
+        results
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl Join {
+    fn add_client_to_channel(
+        &self,
+        client_repository: SharedClientRepo,
+        channel_repository: SharedChannelRepo,
+        channel_name: String,
+        key: Option<String>,
+        client_id: usize
+    ) -> Vec<CommandResult> {
+        let clients = client_repository.read().unwrap();
+        let client = clients.get_client_by_id(client_id).unwrap();
+        let mut channels = channel_repository.write().unwrap();
+        match channels.get_channel_mut_by_name(channel_name.clone()){
+            Some(channel) => {
+                let aux = channel.join_client(client, key);
+                if aux == cr::ok(){
+                    return vec![channel.show_topic(), channel.list_nicknames()];
+                } else {
+                    return vec![aux];
+                }
+            },
+            None => {
+                let mut new_channel = Channel::new(channel_name, client, key);
+                let results = vec![new_channel.show_topic(), new_channel.list_nicknames()];
+                channels.add_channel(new_channel);
+                results
+            }
+        }
+
+    }
+}

@@ -1,6 +1,21 @@
 use crate::server_app::channel::is_channel;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::command::*;
+use join::Join;
+use list::List;
+use names::Names;
+use nick::Nick;
+use notice::Notice;
+use oper::Oper;
+use part::Part;
+use pass::Pass;
+use privmsg::PrivMsg;
+use quit::Quit;
+use user::User;
+use who::Who;
+use whois::WhoIs;
+
+
 use super::tokenizer;
 
 pub fn parse(line: String) -> Result<Command, CommandResult> {
