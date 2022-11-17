@@ -4,7 +4,7 @@ use std::{
     sync::{mpsc::{Receiver, Sender}, Arc}, thread,
 };
 
-use crate::client_handler::{ClientHandler, ServerResponse};
+use super::{ClientHandler, ServerResponse};
 
 pub struct DefaultClientHandler {}
 

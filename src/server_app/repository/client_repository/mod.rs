@@ -1,6 +1,7 @@
-use crate::client_info::ClientInfo;
-
+use crate::server_app::client_info::ClientInfo; 
 pub type ThreadSafeCRepo = dyn ClientRepository + Send + Sync;
+
+pub mod client_vector;
 
 pub trait ClientRepository {
     fn add_client(&mut self, new_client: ClientInfo) -> i32;
@@ -16,3 +17,4 @@ pub trait ClientRepository {
     fn remove_by_id(&mut self, id: i32, reason: String) -> Result<(), ()>;
     fn as_iter(&self) -> Box<dyn Iterator<Item = ClientInfo>>;
 }
+

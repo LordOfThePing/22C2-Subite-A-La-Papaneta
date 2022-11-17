@@ -1,3 +1,5 @@
+pub mod bnfparser;
+
 pub fn tokenizer(input: String, separator: char) -> Vec<String> {
     let mut char_indices = input.char_indices().peekable();
     let mut tokens: Vec<String> = Vec::new();

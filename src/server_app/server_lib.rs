@@ -5,14 +5,13 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::thread;
 use std::thread::JoinHandle;
 
-use crate::{bnfparser};
-use crate::channel::{is_channel, Channel};
-use crate::client_handler::{ClientHandler, ServerResponse};
-use crate::client_info::ClientInfo;
-use crate::client_repository::{ClientRepository, ThreadSafeCRepo};
-use crate::command::command_result::{self as cr, CommandResult};
-use crate::default_client_handler::DefaultClientHandler;
-use crate::thread_pool::ThreadPool;
+use super::utils::bnfparser;
+use super::channel::{is_channel, Channel};
+use super::client_handler::{ClientHandler, default_client_handler::DefaultClientHandler, ServerResponse};
+use super::client_info::ClientInfo;
+use super::repository::client_repository::{ClientRepository, ThreadSafeCRepo};
+use crate::command_result::{self as cr, CommandResult};
+use super::thread_pool::ThreadPool;
 
 pub struct Server {
     pub addresses: Vec<String>,
@@ -130,80 +129,6 @@ impl Server {
         }
         Ok(())
     }
-
-    pub fn set_client_password(
-        &mut self,
-        client_id: i32,
-        password: Option<String>,
-    ) -> Vec<CommandResult> {
-        let mut clients = self.clients.write().unwrap();
-        let client = clients.get_client_mut_by_id(client_id).unwrap();
-        client.set_password(password);
-        vec![cr::ok()]
-    }
-
-    pub fn set_client_nickname(
-        &mut self,
-        client_id: i32,
-        desired_nickname: String,
-    ) -> Vec<CommandResult> {
-        let mut clients = self.clients.write().unwrap();
-        let nickname_available = clients
-            .get_client_by_nickname(desired_nickname.clone())
-            .is_none();
-        let client = clients.get_client_mut_by_id(client_id).unwrap();
-        if client.get_password().is_some() {
-            if nickname_available {
-                client.set_nickname(Some(desired_nickname));
-                vec![cr::ok()]
-            } else {
-                let conflicting_client = clients
-                    .get_client_mut_by_nickname(desired_nickname.clone())
-                    .unwrap();
-                conflicting_client.set_nickname(None);
-                vec![cr::err_nickcollision(desired_nickname)]
-            }
-        } else {
-            vec![cr::err_nopassword()]
-        }
-    }
-    pub fn set_client_username(
-        &mut self,
-        client_id: usize,
-        _prefix: Option<String>,
-        username: String,
-        hostname: String,
-        servername: String,
-        realname: String,
-    ) -> Vec<CommandResult> {
-        let mut clients = self.clients.write().unwrap();
-        let client = clients.get_client_by_id(client_id as i32);
-
-        if client.is_none() {
-            return vec![cr::err_noclient()];
-        }
-        if client.unwrap().get_password().is_none() {
-            return vec![cr::err_nopassword()];
-        } else if client.unwrap().get_nickname().is_none() {
-            return vec![cr::err_nonickname()];
-        }
-
-        //
-        // Si el que envia el comando es un usuario, no debe haber prefio NICKNAME
-        //              Si es un server (server -> server), debe especificarlo.
-        //
-        //if prefix == None && emisor == server{
-        //    return CommandResult::Error("El primer parámetro debe ser un Nickname válido con prefijo ':'\n".to_string());
-        //}
-        //else if prefix == Some() && emisor == client {
-        //    return CommandResult::Error("No debe incluir Nickname\n".to_string());
-        //}
-        let c = clients.get_client_mut_by_id((client_id) as i32).unwrap();
-        c.set_username(username, hostname, servername, realname);
-
-        vec![cr::ok()]
-    }
-
     pub fn send_message_to_receivers(
         &mut self,
         receivers: Vec<String>,
@@ -460,7 +385,7 @@ impl Server {
         None
     }
 
-    pub fn set_operator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
+    pub fn set_eeoperator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
         let clients = self.clients.read().unwrap();
         let client = clients.get_client_by_id(client_id as i32);
 
@@ -509,102 +434,5 @@ impl Server {
         let mut clients = self.clients.write().unwrap();
         clients.remove_by_id(client_id as i32, reason).unwrap();
         cr::end_connection()
-    }
-
-    pub fn who_command(
-        &mut self,
-        client_id: usize,
-        matchname: Option<String>,
-        oper: bool,
-    ) -> Vec<CommandResult> {
-        let mut nicknames: Vec<String> = Vec::new();
-        match matchname {
-            Some(m) => {
-                let filter = !(m == "*" || m == "0");
-                let clients = self.clients.read().unwrap();
-                let sender = clients
-                    .get_client_by_id(client_id as i32)
-                    .unwrap()
-                    .get_nickname()
-                    .unwrap();
-
-                for mut client in clients.as_iter() {
-                    if !client.is_valid() || sender == client.get_nickname().unwrap() {
-                        continue;
-                    }
-
-                    let nickname = client.get_nickname().unwrap();
-                    let oper_filter = client.is_operator() || !oper;
-                    if (nickname.contains(&m) || !filter) && oper_filter
-                    {
-                        nicknames.push(nickname.clone());
-                    }
-                }
-                let mut vec = vec![];
-                for nickname in nicknames {
-                    vec.push(cr::rpl_whoreply(nickname))
-                }
-                vec.push(cr::rpl_endofwho());
-                vec
-            }
-            None => {
-                let clients = self.clients.read().unwrap();
-                let sender = clients
-                    .get_client_by_id(client_id as i32)
-                    .unwrap()
-                    .get_nickname()
-                    .unwrap();
-                for client in clients.as_iter() {
-                    if !client.is_valid() || sender == client.get_nickname().unwrap() {
-                        continue;
-                    }
-                    let nickname = client.get_nickname().unwrap();
-                    nicknames.push(nickname.clone());
-                }
-                let mut vec = vec![];
-                for nickname in nicknames {
-                    vec.push(cr::rpl_whoreply(nickname))
-                }
-                vec.push(cr::rpl_endofwho());
-                vec
-            }
-        }
-    }
-
-    pub fn who_is_command(
-        &mut self,
-        client_id: usize,
-        matchnames: Vec<String>,
-        _server: Option<String>,
-    ) -> Vec<CommandResult> {
-        let mut userinfo: Vec<String> = Vec::new();
-        let mut vec = vec![];
-        for matchname in matchnames {
-            let clients = self.clients.read().unwrap();
-            let sender = clients
-                .get_client_by_id(client_id as i32)
-                .unwrap()
-                .get_nickname()
-                .unwrap();
-
-            for client in clients.as_iter() {
-                if !client.is_valid() || sender == client.get_nickname().unwrap() || !client.has_info() 
-                    {continue;}
-
-                let nickname = client.get_nickname().unwrap();
-                let uinfo = client.get_username_info().clone();
-                if nickname.contains(&matchname) && !userinfo.contains(&uinfo){
-                    userinfo.push(uinfo);
-                }
-            }
-        }
-        if userinfo.is_empty() {
-            vec.push(cr::rpl_whoisreply("No matches found".to_string()));
-        }
-        for uinfo in userinfo {
-            vec.push(cr::rpl_whoisreply(uinfo))
-        }
-        vec.push(cr::rpl_endofwhois());
-        vec
     }
 }

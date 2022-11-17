@@ -1,6 +1,6 @@
-use crate::client_info::ClientInfo;
+use crate::server_app::client_info::ClientInfo;
 
-use crate::client_repository::ClientRepository;
+use super::ClientRepository;
 
 pub struct ClientVector {
     clients: Vec<ClientInfo>,

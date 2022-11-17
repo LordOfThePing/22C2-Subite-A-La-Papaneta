@@ -1,7 +1,7 @@
-use crate::channel::is_channel;
-use crate::command::command_result::{self as cr, CommandResult};
-use crate::command::*;
-use crate::utils::tokenizer;
+use crate::server_app::channel::is_channel;
+use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::command::*;
+use super::tokenizer;
 
 pub fn parse(line: String) -> Result<Command, CommandResult> {
     let mut tokens = tokenizer(line, ' ');

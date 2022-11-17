@@ -1,8 +1,6 @@
-pub mod command_result;
-
 //use crate::channel::Channel;
-use crate::{server_lib::Server, client_repository::*};
-use command_result::{self as cr, CommandResult};
+use super::{server_lib::Server, repository::client_repository::*};
+use crate::command_result::{self as cr, CommandResult};
 use std::{
     any::Any,
     sync::{Arc, Mutex, RwLock},
@@ -340,12 +338,7 @@ impl CommandType for Notice {
 }
 
 impl CommandType for Who {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
-        server
-            .lock()
-            .unwrap()
-            .who_command(client_id as usize, self.query.clone(), self.oper);
-            
+    fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, client_id: i32) -> Vec<CommandResult> {
         let mut nicknames: Vec<String> = vec![];
         let client_repository = client_repository.read().unwrap();
         let sender_nick = client_repository.get_client_by_id(client_id)

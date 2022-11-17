@@ -1,6 +1,6 @@
-use crate::observer::Observer;
+use super::observer::Observer;
 
-use crate::events::Event;
+use super::events::Event;
 use gtk::glib;
 
 pub struct ClientViewController {

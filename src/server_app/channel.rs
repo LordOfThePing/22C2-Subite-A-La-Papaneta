@@ -1,5 +1,5 @@
-use crate::client_info::ClientInfo;
-use crate::command::command_result::{self as cr, CommandResult};
+use super::client_info::ClientInfo;
+use crate::command_result::{self as cr, CommandResult};
 
 pub struct Channel {
     pub name: String,

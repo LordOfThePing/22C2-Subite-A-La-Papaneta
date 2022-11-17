@@ -5,9 +5,9 @@ use gtk::{
     SelectionMode, TextView,
 };
 use std::sync::{Arc, Mutex};
-use tp_papaneta::client;
-use tp_papaneta::client_view_controller::*;
-use tp_papaneta::events::Event;
+use tp_papaneta::client_app::client;
+use tp_papaneta::client_app::events::Event;
+use tp_papaneta::client_app::client_view_controller::*;
 fn main() {
     let app = Application::builder()
         .build();
@@ -25,7 +25,7 @@ fn on_activate(app: &Application) {
         .resizable(false)
         .build();
 
-    let glade_src_main_box = include_str!("main_box.glade");
+    let glade_src_main_box = include_str!("client_app/main_box.glade");
     let builder_main_box = Builder::from_string(glade_src_main_box);
     let main_box: gtk::Box = builder_main_box
         .object("mainbox")
@@ -33,7 +33,7 @@ fn on_activate(app: &Application) {
     main_box.show();
     window.add(&main_box);
 
-    let glade_src_main = include_str!("main.glade");
+    let glade_src_main = include_str!("client_app/main.glade");
     let builder = Builder::from_string(glade_src_main);
     let chat_box: gtk::Box = builder.object("chatbox").expect("Couldn't get chat_box");
     let send: Button = builder.object("boton1").expect("Couldn't get sendbutton");
@@ -54,7 +54,7 @@ fn on_activate(app: &Application) {
 
     chat_box.hide();
     main_box.add(&chat_box);
-    let glade_src_login = include_str!("login_box.glade");
+    let glade_src_login = include_str!("client_app/login_box.glade");
     let builder_sv = Builder::from_string(glade_src_login);
     let login_box: gtk::Box = builder_sv
         .object("loginbox")
@@ -72,7 +72,7 @@ fn on_activate(app: &Application) {
     login_box.hide();
     main_box.add(&login_box);
 
-    let glade_src_connect_sv = include_str!("server_connect.glade");
+    let glade_src_connect_sv = include_str!("client_app/server_connect.glade");
     let builder_sv = Builder::from_string(glade_src_connect_sv);
     let connect_box: gtk::Box = builder_sv
         .object("serverbox")
