@@ -63,6 +63,7 @@ impl Observer for ClientViewController {
             }
 
             "100" => {}
+            //Si estoy aca significa q llego un mensaje privado, puedo parsear de nuevo para ver de quien es.
             _ => match self.pipe.send(Event::MessageFromServer(event)) {
                 Ok(()) => println!("Mensaje enviado al pipe"),
                 Err(_) => println!("Error al enviar al pipe"),

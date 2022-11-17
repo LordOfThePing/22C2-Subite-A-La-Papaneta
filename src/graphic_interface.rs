@@ -10,7 +10,6 @@ use tp_papaneta::client_view_controller::*;
 use tp_papaneta::events::Event;
 fn main() {
     let app = Application::builder()
-        .application_id("com.papaneta.irc")
         .build();
 
     app.connect_activate(on_activate);
