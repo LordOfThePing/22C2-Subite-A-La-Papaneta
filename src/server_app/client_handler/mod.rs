@@ -16,8 +16,8 @@ pub trait ClientHandler {
     fn handle_client(
         self,
         stream: TcpStream,
-        write_command: Sender<(i32, String)>,
+        write_command: Sender<(usize, String)>,
         read_result: Receiver<ServerResponse>,
-        client_id: i32,
+        client_id: usize,
     ) -> Result<(), Error>;
 }

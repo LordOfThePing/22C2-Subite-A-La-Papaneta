@@ -20,10 +20,10 @@ pub struct Server {
     pub channels: Vec<Channel>,
 }
 
-pub type ClientToServer = (i32, String);
+pub type ClientToServer = (usize, String);
 
 impl Server {
-    fn listen_connections(address: String, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, sender_client: Sender<(i32, String)>) {
+    fn listen_connections(address: String, client_repository: Arc<RwLock<Box<ThreadSafeCRepo>>>, sender_client: Sender<(usize, String)>) {
         let listener = TcpListener::bind(address).unwrap();
         let mut threads: Vec<JoinHandle<_>> = vec![];
         //Establish connection with one client from the queue
@@ -84,7 +84,7 @@ impl Server {
         let server = Arc::new(Mutex::new(self));
         let pool = ThreadPool::new(4).unwrap();
 
-        let (sender_clients, receiver_server): (Sender<(i32, String)>, Receiver<ClientToServer>) =
+        let (sender_clients, receiver_server): (Sender<(usize, String)>, Receiver<ClientToServer>) =
             mpsc::channel();
 
 
@@ -122,7 +122,7 @@ impl Server {
                         server_aux
                             .lock()
                             .unwrap()
-                            .quit_user(client_id as usize, "Connection Error".to_string());
+                            .quit_user(client_id, "Connection Error".to_string());
                     }
                 }
             });
@@ -133,7 +133,7 @@ impl Server {
         &mut self,
         receivers: Vec<String>,
         message: String,
-        sender_id: i32,
+        sender_id: usize,
     ) -> Vec<CommandResult> {
         let mut results = vec![];
         for receiver in receivers {
@@ -238,7 +238,7 @@ impl Server {
         &mut self,
         channel_name: String,
         key: Option<String>,
-        client_id: i32,
+        client_id: usize,
     ) -> Vec<CommandResult> {
         let client = self
             .clients
@@ -268,7 +268,7 @@ impl Server {
     pub fn remove_client_from_channel(
         &mut self,
         channel_name: String,
-        client_id: i32,
+        client_id: usize,
     ) -> CommandResult {
         let client = self
             .clients
@@ -385,42 +385,6 @@ impl Server {
         None
     }
 
-    pub fn set_eeoperator(&mut self, client_id: usize, user: String, pass: String) -> CommandResult {
-        let clients = self.clients.read().unwrap();
-        let client = clients.get_client_by_id(client_id as i32);
-
-        if client.is_none() {
-            return cr::err_noclient();
-        }
-
-        let tuser = client.unwrap().get_username();
-        let tpass = client.unwrap().get_password();
-        if tpass.is_none() {
-            return cr::err_nopassword();
-        } else if client.unwrap().get_nickname().is_none() {
-            return cr::err_nonickname();
-        } else if tuser.is_none() {
-            return cr::err_noclient();
-        }
-
-        if tuser.unwrap() != user || tpass.unwrap() != pass {
-            return cr::err_passwdmismatch();
-        }
-
-        match self
-            .clients
-            .write()
-            .unwrap()
-            .get_client_mut_by_id((client_id - 1) as i32)
-        {
-            Some(cl) => {
-                cl.set_operator();
-                cr::ok()
-            }
-            None => cr::err_noclient(),
-        }
-    }
-
     pub fn quit_user(&mut self, client_id: usize, reason: String) -> CommandResult {
         let mut channel_names = vec![];
 
@@ -428,11 +392,11 @@ impl Server {
             channel_names.push(channel.name.clone());
         }
         for channel_name in channel_names {
-            self.remove_client_from_channel(channel_name, client_id as i32);
+            self.remove_client_from_channel(channel_name, client_id);
         }
 
         let mut clients = self.clients.write().unwrap();
-        clients.remove_by_id(client_id as i32, reason).unwrap();
+        clients.remove_by_id(client_id, reason).unwrap();
         cr::end_connection()
     }
 }

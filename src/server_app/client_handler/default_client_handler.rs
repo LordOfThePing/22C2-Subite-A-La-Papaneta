@@ -12,9 +12,9 @@ impl ClientHandler for DefaultClientHandler {
     fn handle_client(
         self,
         stream: TcpStream,
-        send_to_server: Sender<(i32, String)>,
+        send_to_server: Sender<(usize, String)>,
         read_from_server: Receiver<ServerResponse>,
-        client_id: i32,
+        client_id: usize,
     ) -> Result<(), Error> {
 
         let arc_self = Arc::new(self);
@@ -39,7 +39,7 @@ impl ClientHandler for DefaultClientHandler {
 
 impl DefaultClientHandler{
 
-    fn client_to_server(&self, stream: TcpStream, send_to_server: Sender<(i32, String)>, client_id: i32,) -> Result<(), ()> {
+    fn client_to_server(&self, stream: TcpStream, send_to_server: Sender<(usize, String)>, client_id: usize,) -> Result<(), ()> {
         let mut reader = BufReader::new(&stream);
         let mut read: String;
         loop {
@@ -59,7 +59,7 @@ impl DefaultClientHandler{
     
             println!("[ClientToServer: {client_id}]: {read}");
             send_to_server
-                .send((client_id as i32, read.clone()))
+                .send((client_id as usize, read.clone()))
                 .unwrap();
     
             //If the command was QUIT, exit
@@ -70,7 +70,7 @@ impl DefaultClientHandler{
         }
     }
     
-    fn server_to_client (&self, mut stream: TcpStream, read_from_server: Receiver<ServerResponse>, client_id: i32) -> Result<(), ()> {
+    fn server_to_client (&self, mut stream: TcpStream, read_from_server: Receiver<ServerResponse>, client_id: usize) -> Result<(), ()> {
         //Otherwise the command results are read
         loop{
             match read_from_server.recv(){

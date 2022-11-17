@@ -11,12 +11,12 @@ pub fn new() -> ClientVector {
 }
 
 impl ClientRepository for ClientVector {
-    fn add_client(&mut self, new_client: ClientInfo) -> i32 {
+    fn add_client(&mut self, new_client: ClientInfo) -> usize {
         self.clients.push(new_client);
-        self.clients.len() as i32
+        self.clients.len()
     }
 
-    fn set_password(&mut self, id: i32, password: String) -> bool {
+    fn set_password(&mut self, id: usize, password: String) -> bool {
         let client = self.get_client_mut_by_id(id);
         match client {
             Some(c) => {
@@ -27,7 +27,7 @@ impl ClientRepository for ClientVector {
         }
     }
 
-    fn set_nickname(&mut self, id: i32, nickname: String) -> bool {
+    fn set_nickname(&mut self, id: usize, nickname: String) -> bool {
         let client_option = self.get_client_mut_by_id(id);
         if client_option.is_none() {
             return false;
@@ -42,18 +42,18 @@ impl ClientRepository for ClientVector {
         }
     }
 
-    fn set_username(&mut self, _id: i32, _username: String) -> bool {
+    fn set_username(&mut self, _id: usize, _username: String) -> bool {
         true
     }
-    fn set_real_name(&mut self, _id: i32, _real_name: String) -> bool {
+    fn set_real_name(&mut self, _id: usize, _real_name: String) -> bool {
         true
     }
-    fn get_client_mut_by_id(&mut self, id: i32) -> Option<&mut ClientInfo> {
-        self.clients.get_mut((id - 1) as usize)
+    fn get_client_mut_by_id(&mut self, id: usize) -> Option<&mut ClientInfo> {
+        self.clients.get_mut(id - 1 )
     }
 
-    fn get_client_by_id(&self, id: i32) -> Option<&ClientInfo> {
-        self.clients.get((id - 1) as usize)
+    fn get_client_by_id(&self, id: usize) -> Option<&ClientInfo> {
+        self.clients.get(id - 1)
     }
 
     fn get_client_by_nickname(&self, nickname: String) -> Option<&ClientInfo> {
@@ -72,7 +72,7 @@ impl ClientRepository for ClientVector {
         Box::new(self.clients.clone().into_iter())
     }
 
-    fn remove_by_id(&mut self, id: i32, reason: String) -> Result<(), ()> {
+    fn remove_by_id(&mut self, id: usize, reason: String) -> Result<(), ()> {
         match self.get_client_mut_by_id(id) {
             Some(c) => {
                 c.set_quit_msg(reason);
