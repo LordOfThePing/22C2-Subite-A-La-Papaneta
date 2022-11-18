@@ -7,7 +7,7 @@ use std::{
 
 pub mod default_client_handler;
 
-pub enum ServerResponse{
+pub enum ServerResponse {
     Message(String),
     Result(Vec<CommandResult>),
 }

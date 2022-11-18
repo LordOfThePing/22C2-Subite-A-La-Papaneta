@@ -6,11 +6,10 @@ use gtk::{
 };
 use std::sync::{Arc, Mutex};
 use tp_papaneta::client_app::client;
-use tp_papaneta::client_app::events::Event;
 use tp_papaneta::client_app::client_view_controller::*;
+use tp_papaneta::client_app::events::Event;
 fn main() {
-    let app = Application::builder()
-        .build();
+    let app = Application::builder().build();
 
     app.connect_activate(on_activate);
     app.run();
@@ -102,10 +101,13 @@ fn on_activate(app: &Application) {
     });
     let pipe_aux = sender.clone();
     connect_button.connect_clicked(move |_| {
-        let server = format!("{}:{}",ip_entry.clone().text().to_string(), puerto_entry.clone().text().to_string());
+        let server = format!(
+            "{}:{}",
+            ip_entry.clone().text().to_string(),
+            puerto_entry.clone().text().to_string()
+        );
         pipe_aux
-            .send(Event::UiConnectButtonClicked(server,
-            ))
+            .send(Event::UiConnectButtonClicked(server))
             .unwrap();
     });
     let pipe_aux = sender.clone();
@@ -250,7 +252,7 @@ fn on_activate(app: &Application) {
             }
             Event::UiPartChannelButtonClicked(channel) => {
                 let idx = client.index_of_channel(channel.clone()).unwrap();
-                for (idx2, widgent) in list_box_canales_clone.children().into_iter().enumerate(){
+                for (idx2, widgent) in list_box_canales_clone.children().into_iter().enumerate() {
                     if idx == (idx2 as i32) {
                         list_box_canales_clone.remove(&widgent);
                         break;
@@ -341,11 +343,15 @@ fn create_channel_button(
     let pipe_aux2 = pipe.clone();
     let channel_aux = channel.clone();
     names.connect_activate(move |_| {
-        pipe_aux2.send(Event::UiNamesChannelButtonClicked(channel_aux.clone())).unwrap();
+        pipe_aux2
+            .send(Event::UiNamesChannelButtonClicked(channel_aux.clone()))
+            .unwrap();
     });
     let pipe_aux2 = pipe;
     part.connect_activate(move |_| {
-        pipe_aux2.send(Event::UiPartChannelButtonClicked(channel.clone())).unwrap();
+        pipe_aux2
+            .send(Event::UiPartChannelButtonClicked(channel.clone()))
+            .unwrap();
     });
 
     message.show();

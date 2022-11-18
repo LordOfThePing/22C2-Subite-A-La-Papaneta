@@ -1,5 +1,5 @@
-use crate::server_app::channel::is_channel;
 use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::channel::is_channel;
 use crate::server_app::command::*;
 use join::Join;
 use list::List;
@@ -14,7 +14,6 @@ use quit::Quit;
 use user::User;
 use who::Who;
 use whois::WhoIs;
-
 
 use super::tokenizer;
 

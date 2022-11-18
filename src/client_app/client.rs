@@ -1,8 +1,8 @@
 //! Se conecta mediante TCP a la dirección asignada por argv.
 //! Lee lineas desde stdin y las manda mediante el socket.
-use crate::command_result as cr;
 use super::client_view_controller::ClientViewController;
 use super::observer::Observer;
+use crate::command_result as cr;
 use std::io::Write;
 use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};

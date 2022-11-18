@@ -1,24 +1,32 @@
-use std::{sync::{Mutex, Arc}, any::Any};
-use crate::{server_app::{server_lib::{SharedChannelRepo, SharedClientRepo, Server}}};
-use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
-use crate::command_result::{self as cr, CommandResult};
 use super::CommandType;
+use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
+use crate::server_app::server_lib::{Server, SharedChannelRepo, SharedClientRepo};
+use std::{
+    any::Any,
+    sync::{Arc, Mutex},
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct List {
     pub channels: Option<Vec<String>>,
 }
 
-
 impl CommandType for List {
-    fn execute(&self, _server: Arc<Mutex<Server>>, _client_repository: SharedClientRepo,
-        channel_repository: SharedChannelRepo, _client_id: usize) -> Result<Vec<CommandResult>,BiblicalError> {
-        let mut results = vec![cr::rpl_liststart()];      
-        let channel_repository = channel_repository.read().map_err(|err|
-            -> BE {BE::new(err, "Poisoned Channel Repository")})?;
+    fn execute(
+        &self,
+        _server: Arc<Mutex<Server>>,
+        _client_repository: SharedClientRepo,
+        channel_repository: SharedChannelRepo,
+        _client_id: usize,
+    ) -> Result<Vec<CommandResult>, BiblicalError> {
+        let mut results = vec![cr::rpl_liststart()];
+        let channel_repository = channel_repository
+            .read()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
 
-        for channel in channel_repository.as_iter(){
-                results.push(channel.list());
+        for channel in channel_repository.as_iter() {
+            results.push(channel.list());
         }
         results.push(cr::rpl_listend());
         Ok(results)
@@ -36,7 +44,7 @@ impl List {
             let channels_to_display = self.select_channel_names(
                 channel_repository.clone(),
                 self.channels.clone());
-            
+
             for channel in channels_to_display{
                 if let Some(result) = self.display_channel(channel_repository.clone(), channel){
                     results.push(result);
@@ -47,7 +55,7 @@ impl List {
     }
 
     fn select_channel_names(
-        &self, 
+        &self,
         channel_repository: SharedChannelRepo,
         channels: Option<Vec<String>>
     ) -> Result<Vec<String>, BiblicalError>{
@@ -57,7 +65,7 @@ impl List {
         match channels{
             Some(l) => Ok(l),
             None => {
-                let mut channels_to_display = 
+                let mut channels_to_display =
                     Vec::with_capacity(channel_repository.len());
                 for ch in channel_repository.as_iter(){
                     channels_to_display.push(ch.name.clone());

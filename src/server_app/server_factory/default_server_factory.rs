@@ -1,10 +1,10 @@
-use std::sync::{RwLock};
+use std::sync::RwLock;
 use std::{fs::read_to_string, sync::Arc};
 
 use crate::server_app::repository::channel_repository::ChannelRepository;
 use crate::server_app::{
-    repository::client_repository::ClientRepository, server_factory::ServerFactory, server_lib::Server,
-    utils::tokenizer,
+    repository::client_repository::ClientRepository, server_factory::ServerFactory,
+    server_lib::Server, utils::tokenizer,
 };
 
 pub struct DefaultServerFactory {}
@@ -28,7 +28,7 @@ impl ServerFactory for DefaultServerFactory {
 }
 
 impl DefaultServerFactory {
-    fn server_setup(filepath: String) -> Result<(Vec<String>, usize),()> {
+    fn server_setup(filepath: String) -> Result<(Vec<String>, usize), ()> {
         let config_file_name = filepath;
 
         let file_content = read_to_string(config_file_name)

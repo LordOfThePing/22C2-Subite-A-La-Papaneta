@@ -158,8 +158,7 @@ impl ClientInfo {
                 self.realname.as_ref().unwrap()
             )
         } else {
-            format!("ERROR IN USER @{}\n",
-                self.nickname.as_ref().unwrap())
+            format!("ERROR IN USER @{}\n", self.nickname.as_ref().unwrap())
         }
     }
 

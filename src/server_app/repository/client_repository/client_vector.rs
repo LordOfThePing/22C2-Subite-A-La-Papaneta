@@ -1,4 +1,7 @@
-use crate::server_app::{client_info::ClientInfo, biblical_error::{CustomError, BiblicalError, BiblicalError as BE}};
+use crate::server_app::{
+    biblical_error::{BiblicalError, BiblicalError as BE, CustomError},
+    client_info::ClientInfo,
+};
 
 use super::ClientRepository;
 
@@ -17,45 +20,52 @@ impl ClientRepository for ClientVector {
     }
 
     fn get_client_mut_by_id(&mut self, id: usize) -> Result<&mut ClientInfo, BiblicalError> {
-        match self.clients.get_mut(id - 1 ){
+        match self.clients.get_mut(id - 1) {
             None => {
                 let comment = format!("No client with id {id} in repository");
-                Err(BE::new(CustomError{}, &comment))
-            },
+                Err(BE::new(CustomError {}, &comment))
+            }
             Some(client) => Ok(client),
         }
     }
 
     fn get_client_by_id(&self, id: usize) -> Result<&ClientInfo, BiblicalError> {
-        match self.clients.get(id - 1 ){
+        match self.clients.get(id - 1) {
             None => {
                 let comment = format!("No client with id {id} in repository");
-                Err(BE::new(CustomError{}, &comment))
-            },
+                Err(BE::new(CustomError {}, &comment))
+            }
             Some(client) => Ok(client),
         }
     }
 
     fn get_client_by_nickname(&self, nickname: String) -> Result<&ClientInfo, BiblicalError> {
-        match self.clients
+        match self
+            .clients
             .iter()
-            .find(|&client| client.get_nickname() == Some(nickname.clone())){
+            .find(|&client| client.get_nickname() == Some(nickname.clone()))
+        {
             None => {
                 let comment = format!("No client with nickname {nickname} in repository");
-                Err(BE::new(CustomError{}, &comment))
-            },
+                Err(BE::new(CustomError {}, &comment))
+            }
             Some(client) => Ok(client),
         }
     }
 
-    fn get_client_mut_by_nickname(&mut self, nickname: String) -> Result<&mut ClientInfo, BiblicalError> {
-        match self.clients
+    fn get_client_mut_by_nickname(
+        &mut self,
+        nickname: String,
+    ) -> Result<&mut ClientInfo, BiblicalError> {
+        match self
+            .clients
             .iter_mut()
-            .find(|client| client.get_nickname() == Some(nickname.clone())){
+            .find(|client| client.get_nickname() == Some(nickname.clone()))
+        {
             None => {
                 let comment = format!("No client with nickname {nickname} in repository");
-                Err(BE::new(CustomError{}, &comment))
-            },
+                Err(BE::new(CustomError {}, &comment))
+            }
             Some(client) => Ok(client),
         }
     }
@@ -70,7 +80,6 @@ impl ClientRepository for ClientVector {
         Box::new(self.clients.clone().into_iter())
     }
 }
-
 
 /*
 #[test]

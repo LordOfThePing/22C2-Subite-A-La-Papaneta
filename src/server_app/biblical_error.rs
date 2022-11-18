@@ -11,42 +11,53 @@ pub struct BiblicalError {
 }
 
 #[derive(Debug, Clone)]
-pub enum ErrorType{
+pub enum ErrorType {
     Other,
 }
 
-impl Display for BiblicalError{
+impl Display for BiblicalError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-       let string = match &self.comment {
+        let string = match &self.comment {
             None => {
-                format!("Error Type: {:?}, {}: No comment", self.err_type.clone(), self.info)
-            },
+                format!(
+                    "Error Type: {:?}, {}: No comment",
+                    self.err_type.clone(),
+                    self.info
+                )
+            }
             Some(comment) => {
-                format!("Error Type: {:?}, {}: {}", self.err_type.clone(), self.info, comment)
+                format!(
+                    "Error Type: {:?}, {}: {}",
+                    self.err_type.clone(),
+                    self.info,
+                    comment
+                )
             }
         };
-        write!(f, "{}",string)
+        write!(f, "{}", string)
     }
 }
 
-impl BiblicalError{
-    pub fn new<T: Error>(error: T, comment: &str) -> BiblicalError{
-        let comment = match comment.is_empty(){
+impl BiblicalError {
+    pub fn new<T: Error>(error: T, comment: &str) -> BiblicalError {
+        let comment = match comment.is_empty() {
             true => None,
             false => Some(comment.to_string()),
         };
 
-        let err_type = match &error{
-            _ => Other
+        let err_type = match &error {
+            _ => Other,
         };
 
-        BiblicalError{err_type, comment, info: error.to_string()}
+        BiblicalError {
+            err_type,
+            comment,
+            info: error.to_string(),
+        }
     }
 }
 
-
-pub struct CustomError{
-}
+pub struct CustomError {}
 
 impl Debug for CustomError {
     fn fmt(&self, _f: &mut Formatter<'_>) -> std::fmt::Result {
@@ -60,6 +71,4 @@ impl Display for CustomError {
     }
 }
 
-impl Error for CustomError{
-
-}
+impl Error for CustomError {}

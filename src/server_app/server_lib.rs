@@ -1,17 +1,19 @@
-use std::net::TcpListener;
-use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex, RwLock};
-use std::result::Result;
-use std::thread;
-use std::thread::JoinHandle;
-use super::utils::bnfparser;
-use super::client_handler::{ClientHandler, default_client_handler::DefaultClientHandler, ServerResponse};
+use super::client_handler::{
+    default_client_handler::DefaultClientHandler, ClientHandler, ServerResponse,
+};
 use super::client_info::ClientInfo;
-use super::repository::client_repository::{ClientRepository, ThreadSafeClientRepo};
 use super::repository::channel_repository::{ChannelRepository, ThreadSafeChanRepo};
+use super::repository::client_repository::{ClientRepository, ThreadSafeClientRepo};
+use super::thread_pool::ThreadPool;
+use super::utils::bnfparser;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError, BiblicalError as BE};
-use super::thread_pool::ThreadPool;
+use std::net::TcpListener;
+use std::result::Result;
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex, RwLock};
+use std::thread;
+use std::thread::JoinHandle;
 
 pub struct Server {
     pub addresses: Vec<String>,
@@ -25,12 +27,13 @@ pub type SharedChannelRepo = Arc<RwLock<Box<ThreadSafeChanRepo>>>;
 pub type ClientToServer = (usize, String);
 
 impl Server {
-    fn listen_connections(address: String, client_repository: SharedClientRepo, sender_client: Sender<ClientToServer>)
-    -> Result<(), BiblicalError>
-    {
-        let listener = TcpListener::bind(address).map_err(|err| -> BE {
-            BE::new(err, "TcpListener Binding Error")
-        })?;
+    fn listen_connections(
+        address: String,
+        client_repository: SharedClientRepo,
+        sender_client: Sender<ClientToServer>,
+    ) -> Result<(), BiblicalError> {
+        let listener = TcpListener::bind(address)
+            .map_err(|err| -> BE { BE::new(err, "TcpListener Binding Error") })?;
         let mut threads: Vec<JoinHandle<_>> = vec![];
         //Establish connection with one client from the queue
         loop {
@@ -43,13 +46,14 @@ impl Server {
                 ) = mpsc::channel();
 
                 //Add new Client To Repository
-                let stream_copy = new_stream.try_clone().map_err(|err| -> BE{
-                    BE::new(err, "Error Cloning stream for new client")})?;
-                let new_client =
-                    ClientInfo::new(Arc::new(stream_copy), sender_sv);
+                let stream_copy = new_stream
+                    .try_clone()
+                    .map_err(|err| -> BE { BE::new(err, "Error Cloning stream for new client") })?;
+                let new_client = ClientInfo::new(Arc::new(stream_copy), sender_sv);
 
-                let mut client_repository_lock = client_repository.write().map_err(|err| -> BE{
-                    BE::new(err, "Poisoned Client Repository")})?;
+                let mut client_repository_lock = client_repository
+                    .write()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
 
                 let client_id = client_repository_lock.add_client(new_client);
 
@@ -89,7 +93,7 @@ impl Server {
             }
         }
     }
-    
+
     pub fn run(self) -> Result<(), BiblicalError> {
         //Crea el server en la adress pasada por parametro
         let client_repository = self.clients.clone();
@@ -101,7 +105,6 @@ impl Server {
 
         let (sender_clients, receiver_server): (Sender<ClientToServer>, Receiver<ClientToServer>) =
             mpsc::channel();
-
 
         let _listened = thread::spawn(move || -> Result<(), BiblicalError> {
             Server::listen_connections(address, client_repository_aux, sender_clients)?;
@@ -120,25 +123,29 @@ impl Server {
                 let results = match command_obj {
                     Ok(mut cmd) => {
                         let server = Arc::clone(&server_aux);
-                        cmd.set_client(client_id).execute(server, client_repo_aux.clone(), channel_repo_aux.clone())
-                    },
+                        cmd.set_client(client_id).execute(
+                            server,
+                            client_repo_aux.clone(),
+                            channel_repo_aux.clone(),
+                        )
+                    }
                     Err(parsing_error) => Ok(vec![parsing_error]),
                 };
 
                 let sender_client = client_repo_aux
                     .read()
-                    .map_err(|err| -> BE {BE::new(err, "Poisoned Client Repo")})?
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repo") })?
                     .get_client_by_id(client_id)?
                     .sender_client
                     .lock()
-                    .map_err(|err| -> BE {BE::new(err, "Poisoned Sender Client")})?
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Sender Client") })?
                     .clone();
 
                 if let Err(_) = sender_client.send(ServerResponse::Result(results?)) {
                     println!("[SERVER] Connection error with Client {client_id}");
                     server_aux
                         .lock()
-                        .map_err(|err| -> BE {BE::new(err, "Poisoned Server")})?
+                        .map_err(|err| -> BE { BE::new(err, "Poisoned Server") })?
                         .quit_user(client_id, "Connection Error".to_string())?;
                 }
 
@@ -148,11 +155,17 @@ impl Server {
         Ok(())
     }
 
-    pub fn quit_user(&mut self, client_id: usize, reason: String) -> Result<CommandResult, BiblicalError> {
+    pub fn quit_user(
+        &mut self,
+        client_id: usize,
+        reason: String,
+    ) -> Result<CommandResult, BiblicalError> {
         let mut channel_names = vec![];
 
-        let channel_repository = self.channels.read().map_err(|err| -> BE {
-            BE::new(err, "Poisoned Channel Repository")})?;
+        let channel_repository = self
+            .channels
+            .read()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
 
         for channel in channel_repository.as_iter() {
             channel_names.push(channel.name.clone());
@@ -164,10 +177,12 @@ impl Server {
             self.remove_client_from_channel(channel_name, client_id)?;
         }
 
-        let mut client_repository = self.clients.write().map_err(|err| -> BE {
-            BE::new(err, "Poisoned Client Repository")})?;
+        let mut client_repository = self
+            .clients
+            .write()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
 
-        match client_repository.remove_by_id(client_id, reason){
+        match client_repository.remove_by_id(client_id, reason) {
             _ => {}
         };
 
@@ -182,10 +197,13 @@ impl Server {
         let client = self
             .clients
             .read()
-            .map_err(|err| -> BE {BE::new(err, "Poisoned Client Repo")})?
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repo") })?
             .get_client_by_id(client_id)?
             .clone();
-        let mut channels = self.channels.write().map_err(|err| -> BE {BE::new(err, "Poisoned Channel Repo")})?;
+        let mut channels = self
+            .channels
+            .write()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repo") })?;
         let mut channel_to_delete = None;
         let mut result = cr::ok();
         for channel in channels.as_iter_mut() {
@@ -197,18 +215,18 @@ impl Server {
             }
         }
         drop(channels);
-        match channel_to_delete{
-            None => {
-                Ok(cr::err_nosuchchannel(channel_name))
-            },
+        match channel_to_delete {
+            None => Ok(cr::err_nosuchchannel(channel_name)),
             Some(name) => {
-                let mut channels = self.channels.write().map_err(|err| -> BE {BE::new(err, "Poisoned Channel Repo")})?;
+                let mut channels = self
+                    .channels
+                    .write()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repo") })?;
                 channels.remove_by_name(name)?;
                 Ok(result)
             }
         }
 
-        
         //CommandResult::Error("Channel ".to_string() + &channel_name + " doesn't exist\n")
     }
 }

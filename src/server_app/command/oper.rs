@@ -1,9 +1,11 @@
-
-use std::{sync::{Mutex, Arc}, any::Any};
-use crate::{server_app::server_lib::{SharedChannelRepo, SharedClientRepo, Server}};
+use super::CommandType;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError, BiblicalError as BE};
-use super::CommandType;
+use crate::server_app::server_lib::{Server, SharedChannelRepo, SharedClientRepo};
+use std::{
+    any::Any,
+    sync::{Arc, Mutex},
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Oper {
@@ -12,17 +14,21 @@ pub struct Oper {
 }
 
 impl CommandType for Oper {
-    fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        _channel_repository: SharedChannelRepo, client_id: usize) -> Result<Vec<CommandResult>, BiblicalError> {
-
-        let mut client_repository = client_repository.write().map_err(|err|
-            -> BE {BE::new(err, "Poisoned Client Repository")})?;
-
+    fn execute(
+        &self,
+        _server: Arc<Mutex<Server>>,
+        client_repository: SharedClientRepo,
+        _channel_repository: SharedChannelRepo,
+        client_id: usize,
+    ) -> Result<Vec<CommandResult>, BiblicalError> {
+        let mut client_repository = client_repository
+            .write()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
 
         let client = client_repository.get_client_mut_by_id(client_id)?;
-        match (client.get_nickname(), client.get_password()){
+        match (client.get_nickname(), client.get_password()) {
             (Some(nick), Some(pass)) => {
-                if pass == self.password && nick == self.username{
+                if pass == self.password && nick == self.username {
                     client.set_operator();
                     return Ok(vec![cr::ok()]);
                 }

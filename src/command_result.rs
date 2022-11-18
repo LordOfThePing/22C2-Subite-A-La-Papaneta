@@ -342,10 +342,10 @@ pub struct CommandResult {
     pub description: String,
 }
 
-impl Display for CommandResult{
+impl Display for CommandResult {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let string = format!("({}) {}: {}", self.code, self.name, self.description);
-        writeln!(f, "{}",string)
+        writeln!(f, "{}", string)
     }
 }
 
