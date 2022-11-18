@@ -21,7 +21,9 @@ fn main() -> Result<(), ()> {
     
      let factory = DefaultServerFactory {};
     let server = factory.create_server(filepath, client_repository, channel_repository);
-    server.run().unwrap();
+    if let Err(err) = server.run(){
+        println!("Server Halted on Error: {:?}", err);
+    };
     //server_run(&miServer.addresses[0]).unwrap();
     Ok(())
 }

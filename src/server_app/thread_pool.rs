@@ -1,6 +1,6 @@
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
-use crate::server_app::biblical_error::BiblicalError;
+use crate::server_app::biblical_error::{BiblicalError, BiblicalError as BE, CustomError};
 
 pub struct ThreadPool {
     _workers: Vec<Worker>,
@@ -29,12 +29,13 @@ impl ThreadPool {
         })
     }
 
-    pub fn execute<F>(&self, f: F)
+    pub fn execute<F>(&self, f: F) -> Result<(), BiblicalError>
     where
         F: FnOnce() -> Result<(), BiblicalError>  + Send + 'static,
     {
         let job = Box::new(f);
-        self.sender.send(job).unwrap();
+        self.sender.send(job).map_err(|err| -> BE {BE::new(err, "Channel send error")})?;
+        Ok(())
     }
 }
 
@@ -47,7 +48,12 @@ impl Worker {
     fn new(id: usize, receiver: Arc<Mutex<mpsc::Receiver<Job>>>) -> Worker {
         let thread = thread::spawn(move || -> Result<(), BiblicalError> {
             loop {
-                let job = receiver.lock().unwrap().recv().unwrap();
+
+                let job = match receiver.lock(){
+                    Ok(receiver) => receiver.recv().map_err(|err|
+                        -> BE {BE::new(err, "Channel Receiver Error")})?,
+                    Err(err) => return Err(BE::new(err, "Channel Receiver Error"))
+                };
                 // worker runs the Command
                 job()?;
             };
