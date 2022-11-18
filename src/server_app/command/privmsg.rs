@@ -2,6 +2,7 @@ use std::{sync::{Mutex, Arc}, any::Any, io::Error};
 use crate::{server_app::{server_lib::{SharedChannelRepo, SharedClientRepo, Server}, client_handler::ServerResponse}};
 use crate::server_app::{channel, client_info::ClientInfo};
 use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
 use super::CommandType;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -13,36 +14,41 @@ pub struct PrivMsg {
 
 impl CommandType for PrivMsg {
     fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult> {
-        let nickname = client_repository
+        channel_repository: SharedChannelRepo, client_id: usize) -> Result<Vec<CommandResult>, BiblicalError> {
+        let nickname = match client_repository
         .read()
-        .unwrap()
-        .get_client_by_id(client_id)
-        .unwrap()
-        .get_nickname()
-        .unwrap()
-        .clone();
+        .map_err(|err| -> BE {BE::new(err, "Poisoned Client Repository")})?
+        .get_client_by_id(client_id)?
+        .get_nickname() {
+            None => {
+                let comment = format!("No nickname for client").as_str();
+                return Err(BE::new(CustomError{}, comment))
+            },
+            Some(nick) => nick.clone(),
+        };
         let mut results = vec![];
         for receiver in &self.receivers{
             if channel::is_channel(receiver.clone()){
-                results.push(self.handle_message_to_channel(
+                let result = self.handle_message_to_channel(
                     client_repository.clone(),
                     channel_repository.clone(),
                     receiver.clone(),
                     self.message.clone(),
-                    nickname.clone()));
+                    nickname.clone())?;
+                results.push(result);
             } else {
-                results.push(self.handle_message_to_client(
+                let result = self.handle_message_to_client(
                     client_repository.clone(),
                     receiver.clone(),
                     self.message.clone(),
                     nickname.clone(),
-                    None,
-                ));
+                    None
+                )?;
+                results.push(result);
             }
         }
 
-        vec![cr::ok()]
+        Ok(results)
     }
 
 
@@ -60,26 +66,33 @@ impl PrivMsg {
         channel_name: String,
         message: String,
         sender_nick: String,
-        ) -> CommandResult {
-            let channels = channel_repository.read().unwrap();
+        ) -> Result<CommandResult, BiblicalError> {
+            let channels = channel_repository.read().map_err(|err| -> BE {BE::new(err, "Poisoned Channel Repository")})?;
 
             match channels.as_iter().find(|ch| ch.name == channel_name) {
-                None => cr::err_nosuchnick(channel_name.clone()),
+                None => Ok(cr::err_nosuchnick(channel_name.clone())),
                 Some(channel) => {
                     if !channel.user_in_channel(sender_nick.clone()){
-                        return cr::err_cannotsendtochan(channel_name.clone())
+                        return Ok(cr::err_cannotsendtochan(channel_name.clone()))
                     }
                     for user in &channel.clients {
-                        if user.get_nickname().unwrap() != sender_nick {
+                        let nickname = match user.get_nickname() {
+                            None => {
+                                let comment = format!("No nickname for client {:?}", user.clone()).as_str();
+                                return Err(BE::new(CustomError{}, comment))
+                            },
+                            Some(nick) => nick.clone()
+                        };
+                        if nickname != sender_nick {
                             self.handle_message_to_client(
                                 client_repository.clone(),
-                                user.get_nickname().unwrap().clone(),
+                                nickname.clone(),
                                 message.clone(),
                                 sender_nick.clone(),
-                                Some(channel_name.clone()));
+                                Some(channel_name.clone()))?;
                         }
                     }
-                    cr::ok()
+                    Ok(cr::ok())
                 }
             }
     }           
@@ -91,25 +104,23 @@ impl PrivMsg {
         message: String,
         sender_nick: String,
         channel_name: Option<String>
-        ) -> CommandResult {
+        ) -> Result<CommandResult, BiblicalError> {
         
-            let clients = client_repository.read().unwrap();
+            let clients = client_repository.read().map_err(|err| -> BE {BE::new(err, "Poisoned Client Repository")})?;
 
             match clients.get_client_by_nickname(addressee_nick.clone()){
-                None => cr::err_nosuchnick(addressee_nick),
-                Some(client) => {
+                Err(_) => return Ok(cr::err_nosuchnick(addressee_nick)),
+                Ok(client) => {
                     if client.active{
-                        match self.send_message_to_client(
+                        self.send_message_to_client(
                             client,
                             message,
                             sender_nick,
                             channel_name
-                        ) {
-                            Ok(_) => cr::ok(),
-                            Err(_) => cr::err_nonickname(),
-                        }
+                        )?;
+                        Ok(cr::ok())
                     } else {
-                        cr::err_nosuchnick(addressee_nick)
+                        Ok(cr::err_nosuchnick(addressee_nick))
                     }
                 }
             }
@@ -121,13 +132,14 @@ impl PrivMsg {
         msg: String,
         sender_nick: String,
         channel_name: Option<String>
-    ) -> Result<(), Error>{
+    ) -> Result<(), BiblicalError>{
         let text = match channel_name{
             None => format!("{sender_nick}: {msg}\n"),
             Some(ch) => format!("{sender_nick} (via {}): {msg}\n", ch),
         };
 
-        client.sender_client.lock().unwrap().send(ServerResponse::Message(text)).unwrap();
+        client.sender_client.lock().map_err(|err| -> BE {BE::new(err, "Poisoned Sender Client")})?.send(ServerResponse::Message(text)).
+            map_err(|err| -> BE {BE::new(err, "")})?;
         Ok(())
     }
 }

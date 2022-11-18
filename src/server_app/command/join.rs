@@ -28,9 +28,9 @@ impl CommandType for Join {
                 self.channels[i].clone(),
                 key.clone(),
                 client_id,
-            ));
+            )?);
         }
-        results
+        Ok(results)
     }
 
     fn as_any(&self) -> &dyn Any {

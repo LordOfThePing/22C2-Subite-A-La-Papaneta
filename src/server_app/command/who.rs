@@ -54,8 +54,4 @@ impl CommandType for Who {
         vec
       
     }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
 }

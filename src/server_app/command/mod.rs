@@ -5,6 +5,7 @@ use std::{
     any::Any,
     sync::{Arc, Mutex}
 };
+use crate::server_app::biblical_error::BiblicalError;
 use crate::server_app::server_lib::{SharedChannelRepo, SharedClientRepo};
 
 pub mod join;

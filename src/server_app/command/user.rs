@@ -1,6 +1,7 @@
 use std::{sync::{Mutex, Arc}, any::Any};
 use crate::{server_app::server_lib::{SharedChannelRepo, SharedClientRepo, Server}};
 use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
 use super::CommandType;
 
 #[derive(Debug, PartialEq, Eq)]
