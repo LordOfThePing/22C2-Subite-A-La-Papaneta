@@ -7,3 +7,4 @@ pub mod client_handler;
 pub mod command;
 pub mod utils;
 pub mod thread_pool;
+pub mod biblical_error;

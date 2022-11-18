@@ -14,7 +14,4 @@ impl CommandType for NoCMD {
         _channel_repository: SharedChannelRepo, _client_id: usize) -> Result<Vec<CommandResult>, BiblicalError> {
         Ok(vec![cr::err_unknowncommand()])
     }
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
 }

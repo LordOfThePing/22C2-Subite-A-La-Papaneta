@@ -29,10 +29,11 @@ pub struct Command {
 }
 
 impl Command {
-    pub fn execute(&self, server: Arc<Mutex<Server>>, client_repository: SharedClientRepo, channel_repository: SharedChannelRepo) -> Vec<CommandResult> {
+    pub fn execute(&self, server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
+                   channel_repository: SharedChannelRepo) -> Result<Vec<CommandResult>,BiblicalError> {
         match &self.client_id {
             Some(c_id) => self.executable.execute(server, client_repository, channel_repository, *c_id),
-            _ => vec![cr::err_noclient()],
+            _ => Ok(vec![cr::err_noclient()]),
         }
     }
 
@@ -49,6 +50,8 @@ impl Command {
 
 pub trait CommandType {
     fn execute(&self, server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult>;
-    fn as_any(&self) -> &dyn Any;
+        channel_repository: SharedChannelRepo, client_id: usize) -> Result<Vec<CommandResult>, BiblicalError>;
+    fn as_any(&self) -> &dyn Any where Self: Sized {
+        self
+    }
 }

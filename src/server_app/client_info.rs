@@ -6,7 +6,7 @@ use std::net::TcpStream;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct ClientInfo {
     pub filepath: String,
     pub username: Option<String>,

@@ -41,9 +41,13 @@ impl Part{
         channel_name: String,
         client_id: usize
     ) -> CommandResult {
-        let clients = client_repository.read().unwrap(); 
-        let client = clients.get_client_by_id(client_id).unwrap();
-        let mut channels = channel_repository.write().unwrap();
+        let clients = client_repository.read().map_err(|err|
+            -> BE {BE::new(err, "Poisoned Client Repository")})?;
+        let client = clients.get_client_by_id(client_id)?;
+
+        let mut channels = channel_repository.write().map_err(|err|
+            -> BE {BE::new(err, "Poisoned Channel Repository")})?;
+
         let mut channel_to_delete = None;
         let result;
         match channels.get_channel_mut_by_name(channel_name.clone()){
@@ -60,8 +64,9 @@ impl Part{
         
         drop(channels);
         if let Some(name) = channel_to_delete{
-            let mut channels = channel_repository.write().unwrap();
-            channels.remove_by_name(name).unwrap();
+            let mut channels = channel_repository.write().map_err(|err|
+                -> BE {BE::new(err, "Poisoned Channel Repository")})?;
+            channels.remove_by_name(name)?;
         }
         result
     }

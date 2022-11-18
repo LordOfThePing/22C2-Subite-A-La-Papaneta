@@ -31,7 +31,4 @@ impl CommandType for Oper {
             }
         }
     }
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
 }

@@ -2,6 +2,7 @@ use std::{sync::{Mutex, Arc}, any::Any};
 use crate::{server_app::server_lib::{SharedChannelRepo, SharedClientRepo, Server}};
 use crate::server_app::channel::Channel;
 use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
 use super::CommandType;
 
 
@@ -13,7 +14,7 @@ pub struct Join {
 
 impl CommandType for Join {
     fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult> {
+        channel_repository: SharedChannelRepo, client_id: usize) -> Result<Vec<CommandResult>,BiblicalError> {
         let mut results = vec![];
 
         for i in 0..self.channels.len() {
@@ -32,10 +33,6 @@ impl CommandType for Join {
         }
         Ok(results)
     }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
 }
 
 impl Join {
@@ -46,26 +43,35 @@ impl Join {
         channel_name: String,
         key: Option<String>,
         client_id: usize
-    ) -> Vec<CommandResult> {
-        let clients = client_repository.read().unwrap();
-        let client = clients.get_client_by_id(client_id).unwrap();
-        let mut channels = channel_repository.write().unwrap();
+    ) -> Result<Vec<CommandResult>,BiblicalError> {
+
+        let clients = client_repository.read().map_err(|err|
+            -> BE {BE::new(err, "Poisoned Client Repository")})?;
+        let client = clients.get_client_by_id(client_id)?;
+        let mut channels = channel_repository.write().map_err(|err|
+               -> BE {BE::new(err, "Poisoned Channel Repository")})?;
+        let mut results = vec![];
+
         match channels.get_channel_mut_by_name(channel_name.clone()){
-            Some(channel) => {
+            Ok(channel) => {
                 let aux = channel.join_client(client, key);
                 if aux == cr::ok(){
-                    return vec![channel.show_topic(), channel.list_nicknames()];
+                    results.push(channel.show_topic());
+                    results.push(channel.list_nicknames());
                 } else {
-                    return vec![aux];
+                    results.push(aux);
                 }
             },
-            None => {
+            Err(_) => {
                 let mut new_channel = Channel::new(channel_name, client, key);
-                let results = vec![new_channel.show_topic(), new_channel.list_nicknames()];
+                results.push(new_channel.show_topic());
+                results.push(new_channel.list_nicknames());
                 channels.add_channel(new_channel);
-                results
+
             }
         }
+
+        Ok(results)
 
     }
 }

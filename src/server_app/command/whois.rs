@@ -2,6 +2,7 @@
 use std::{sync::{Mutex, Arc}, any::Any};
 use crate::{server_app::server_lib::{SharedChannelRepo, SharedClientRepo, Server}};
 use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
 use super::CommandType;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -13,17 +14,31 @@ pub struct WhoIs {
 
 impl CommandType for WhoIs {
     fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        _channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult> {
-        let client_repository = client_repository.read().unwrap();
+        _channel_repository: SharedChannelRepo, client_id: usize) -> Result<Vec<CommandResult>, BiblicalError> {
+
+        let client_repository = client_repository.read().map_err(|err|
+            -> BE {BE::new(err, "Poisoned Client Repository")})?;
+
         let mut userinfo: Vec<String> = Vec::new();
         
         for matchname in &self.nickmask {
-            let sender_nick = client_repository.get_client_by_id(client_id).unwrap()
-                .get_nickname()
-                .unwrap();
+            let sender = client_repository.get_client_by_id(client_id)?;
+
+            let sender_nick = match sender.get_nickname(){
+                None => {
+                    let comment = format!("No nickname for client {:?}", sender.clone()).as_str();
+                    return Err(BE::new(CustomError{}, comment));
+                }
+
+                Some(nickname) => nickname,
+            };
 
             for client in client_repository.as_iter() {
-                let cur_nickname = client.get_nickname().unwrap();
+                let cur_nickname = match client.get_nickname(){
+                    Some(nick) => nick,
+                    None => {continue;}
+                };
+
                 if !client.is_valid() || sender_nick == cur_nickname || !client.has_info() {
                     continue;
                 }
@@ -42,10 +57,7 @@ impl CommandType for WhoIs {
             vec.push(cr::rpl_whoisreply(uinfo))
         }
         vec.push(cr::rpl_endofwhois());
-        vec
+        Ok(vec)
     }
 
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
 }

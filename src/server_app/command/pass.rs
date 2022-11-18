@@ -2,6 +2,7 @@ use std::{sync::{Mutex, Arc}, any::Any};
 use crate::{server_app::server_lib::{SharedChannelRepo, SharedClientRepo, Server}};
 use crate::command_result::{self as cr, CommandResult};
 use super::CommandType;
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Pass {
@@ -10,17 +11,14 @@ pub struct Pass {
 
 impl CommandType for Pass {
     fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        _channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult> {
-        match client_repository.write().unwrap().get_client_mut_by_id(client_id){
-            None => vec![cr::err_noclient()],
-            Some(client) => {
-                client.set_password(Some(self.password.clone()));
-                vec![cr::ok()]
-            }
-        }
-    }
+        _channel_repository: SharedChannelRepo, client_id: usize) -> Result<Vec<CommandResult>, BiblicalError> {
+        let mut clients = client_repository.write().map_err(|err|
+            -> BE {BE::new(err, "Poisoned Client Repository")})?;
 
-    fn as_any(&self) -> &dyn Any {
-        self
+        let mut results = vec![];
+        let mut client = clients.get_client_mut_by_id(client_id)?;
+        client.set_password(Some(self.password.clone()));
+        results.push(cr::ok());
+        Ok(results)
     }
 }

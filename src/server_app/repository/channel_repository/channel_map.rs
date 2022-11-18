@@ -1,4 +1,5 @@
 use std::{collections::HashMap, vec::IntoIter};
+use crate::server_app::{client_info::ClientInfo, biblical_error::{CustomError, BiblicalError, BiblicalError as BE}};
 
 use crate::server_app::channel::Channel;
 
@@ -21,15 +22,27 @@ impl ChannelRepository for ChannelMap {
         id
     }
 
-    fn get_channel_mut_by_id(&mut self, id: usize) -> Option<&mut Channel> {
-        self.channels.get_mut(&id)
+    fn get_channel_mut_by_id(&mut self, id: usize) -> Result<&mut Channel, BiblicalError> {
+        match self.channels.get_mut(&id){
+            None => {
+                let comment = format!("No channel with id {id} in repository").as_str();
+                Err(BE::new(CustomError{}, comment))
+            }
+            Some (channel) => Ok(channel),
+            }
     }
 
-    fn get_channel_by_id(&self, id: usize) -> Option<&Channel> {
-        self.channels.get(&id)
+    fn get_channel_by_id(&self, id: usize) -> Result<&Channel, BiblicalError> {
+        match self.channels.get(&id){
+            None => {
+                let comment = format!("No channel with id {id} in repository").as_str();
+                Err(BE::new(CustomError{}, comment))
+            },
+            Some(channel) => Ok(channel),
+        }
     }
 
-    fn remove_by_id(&mut self, id: usize) -> Result<(), ()> {
+    fn remove_by_id(&mut self, id: usize) -> Result<(), BiblicalError> {
         match self.channels.contains_key(&id){
             true => {
                 self.channels.remove(&id);
@@ -37,7 +50,8 @@ impl ChannelRepository for ChannelMap {
             }
 
             false => {
-                Err(())
+                let comment = format!("No channel with id {id} in repository").as_str();
+                Err(BE::new(CustomError{}, comment))
             }
         }
     }
@@ -60,11 +74,11 @@ impl ChannelRepository for ChannelMap {
         Box::new(vec.into_iter())
     }
 
-    fn remove(&mut self, channel: &mut Channel) -> Result<(), ()> {
+    fn remove(&mut self, channel: &mut Channel) -> Result<(), BiblicalError> {
         self.remove_by_name(channel.name.clone())
     }
 
-    fn remove_by_name(&mut self, name: String) -> Result<(), ()> {
+    fn remove_by_name(&mut self, name: String) -> Result<(), BiblicalError> {
         let mut id = 0;
         for (k,v) in self.channels.iter(){
             if v.name == name{
@@ -77,7 +91,8 @@ impl ChannelRepository for ChannelMap {
             self.channels.remove(&id);
             Ok(())
         } else {
-            Err(())
+            let comment = format!("No channel with name {name} in repository").as_str();
+            Err(BE::new(CustomError{}, comment))
         }
     }
 
@@ -85,21 +100,23 @@ impl ChannelRepository for ChannelMap {
         self.channels.len()
     }
 
-    fn get_channel_by_name(&self, name: String) -> Option<&Channel> {
+    fn get_channel_by_name(&self, name: String) -> Result<&Channel, BiblicalError> {
         for (_k,v) in self.channels.iter(){
             if v.name == name{
-                return Some(v);
+                return Ok(v);
             }
         }
-        None
+        let comment = format!("No channel with name {name} in repository").as_str();
+        Err(BE::new(CustomError{}, comment))
     }
 
-    fn get_channel_mut_by_name(&mut self, name: String) -> Option<&mut Channel> {
+    fn get_channel_mut_by_name(&mut self, name: String) -> Result<&mut Channel, BiblicalError>{
         for (_k,v) in self.channels.iter_mut(){
             if v.name == name{
-                return Some(v);
+                return Ok(v);
             }
         }
-        None
+        let comment = format!("No channel with name {name} in repository").as_str();
+        Err(BE::new(CustomError{}, comment))
     }
 }

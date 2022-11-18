@@ -16,15 +16,18 @@ pub struct User {
 
 impl CommandType for User {
     fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        _channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult> {
-        match client_repository.write().unwrap().get_client_mut_by_id(client_id){
-            None => vec![cr::err_noclient()],
+        _channel_repository: SharedChannelRepo, client_id: usize) -> Result<Vec<CommandResult>, BiblicalError> {
+        let clients = clint_repository.write().map_err(|err|
+            -> BE {BE::new(err, "Poisoned Client Repository")})?;
+
+        match clients.get_client_mut_by_id(client_id){
+            None => Ok(vec![cr::err_noclient()]),
             Some(client) => {
                 if client.get_nickname().is_none(){
-                    return vec![cr::err_nonickname()]
+                    return Ok(vec![cr::err_nonickname()]);
                 }
                 if client.get_password().is_none(){
-                    return vec![cr::err_nopassword()]
+                    return Ok(vec![cr::err_nopassword()]);
                 }
                 client.set_username(
                     self.username.clone(),
@@ -32,7 +35,7 @@ impl CommandType for User {
                     self.servername.clone(),
                     self.realname.clone(),
                 );
-                vec![cr::ok()]   
+                Ok(vec![cr::ok()])
             }
         }
     }
