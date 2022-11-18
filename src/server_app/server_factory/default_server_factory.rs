@@ -16,19 +16,19 @@ impl ServerFactory for DefaultServerFactory {
         client_repository: Arc<RwLock<Box<dyn ClientRepository + Send + Sync>>>,
         channel_repository: Arc<RwLock<Box<dyn ChannelRepository + Send + Sync>>>,
     ) -> Server {
-        let addresses = Self::server_setup(file_path).unwrap();
+        let (addresses, thread_pool_workers) = Self::server_setup(file_path).unwrap();
 
         Server {
             addresses,
             clients: client_repository,
-            num_of_workers: 10_i32,
+            num_of_workers: thread_pool_workers,
             channels: channel_repository,
         }
     }
 }
 
 impl DefaultServerFactory {
-    fn server_setup(filepath: String) -> std::io::Result<Vec<String>> {
+    fn server_setup(filepath: String) -> Result<(Vec<String>, usize),()> {
         let config_file_name = filepath;
 
         let file_content = read_to_string(config_file_name)
@@ -38,6 +38,7 @@ impl DefaultServerFactory {
         let mut token_aux;
         let mut ip = "127.0.0.1".to_string();
         let mut ports: Vec<String> = vec!["7878".to_string()];
+        let mut workers: usize = 4; //number of thread pool workers set to 4 by default
         for token in tokens {
             token_aux = tokenizer(token, '=');
             let key = token_aux[0].as_str();
@@ -49,6 +50,9 @@ impl DefaultServerFactory {
                     let ports_aux = token_aux[1].clone();
                     ports = tokenizer(ports_aux, ',');
                 }
+                "WORKERS" => {
+                    workers = token_aux[1].clone().parse::<usize>().unwrap();
+                }
                 &_ => {}
             }
         }
@@ -57,6 +61,6 @@ impl DefaultServerFactory {
             let address = format!("{}:{}", ip, port);
             addresses.push(address);
         }
-        Ok(addresses)
+        Ok((addresses, workers))
     }
 }

@@ -14,7 +14,7 @@ use super::thread_pool::ThreadPool;
 pub struct Server {
     pub addresses: Vec<String>,
     pub clients: Arc<RwLock<Box<dyn ClientRepository + Send + Sync>>>,
-    pub num_of_workers: i32,
+    pub num_of_workers: usize,
     pub channels: Arc<RwLock<Box<dyn ChannelRepository + Send + Sync>>>,
 }
 
@@ -80,10 +80,10 @@ impl Server {
         //Crea el server en la adress pasada por parametro
         let client_repository = self.clients.clone();
         let client_repository_aux = Arc::clone(&client_repository);
+        let pool = ThreadPool::new(self.num_of_workers).unwrap();
         let channel_repository = self.channels.clone();
         let address = self.addresses[0].clone();
         let server = Arc::new(Mutex::new(self));
-        let pool = ThreadPool::new(4).unwrap();
 
         let (sender_clients, receiver_server): (Sender<ClientToServer>, Receiver<ClientToServer>) =
             mpsc::channel();
