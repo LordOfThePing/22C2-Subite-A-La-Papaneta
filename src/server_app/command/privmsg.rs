@@ -21,8 +21,8 @@ impl CommandType for PrivMsg {
         .get_client_by_id(client_id)?
         .get_nickname() {
             None => {
-                let comment = format!("No nickname for client").as_str();
-                return Err(BE::new(CustomError{}, comment))
+                let comment = format!("No nickname for client");
+                return Err(BE::new(CustomError{}, comment.as_str()))
             },
             Some(nick) => nick.clone(),
         };
@@ -67,17 +67,17 @@ impl PrivMsg {
         ) -> Result<CommandResult, BiblicalError> {
             let channels = channel_repository.read().map_err(|err| -> BE {BE::new(err, "Poisoned Channel Repository")})?;
 
-            match channels.as_iter().find(|ch| ch.name == channel_name) {
-                None => Ok(cr::err_nosuchnick(channel_name.clone())),
-                Some(channel) => {
+            match channels.get_channel_by_name(channel_name.clone()) {
+                Err(_) => Ok(cr::err_nosuchnick(channel_name.clone())),
+                Ok(channel) => {
                     if !channel.user_in_channel(sender_nick.clone()){
                         return Ok(cr::err_cannotsendtochan(channel_name.clone()))
                     }
                     for user in &channel.clients {
                         let nickname = match user.get_nickname() {
                             None => {
-                                let comment = format!("No nickname for client {:?}", user.clone()).as_str();
-                                return Err(BE::new(CustomError{}, comment))
+                                let comment = format!("No nickname for client {:?}", user.clone());
+                                return Err(BE::new(CustomError{}, &comment))
                             },
                             Some(nick) => nick.clone()
                         };

@@ -23,8 +23,8 @@ impl CommandType for Who {
 
         let sender_nick = match sender.get_nickname(){
             None => {
-                let comment = format!("No nickname for client {:?}", sender.clone()).as_str();
-                return Err(BE::new(CustomError{}, comment));
+                let comment = format!("No nickname for client {:?}", sender.clone());
+                return Err(BE::new(CustomError{}, &comment));
             }
 
             Some(nickname) => nickname,

@@ -1,6 +1,7 @@
 use std::{sync::{Mutex, Arc}, any::Any};
 use crate::{server_app::server_lib::{SharedChannelRepo, SharedClientRepo, Server}};
 use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
 use super::CommandType;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -11,26 +12,22 @@ pub struct Names {
 
 impl CommandType for Names {
     fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        channel_repository: SharedChannelRepo, _client_id: usize) -> Vec<CommandResult> {
+        channel_repository: SharedChannelRepo, _client_id: usize) -> Result<Vec<CommandResult>, BiblicalError> {
         let mut results = vec![];
         let display_channelless_users = self.channels.is_none();
-        let channels_to_display = self.select_channel_names(
-            channel_repository.clone(),
-            self.channels.clone());
+        let channel_repository_lock = channel_repository.read().map_err(|err| -> BE {BE::new(err, "Poisoned Channel Repository")})?;
 
-        for channel in channels_to_display {
-            if let Some (result) = self.list_nicknames_channel(
-                channel_repository.clone(), channel.clone()){
-                results.push(result);
-            }
-            results.push(cr::rpl_endofnames(channel))
+        for channel in channel_repository_lock.as_iter(){
+            results.push(channel.list_nicknames());
+            results.push(cr::rpl_endofnames(channel.name.clone()));
         }
 
         if display_channelless_users{
-            results.extend(self.list_channelless_nicknames(client_repository.clone(), channel_repository.clone()))
+            let channelless_users_result = self.list_channelless_nicknames(client_repository.clone(), channel_repository.clone())?;
+            results.extend(channelless_users_result);
         }
 
-        results
+        Ok(results)
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -39,7 +36,7 @@ impl CommandType for Names {
 }
 
 impl Names {
-    fn select_channel_names(
+    /*fn select_channel_names(
         &self, 
         channel_repository: SharedChannelRepo,
         channels: Option<Vec<String>>) -> Vec<String>{
@@ -54,22 +51,29 @@ impl Names {
                 channels_to_display
             }
         }
-    }
+    }*/
 
     fn list_channelless_nicknames(
         &self,
         client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo
-    ) -> Vec<CommandResult>{
+    ) -> Result<Vec<CommandResult>, BiblicalError>{
 
         let mut channellesnicknames = vec![];
-        for client in client_repository.read().unwrap().as_iter() {
+        for client in client_repository.read().map_err(|err| -> BE {BE::new(err, "Poisoned Client Repository")})?.as_iter() {
             if !client.is_valid() {
                 continue;
             }
-            let nickname = client.get_nickname().unwrap();
+            let nickname = match client.get_nickname(){
+                None => {
+                    let comment = format!("No nickname for client {:?}", client.clone());
+                    return Err(BE::new(CustomError{}, &comment));
+                }
+
+                Some(nickname) => nickname,
+            };
             let mut is_channelless = true;
-            for channel in channel_repository.read().unwrap().as_iter() {
+            for channel in channel_repository.read().map_err(|err| -> BE {BE::new(err, "Poisoned Channel Repository")})?.as_iter() {
                 if channel.user_in_channel(nickname.clone()) {
                     is_channelless = false;
                 }
@@ -78,20 +82,20 @@ impl Names {
                 channellesnicknames.push(nickname.clone())
             }
         }
-        vec![
+        Ok(vec![
             cr::rpl_namreply("*".to_string(), channellesnicknames),
             cr::rpl_endofnames("*".to_string()),
-        ]
+        ])
     }
-
+/*
     fn list_nicknames_channel(
         &self,
         channel_repository: SharedChannelRepo,
         channel_name: String
-    ) -> Option<CommandResult> {
-        match channel_repository.read().unwrap().get_channel_by_name(channel_name){
-            None => None,
-            Some(channel) => Some(channel.list_nicknames())
+    ) -> Result<Option<CommandResult>, BiblicalError> {
+        match channel_repository.read().map_err(|err| -> BE {BE::new(err, "Poisoned Channel Repository")}).get_channel_by_name(channel_name){
+            None => Ok(None),
+            Some(channel) => Ok(Some(channel.list_nicknames()))
         }
-    }
+    }*/
 }
