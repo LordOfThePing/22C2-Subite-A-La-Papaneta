@@ -48,6 +48,9 @@ fn on_activate(app: &Application) {
     let channels: Button = builder
         .object("canalesbutton")
         .expect("Couldn't get canalesbutton");
+    let server: Button = builder
+        .object("serverbutton")
+        .expect("Couldn't get serverbutton");
     let list_box_canales: ListBox = builder
         .object("listcanales")
         .expect("Couldn't get listcanales");
@@ -112,6 +115,11 @@ fn on_activate(app: &Application) {
     channels.connect_clicked(move |_| {
         pipe_aux.send(Event::UiShowChannelsButtonClicked).unwrap();
     });
+    let pipe_aux = sender.clone();
+    server.connect_clicked(move |_| {
+        //Probably change this shit
+        pipe_aux.send(Event::UiServerButtonClicked).unwrap();
+    });
 
     let pipe_aux = sender.clone();
     login_button.connect_clicked(move |_| {
@@ -138,16 +146,20 @@ fn on_activate(app: &Application) {
     let list_box_canales_clone = list_box_canales;
     let list_box_usuarios_clone = list_box_usuarios;
     let label_usuarios_clone = label_usuarios_channel;
-    let mut nameschannel: String = String::from("");
+    let mut currchannel: String = String::from("");
     let window_clone = window.clone();
     let mut channels: Vec<String> = vec![];
     receiver.attach(None, move |msg| {
         match msg {
             Event::MessageFromServer(text) => {
-                let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
-                let (_start, mut end) = buf.bounds();
-                let st = format!("\n{}", text);
-                buf.insert(&mut end, &st);
+                if currchannel == String::from(""){
+                    let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                    let (_start, mut end) = buf.bounds();
+                    let st = format!("\n{}", text);
+                    buf.insert(&mut end, &st);
+                }else{
+                    //Podria guardarse en un log.
+                }
             }
             Event::UiConnectButtonClicked(sv) => match client.connect(sv) {
                 Ok(()) => {
@@ -162,50 +174,12 @@ fn on_activate(app: &Application) {
             Event::UiSendMessageButtonClicked(message) => {
                 if !message.is_empty() {
                     entry_clone.set_text("");
-                    nameschannel = String::from("");
-                    //No dejar q se mande PART / Cuando se manda QUIT cerrar window
-                    let message_command = parse_client_message(message);
-                    match message_command[0].as_str() {
-                        "QUIT" => {
-                            let message = match message_command.len() {
-                                1 => message_command[0].clone(),
-                                _ => {
-                                    format!("{} {}", message_command[0], message_command[1])
-                                }
-                            };
-
-                            client.write(message).unwrap();
-                            window_clone.close();
-                        }
-                        "PART" => {
-                            let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
-                            let (_start, mut end) = buf.bounds();
-                            let st = String::from(
-                                "\n [UI] No se puede usar comando PART desde terminal",
-                            );
-                            buf.insert(&mut end, &st);
-                        }
-                        _ => {
-                            let mensaje = if message_command.len() > 1 {
-                                format!("{} {}", message_command[0], message_command[1])
-                            } else {
-                                message_command[0].clone()
-                            };
-                            match client.write(mensaje.clone()) {
-                                Ok(()) => {
-                                    println!("Mensaje enviado");
-                                    let buf =
-                                        respuesta_clone.buffer().expect("Couldn't get buffer");
-                                    let (_start, mut end) = buf.bounds();
-                                    let st = format!("\n --> {}", mensaje);
-                                    buf.insert(&mut end, &st);
-                                }
-                                Err(_e) => {
-                                    println!("Error al enviar mensaje");
-                                }
-                            }
-                        }
+                    if currchannel == String::from(""){
+                        pipe_aux.send(Event::UiSendMessageToServer(message)).unwrap();
+                    }else {
+                        pipe_aux.send(Event::UiSendMessageToChannel(currchannel.clone(), message)).unwrap();
                     }
+
                 }
             }
             Event::UiLoginButtonClicked(nickname, password) => {
@@ -244,7 +218,7 @@ fn on_activate(app: &Application) {
                     //Si el nombre del channel es mayor a 8 letras acortamos y ponemos el completo en tooltip
                     client.join_channel(channel.clone());
                     let botoncanal =
-                        create_channel_button(channel, entry_clone.clone(), pipe_aux.clone());
+                        create_channel_button(channel, pipe_aux.clone());
                     list_box_canales_clone.add(&botoncanal);
                 }
             }
@@ -259,14 +233,24 @@ fn on_activate(app: &Application) {
                 client.part_channel(idx as usize);
                 let message = format!("PART {}", channel);
                 client.write(message).unwrap();
+                match pipe_aux.send(Event::UiServerButtonClicked) {
+                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Err(_) => println!("Error al enviar al pipe"),
+                }
+
             }
             Event::UiNamesChannelButtonClicked(channel) => {
+                if currchannel != channel {
+                    match pipe_aux.send(Event::MessageChannelButtonClicked(channel.clone())) {
+                        Ok(()) => println!("Mensaje enviado al pipe"),
+                        Err(_) => println!("Error al enviar al pipe"),
+                    }
+                }
                 let message = format!("NAMES {}", channel);
-                nameschannel = channel;
                 client.write(message).unwrap();
             }
             Event::NamesMessage(channel, users) => {
-                if channel == nameschannel {
+                if channel == currchannel {
                     let tooltiptext = format!("Usuarios en {}", channel.clone());
                     label_usuarios_clone.set_tooltip_text(Some(tooltiptext.clone().as_str()));
                     if channel.len() > 8 {
@@ -306,6 +290,99 @@ fn on_activate(app: &Application) {
                     }
                 }
             }
+            Event::MessageChannelButtonClicked(channel) => {
+                currchannel = channel;
+                let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                buf.set_text("");
+            }
+            Event::MessageFromChannel(user, channel, message) => {
+                if currchannel == channel {
+                    let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                    let (_start, mut end) = buf.bounds();
+                    let st = format!("\n{}:{}", user,message);
+                    buf.insert(&mut end, &st);
+                }else if currchannel == String::from(""){
+                    let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                    let (_start, mut end) = buf.bounds();
+                    let st = format!("\n{} (via {}):{}", user,channel, message);
+                    buf.insert(&mut end, &st);
+                }else{
+                    //Si el mensaje no es del channel actual no lo mostramos, podriamos guardarlo en un log
+                }
+
+            }
+            Event::MessageFromUser(user, message) => {
+                if currchannel == String::from(""){
+                    let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                    let (_start, mut end) = buf.bounds();
+                    let st = format!("\n{}:{}", user, message);
+                    buf.insert(&mut end, &st);
+                }else{
+                    //Podria guardarse en un log.
+                }
+            }
+            Event::UiSendMessageToServer(message) => {
+                let message_command = parse_client_message(message);
+                match message_command[0].as_str() {
+                    "QUIT" => {
+                        let message = match message_command.len() {
+                            1 => message_command[0].clone(),
+                            _ => {
+                                format!("{} {}", message_command[0], message_command[1])
+                            }
+                        };
+
+                        client.write(message).unwrap();
+                        window_clone.close();
+                    }
+                    "PART" => {
+                        let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                        let (_start, mut end) = buf.bounds();
+                        let st = String::from(
+                            "\n [UI] No se puede usar comando PART desde terminal",
+                        );
+                        buf.insert(&mut end, &st);
+                    }
+                    _ => {
+                        let mensaje = if message_command.len() > 1 {
+                            format!("{} {}", message_command[0], message_command[1])
+                        } else {
+                            message_command[0].clone()
+                        };
+                        match client.write(mensaje.clone()) {
+                            Ok(()) => {
+                                println!("Mensaje enviado");
+                                let buf =
+                                    respuesta_clone.buffer().expect("Couldn't get buffer");
+                                let (_start, mut end) = buf.bounds();
+                                let st = format!("\n --> {}", mensaje);
+                                buf.insert(&mut end, &st);
+                            }
+                            Err(_e) => {
+                                println!("Error al enviar mensaje");
+                            }
+                        }
+                    }
+                }
+            }
+            Event::UiSendMessageToChannel(channel, message) => {
+                let mensaje = format!("PRIVMSG {} :{}", channel, message);
+                let buf =
+                    respuesta_clone.buffer().expect("Couldn't get buffer");
+                let (_start, mut end) = buf.bounds();
+                let st = format!("\n --> {}", message);
+                buf.insert(&mut end, &st);
+                client.write(mensaje).unwrap();
+            }
+            Event::UiServerButtonClicked => {
+                currchannel = String::from("");
+                let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                buf.set_text("");
+                label_usuarios_clone.set_label("Usuarios");
+                for widget in list_box_usuarios_clone.children() {
+                    list_box_usuarios_clone.remove(&widget);
+                }
+            }
         }
         // Returning false here would close the receiver
         // and have senders fail
@@ -316,27 +393,26 @@ fn on_activate(app: &Application) {
 
 fn create_channel_button(
     channel: String,
-    entry: gtk::Entry,
     pipe: glib::Sender<Event>,
 ) -> gtk::MenuButton {
     let botoncanal = gtk::MenuButton::new();
-    if channel.len() > 8 {
-        let channel_aux = &channel.as_str()[..7];
+    if channel.len() > 11 {
+        let channel_aux = &channel.as_str()[..9];
         let a = format! {"{}..", channel_aux};
         botoncanal.set_label(a.as_str());
         botoncanal.set_tooltip_text(Some(channel.clone().as_str()));
     } else {
         botoncanal.set_label(channel.as_str());
     }
+
     let menu = Menu::new();
     let message = MenuItem::with_label("Message");
     let part = MenuItem::with_label("Part");
     let names = MenuItem::with_label("Names");
-    let aux = entry;
     let channel_aux = channel.clone();
+    let pipe_aux2 = pipe.clone();
     message.connect_activate(move |_| {
-        let respuesta = format! {"PRIVMSG {} :",channel_aux};
-        aux.set_text(respuesta.as_str());
+        pipe_aux2.send(Event::MessageChannelButtonClicked(channel_aux.clone())).unwrap();
     });
     let pipe_aux2 = pipe.clone();
     let channel_aux = channel.clone();

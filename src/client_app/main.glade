@@ -17,6 +17,7 @@
             <child>
               <object class="GtkButton" id="canalesbutton">
                 <property name="label" translatable="yes">Canales</property>
+                <property name="width-request">74</property>
                 <property name="visible">True</property>
                 <property name="can-focus">True</property>
                 <property name="receives-default">True</property>
@@ -26,6 +27,21 @@
                 <property name="expand">True</property>
                 <property name="fill">True</property>
                 <property name="position">0</property>
+              </packing>
+            </child>
+            <child>
+              <object class="GtkButton" id="serverbutton">
+                <property name="label" translatable="yes">Server</property>
+                <property name="width-request">74</property>
+                <property name="visible">True</property>
+                <property name="can-focus">True</property>
+                <property name="receives-default">True</property>
+                <property name="tooltip-text" translatable="yes">Volver a terminal con server</property>
+              </object>
+              <packing>
+                <property name="expand">True</property>
+                <property name="fill">True</property>
+                <property name="position">1</property>
               </packing>
             </child>
           </object>

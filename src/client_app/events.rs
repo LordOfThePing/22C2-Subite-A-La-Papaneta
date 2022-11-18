@@ -11,4 +11,10 @@ pub enum Event {
     UiPartChannelButtonClicked(String),
     UiNamesChannelButtonClicked(String),
     NamesMessage(String, String),
+    MessageChannelButtonClicked(String),
+    MessageFromChannel(String, String, String),
+    MessageFromUser(String, String),
+    UiSendMessageToChannel(String, String),
+    UiSendMessageToServer(String),
+    UiServerButtonClicked
 }
