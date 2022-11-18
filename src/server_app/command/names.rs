@@ -32,10 +32,10 @@ impl CommandType for Names {
 
         results
     }
-
     fn as_any(&self) -> &dyn Any {
         self
     }
+
 }
 
 impl Names {

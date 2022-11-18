@@ -56,9 +56,9 @@ impl CommandType for Who {
                             if !client.is_valid() || sender_nick == cur_nickname {
                                 continue;
                             }
+                            nicknames.push(cur_nickname);
                         }
                     }
-                    nicknames.push(cur_nickname);
                 }
             },
         }
@@ -70,5 +70,8 @@ impl CommandType for Who {
         vec.push(cr::rpl_endofwho());
         Ok(vec)
       
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
     }
 }

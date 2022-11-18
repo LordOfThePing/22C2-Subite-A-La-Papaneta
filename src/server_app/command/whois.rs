@@ -60,4 +60,8 @@ impl CommandType for WhoIs {
         Ok(vec)
     }
 
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
 }

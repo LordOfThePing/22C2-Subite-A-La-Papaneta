@@ -1,4 +1,4 @@
-use crate::server_app::client_info::ClientInfo;
+use crate::server_app::client_info::ClientInfo; 
 use crate::server_app::biblical_error::*;
 pub type ThreadSafeClientRepo = dyn ClientRepository + Send + Sync;
 
@@ -13,4 +13,3 @@ pub trait ClientRepository {
     fn remove_by_id(&mut self, id: usize, reason: String) -> Result<(), BiblicalError>;
     fn as_iter(&self) -> Box<dyn Iterator<Item = ClientInfo>>;
 }
-

@@ -50,6 +50,10 @@ impl CommandType for PrivMsg {
 
         Ok(results)
     }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
 }
 
 impl PrivMsg {

@@ -51,7 +51,6 @@ impl Command {
 pub trait CommandType {
     fn execute(&self, server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo, client_id: usize) -> Result<Vec<CommandResult>, BiblicalError>;
-    fn as_any(&self) -> &dyn Any where Self: Sized {
-        self
-    }
+    
+        fn as_any(&self) -> &dyn Any;
 }

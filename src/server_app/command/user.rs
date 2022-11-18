@@ -17,12 +17,12 @@ pub struct User {
 impl CommandType for User {
     fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
         _channel_repository: SharedChannelRepo, client_id: usize) -> Result<Vec<CommandResult>, BiblicalError> {
-        let clients = clint_repository.write().map_err(|err|
+        let clients = client_repository.write().map_err(|err|
             -> BE {BE::new(err, "Poisoned Client Repository")})?;
 
         match clients.get_client_mut_by_id(client_id){
-            None => Ok(vec![cr::err_noclient()]),
-            Some(client) => {
+            Err(_) => Ok(vec![cr::err_noclient()]),
+            Ok(client) => {
                 if client.get_nickname().is_none(){
                     return Ok(vec![cr::err_nonickname()]);
                 }
@@ -39,7 +39,6 @@ impl CommandType for User {
             }
         }
     }
-
     fn as_any(&self) -> &dyn Any {
         self
     }

@@ -2,7 +2,7 @@ use std::{sync::{Mutex, Arc}, any::Any};
 use crate::{server_app::server_lib::{SharedChannelRepo, SharedClientRepo, Server}};
 use crate::server_app::channel::Channel;
 use crate::command_result::{self as cr, CommandResult};
-use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
 use super::CommandType;
 
 
@@ -33,6 +33,10 @@ impl CommandType for Join {
         }
         Ok(results)
     }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
 }
 
 impl Join {
@@ -48,6 +52,7 @@ impl Join {
         let clients = client_repository.read().map_err(|err|
             -> BE {BE::new(err, "Poisoned Client Repository")})?;
         let client = clients.get_client_by_id(client_id)?;
+        
         let mut channels = channel_repository.write().map_err(|err|
                -> BE {BE::new(err, "Poisoned Channel Repository")})?;
         let mut results = vec![];

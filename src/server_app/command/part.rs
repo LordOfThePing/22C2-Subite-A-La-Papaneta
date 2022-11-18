@@ -27,10 +27,10 @@ impl CommandType for Part {
         //No se parsearon canales?
         //cr::err_needmoreparams("PART".to_string())
     }
-
     fn as_any(&self) -> &dyn Any {
         self
     }
+    
 }
 
 impl Part{

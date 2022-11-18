@@ -31,4 +31,8 @@ impl CommandType for Nick {
             }
         Ok(result)
     }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
 }

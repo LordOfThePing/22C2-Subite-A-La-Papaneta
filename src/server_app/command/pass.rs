@@ -21,4 +21,8 @@ impl CommandType for Pass {
         results.push(cr::ok());
         Ok(results)
     }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
 }
