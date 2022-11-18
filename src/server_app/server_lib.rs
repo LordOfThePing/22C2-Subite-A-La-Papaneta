@@ -77,11 +77,11 @@ impl Server {
         }
     }
     
-    pub fn run(self) -> std::io::Result<()> {
+    pub fn run(self) -> Result<(), BiblicalError> {
         //Crea el server en la adress pasada por parametro
         let client_repository = self.clients.clone();
         let client_repository_aux = Arc::clone(&client_repository);
-        let pool = ThreadPool::new(self.num_of_workers).unwrap();
+        let pool = ThreadPool::new(self.num_of_workers)?;
         let channel_repository = self.channels.clone();
         let address = self.addresses[0].clone();
         let server = Arc::new(Mutex::new(self));
@@ -117,27 +117,23 @@ impl Server {
 
                 let sender_client = client_repo_aux
                     .read()
-                    .unwrap()
-                    .get_client_by_id(client_id)
-                    .unwrap()
+                    .map_err(|err| -> BE {BE::new(err, "Poisoned Client Repo")})?
+                    .get_client_by_id(client_id)?
                     .sender_client
                     .lock()
-                    .unwrap()
+                    .map_err(|err| -> BE {BE::new(err, "Poisoned Sender Client")})?
                     .clone();
-                
-                match sender_client.send(ServerResponse::Result(results?)) {
-                    Ok(_) => {}
-                    Err(_) => {
-                        println!("[SERVER] Connection error with Client {client_id}");
-                        server_aux
-                            .lock()
-                            .unwrap()
-                            .quit_user(client_id, "Connection Error".to_string());
-                    }
+
+                if let Err(_) = sender_client.send(ServerResponse::Result(results?)) {
+                    println!("[SERVER] Connection error with Client {client_id}");
+                    server_aux
+                        .lock()
+                        .map_err(|err| -> BE {BE::new(err, "Poisoned Server")})?
+                        .quit_user(client_id, "Connection Error".to_string())?;
                 }
 
                 Ok(())
-            });
+            })?;
         }
         Ok(())
     }
@@ -161,15 +157,14 @@ impl Server {
         &mut self,
         channel_name: String,
         client_id: usize,
-    ) -> CommandResult {
+    ) -> Result<CommandResult, BiblicalError> {
         let client = self
             .clients
             .read()
-            .unwrap()
-            .get_client_by_id(client_id)
-            .unwrap()
+            .map_err(|err| -> BE {BE::new(err, "Poisoned Client Repo")})?
+            .get_client_by_id(client_id)?
             .clone();
-        let mut channels = self.channels.write().unwrap();
+        let mut channels = self.channels.write().map_err(|err| -> BE {BE::new(err, "Poisoned Channel Repo")})?;
         let mut channel_to_delete = None;
         let mut result = cr::ok();
         for channel in channels.as_iter_mut() {
@@ -183,12 +178,12 @@ impl Server {
         drop(channels);
         match channel_to_delete{
             None => {
-                cr::err_nosuchchannel(channel_name)
+                Ok(cr::err_nosuchchannel(channel_name))
             },
             Some(name) => {
-                let mut channels = self.channels.write().unwrap();
-                channels.remove_by_name(name).unwrap();
-                result
+                let mut channels = self.channels.write().map_err(|err| -> BE {BE::new(err, "Poisoned Channel Repo")})?;
+                channels.remove_by_name(name)?;
+                Ok(result)
             }
         }
 

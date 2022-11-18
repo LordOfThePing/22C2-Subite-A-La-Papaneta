@@ -10,9 +10,9 @@ pub struct ThreadPool {
 type Job = Box<dyn FnOnce() -> Result<(), BiblicalError> + Send>;
 
 impl ThreadPool {
-    pub fn new(size: usize) -> Result<ThreadPool, String> {
+    pub fn new(size: usize) -> Result<ThreadPool, BiblicalError> {
         if size == 0 {
-            return Err("Size0 Thread Pool Attempt".to_string());
+            return Err(BE::new(CustomError{}, "Size0 Thread Pool Attempt"));
         }
 
         let (sender, receiver) = mpsc::channel();
@@ -39,8 +39,8 @@ impl ThreadPool {
 }
 
 struct Worker {
-    _id: usize,
-    _thread: thread::JoinHandle<Result<(), BiblicalError>>,
+    id: usize,
+    thread: thread::JoinHandle<Result<(), BiblicalError>>,
 }
 
 impl Worker {
@@ -54,8 +54,8 @@ impl Worker {
         });
 
         Worker {
-            _id: id,
-            _thread: thread,
+            id,
+            thread,
         }
     }
 }

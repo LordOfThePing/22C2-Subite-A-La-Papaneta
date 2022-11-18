@@ -28,7 +28,8 @@ impl CommandType for Quit {
             None => nickname,
         };
         let mut sv = server.lock().map_err(|err| -> BE {BE::new(err, "Poisoned Server")})?;
-        Ok(vec![sv.quit_user(client_id as usize, msg)])
+        let result = sv.quit_user(client_id as usize, msg)?;
+        Ok(vec![result])
     }
 
     fn as_any(&self) -> &dyn Any {
