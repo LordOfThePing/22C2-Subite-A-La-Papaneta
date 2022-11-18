@@ -1,6 +1,7 @@
 use std::{sync::{Mutex, Arc}, any::Any};
 use crate::{command_result::{CommandResult}, server_app::server_lib::{Server, SharedClientRepo}};
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
+use crate::server_app::server_lib::SharedChannelRepo;
 use super::CommandType;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -10,13 +11,13 @@ pub struct Quit {
 
 impl CommandType for Quit {
     fn execute(&self, server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        _channel_repository: SharedClientRepo, client_id: usize) -> Result<Vec<CommandResult>, BiblicalError> {
+        _channel_repository: SharedChannelRepo, client_id: usize) -> Result<Vec<CommandResult>, BiblicalError> {
         let client_repository = client_repository.read().map_err(|err| -> BE {BE::new(err, "Poisoned Client Repository")})?;
         let client = client_repository.get_client_by_id(client_id)?;
         let nickname = match client.get_nickname() {
             None => {
-                let comment = format!("No nickname for client {:?}", client.clone()).as_str();
-                return Err(BE::new(CustomError{}, comment))
+                let comment = format!("No nickname for client {:?}", client.clone());
+                return Err(BE::new(CustomError{}, &comment))
             },
             Some(n) => n,
         };

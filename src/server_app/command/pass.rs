@@ -16,7 +16,7 @@ impl CommandType for Pass {
             -> BE {BE::new(err, "Poisoned Client Repository")})?;
 
         let mut results = vec![];
-        let mut client = clients.get_client_mut_by_id(client_id)?;
+        let client = clients.get_client_mut_by_id(client_id)?;
         client.set_password(Some(self.password.clone()));
         results.push(cr::ok());
         Ok(results)

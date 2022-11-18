@@ -1,8 +1,6 @@
-use std::sync::RwLock;
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
 use std::option::Option;
-use crate::server_app::repository::client_repository;
 use ErrorType::*;
 
 #[derive(Debug)]
@@ -14,11 +12,6 @@ pub struct BiblicalError {
 
 #[derive(Debug, Clone)]
 pub enum ErrorType{
-    Channel,
-    Poisoned,
-    Connection,
-    NoClient,
-    NoNickname,
     Other,
 }
 
@@ -43,9 +36,7 @@ impl BiblicalError{
             false => Some(comment.to_string()),
         };
 
-        let err_type = match error{
-            PoisonError => Poisoned,
-            SendError => Channel,
+        let err_type = match &error{
             _ => Other
         };
 

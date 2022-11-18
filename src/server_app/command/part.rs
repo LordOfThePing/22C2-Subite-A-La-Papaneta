@@ -12,7 +12,7 @@ pub struct Part {
 
 impl CommandType for Part {
     fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult> {
+        channel_repository: SharedChannelRepo, client_id: usize) -> Result<Vec<CommandResult>, BiblicalError> {
         let mut results = vec![];
         for channel in &self.channels {
             results.push(
@@ -20,10 +20,10 @@ impl CommandType for Part {
                     client_repository.clone(),
                     channel_repository.clone(),
                     channel.to_string(),
-                    client_id)
+                    client_id)?
             );
         }
-        results
+        Ok(results)
         //No se parsearon canales?
         //cr::err_needmoreparams("PART".to_string())
     }
@@ -40,7 +40,7 @@ impl Part{
         channel_repository: SharedChannelRepo,
         channel_name: String,
         client_id: usize
-    ) -> CommandResult {
+    ) -> Result<CommandResult, BiblicalError> {
         let clients = client_repository.read().map_err(|err|
             -> BE {BE::new(err, "Poisoned Client Repository")})?;
         let client = clients.get_client_by_id(client_id)?;
@@ -51,14 +51,14 @@ impl Part{
         let mut channel_to_delete = None;
         let result;
         match channels.get_channel_mut_by_name(channel_name.clone()){
-            Some(c) => {
+            Ok(c) => {
                 result = c.part_client(&client);
                 if c.is_empty(){
                     channel_to_delete = Some(c.name.clone());
                 }
             }
-            None => {
-                return cr::err_nosuchchannel(channel_name);
+            Err(_) => {
+                return Ok(cr::err_nosuchchannel(channel_name));
             }
         }
         
@@ -68,6 +68,6 @@ impl Part{
                 -> BE {BE::new(err, "Poisoned Channel Repository")})?;
             channels.remove_by_name(name)?;
         }
-        result
+        Ok(result)
     }
 }

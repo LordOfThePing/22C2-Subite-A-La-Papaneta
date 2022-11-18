@@ -1,12 +1,13 @@
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
+use crate::server_app::biblical_error::BiblicalError;
 
 pub struct ThreadPool {
     _workers: Vec<Worker>,
     sender: mpsc::Sender<Job>,
 }
 
-type Job = Box<dyn FnOnce() + Send>;
+type Job = Box<dyn FnOnce() -> Result<(), BiblicalError> + Send>;
 
 impl ThreadPool {
     pub fn new(size: usize) -> Result<ThreadPool, String> {
@@ -30,7 +31,7 @@ impl ThreadPool {
 
     pub fn execute<F>(&self, f: F)
     where
-        F: FnOnce() + Send + 'static,
+        F: FnOnce() -> Result<(), BiblicalError>  + Send + 'static,
     {
         let job = Box::new(f);
         self.sender.send(job).unwrap();
@@ -39,15 +40,17 @@ impl ThreadPool {
 
 struct Worker {
     _id: usize,
-    _thread: thread::JoinHandle<()>,
+    _thread: thread::JoinHandle<Result<(), BiblicalError>>,
 }
 
 impl Worker {
     fn new(id: usize, receiver: Arc<Mutex<mpsc::Receiver<Job>>>) -> Worker {
-        let thread = thread::spawn(move || loop {
-            let job = receiver.lock().unwrap().recv().unwrap();
-            // worker runs the Command
-            job();
+        let thread = thread::spawn(move || -> Result<(), BiblicalError> {
+            loop {
+                let job = receiver.lock().unwrap().recv().unwrap();
+                // worker runs the Command
+                job()?;
+            };
         });
 
         Worker {

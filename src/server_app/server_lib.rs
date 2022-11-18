@@ -9,6 +9,7 @@ use super::client_info::ClientInfo;
 use super::repository::client_repository::{ClientRepository, ThreadSafeClientRepo};
 use super::repository::channel_repository::{ChannelRepository, ThreadSafeChanRepo};
 use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::biblical_error::BiblicalError;
 use super::thread_pool::ThreadPool;
 
 pub struct Server {
@@ -100,7 +101,7 @@ impl Server {
             let server_aux = Arc::clone(&server);
             let client_repo_aux = Arc::clone(&client_repository);
             let channel_repo_aux = Arc::clone(&channel_repository);
-            pool.execute(move || {
+            pool.execute(move || -> Result<(), BiblicalError> {
                 let command_obj = bnfparser::parse(cmd.clone());
                 let results = match command_obj {
                     Ok(mut cmd) => {
@@ -108,10 +109,10 @@ impl Server {
                         let server = Arc::clone(&server_aux);
                         match &this.client_id {
                             Some(c_id) => this.executable.execute(server, client_repo_aux.clone(), channel_repo_aux.clone(), *c_id),
-                            _ => vec![cr::err_noclient()],
+                            _ => Ok(vec![cr::err_noclient()]),
                         }
                     },
-                    Err(parsing_error) => vec![parsing_error],
+                    Err(parsing_error) => Ok(vec![parsing_error]),
                 };
 
                 let sender_client = client_repo_aux
@@ -124,7 +125,7 @@ impl Server {
                     .unwrap()
                     .clone();
                 
-                match sender_client.send(ServerResponse::Result(results)) {
+                match sender_client.send(ServerResponse::Result(results?)) {
                     Ok(_) => {}
                     Err(_) => {
                         println!("[SERVER] Connection error with Client {client_id}");
@@ -134,6 +135,8 @@ impl Server {
                             .quit_user(client_id, "Connection Error".to_string());
                     }
                 }
+
+                Ok(())
             });
         }
         Ok(())

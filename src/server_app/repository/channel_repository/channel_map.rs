@@ -1,5 +1,5 @@
 use std::{collections::HashMap, vec::IntoIter};
-use crate::server_app::{client_info::ClientInfo, biblical_error::{CustomError, BiblicalError, BiblicalError as BE}};
+use crate::server_app::{biblical_error::{CustomError, BiblicalError, BiblicalError as BE}};
 
 use crate::server_app::channel::Channel;
 
@@ -25,8 +25,8 @@ impl ChannelRepository for ChannelMap {
     fn get_channel_mut_by_id(&mut self, id: usize) -> Result<&mut Channel, BiblicalError> {
         match self.channels.get_mut(&id){
             None => {
-                let comment = format!("No channel with id {id} in repository").as_str();
-                Err(BE::new(CustomError{}, comment))
+                let comment = format!("No channel with id {id} in repository");
+                Err(BE::new(CustomError{}, &comment))
             }
             Some (channel) => Ok(channel),
             }
@@ -35,8 +35,8 @@ impl ChannelRepository for ChannelMap {
     fn get_channel_by_id(&self, id: usize) -> Result<&Channel, BiblicalError> {
         match self.channels.get(&id){
             None => {
-                let comment = format!("No channel with id {id} in repository").as_str();
-                Err(BE::new(CustomError{}, comment))
+                let comment = format!("No channel with id {id} in repository");
+                Err(BE::new(CustomError{}, &comment))
             },
             Some(channel) => Ok(channel),
         }
@@ -50,8 +50,8 @@ impl ChannelRepository for ChannelMap {
             }
 
             false => {
-                let comment = format!("No channel with id {id} in repository").as_str();
-                Err(BE::new(CustomError{}, comment))
+                let comment = format!("No channel with id {id} in repository");
+                Err(BE::new(CustomError{}, &comment))
             }
         }
     }
@@ -91,8 +91,8 @@ impl ChannelRepository for ChannelMap {
             self.channels.remove(&id);
             Ok(())
         } else {
-            let comment = format!("No channel with name {name} in repository").as_str();
-            Err(BE::new(CustomError{}, comment))
+            let comment = format!("No channel with name {name} in repository");
+            Err(BE::new(CustomError{}, &comment))
         }
     }
 
@@ -106,8 +106,8 @@ impl ChannelRepository for ChannelMap {
                 return Ok(v);
             }
         }
-        let comment = format!("No channel with name {name} in repository").as_str();
-        Err(BE::new(CustomError{}, comment))
+        let comment = format!("No channel with name {name} in repository");
+        Err(BE::new(CustomError{}, &comment))
     }
 
     fn get_channel_mut_by_name(&mut self, name: String) -> Result<&mut Channel, BiblicalError>{
@@ -116,7 +116,7 @@ impl ChannelRepository for ChannelMap {
                 return Ok(v);
             }
         }
-        let comment = format!("No channel with name {name} in repository").as_str();
-        Err(BE::new(CustomError{}, comment))
+        let comment = format!("No channel with name {name} in repository");
+        Err(BE::new(CustomError{}, &comment))
     }
 }

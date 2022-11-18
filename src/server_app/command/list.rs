@@ -27,12 +27,8 @@ impl CommandType for List {
     fn as_any(&self) -> &dyn Any {
         self
     }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
 }
-
+/*
 impl List {
     fn execute_old(&self, _server: Arc<Mutex<Server>>, _client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo, _client_id: usize) -> Result<Vec<CommandResult>,BiblicalError> {
@@ -82,3 +78,4 @@ impl List {
             Ok(channel.list())
     }
 }
+*/

@@ -2,6 +2,7 @@
 use std::{sync::{Mutex, Arc}, any::Any};
 use crate::{server_app::server_lib::{SharedChannelRepo, SharedClientRepo, Server}};
 use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::biblical_error::{BiblicalError, BiblicalError as BE};
 use super::CommandType;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -12,24 +13,24 @@ pub struct Oper {
 
 impl CommandType for Oper {
     fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        _channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult> {
-        match client_repository.write().unwrap().get_client_mut_by_id(client_id){
-            None => vec![cr::err_noclient()],
-            Some(client) => {
-                if client.get_nickname().is_none(){
-                    return vec![cr::err_nonickname()];
+        _channel_repository: SharedChannelRepo, client_id: usize) -> Result<Vec<CommandResult>, BiblicalError> {
+
+        let mut client_repository = client_repository.write().map_err(|err|
+            -> BE {BE::new(err, "Poisoned Client Repository")})?;
+
+
+        let client = client_repository.get_client_mut_by_id(client_id)?;
+        match (client.get_nickname(), client.get_password()){
+            (Some(nick), Some(pass)) => {
+                if pass == self.password && nick == self.username{
+                    client.set_operator();
+                    return Ok(vec![cr::ok()]);
                 }
-                if client.get_password().is_none(){
-                    return vec![cr::err_nopassword()];
-                }
-                if client.get_password().unwrap() != self.password
-                    || client.get_username().unwrap() != self.username {
-                    return vec![cr::err_passwdmismatch()];
-                }
-                client.set_operator();
-                vec![cr::ok()]   
             }
+            _ => {}
         }
+
+        Ok(vec![cr::err_passwdmismatch()])
     }
     fn as_any(&self) -> &dyn Any {
         self

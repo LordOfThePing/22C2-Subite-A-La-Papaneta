@@ -19,8 +19,8 @@ impl ClientRepository for ClientVector {
     fn get_client_mut_by_id(&mut self, id: usize) -> Result<&mut ClientInfo, BiblicalError> {
         match self.clients.get_mut(id - 1 ){
             None => {
-                let comment = format!("No client with id {id} in repository").as_str();
-                Err(BE::new(CustomError{}, comment))
+                let comment = format!("No client with id {id} in repository");
+                Err(BE::new(CustomError{}, &comment))
             },
             Some(client) => Ok(client),
         }
@@ -29,8 +29,8 @@ impl ClientRepository for ClientVector {
     fn get_client_by_id(&self, id: usize) -> Result<&ClientInfo, BiblicalError> {
         match self.clients.get(id - 1 ){
             None => {
-                let comment = format!("No client with id {id} in repository").as_str();
-                Err(BE::new(CustomError{}, comment))
+                let comment = format!("No client with id {id} in repository");
+                Err(BE::new(CustomError{}, &comment))
             },
             Some(client) => Ok(client),
         }
@@ -41,8 +41,8 @@ impl ClientRepository for ClientVector {
             .iter()
             .find(|&client| client.get_nickname() == Some(nickname.clone())){
             None => {
-                let comment = format!("No client with nickname {nickname} in repository").as_str();
-                Err(BE::new(CustomError{}, comment))
+                let comment = format!("No client with nickname {nickname} in repository");
+                Err(BE::new(CustomError{}, &comment))
             },
             Some(client) => Ok(client),
         }
@@ -51,10 +51,10 @@ impl ClientRepository for ClientVector {
     fn get_client_mut_by_nickname(&mut self, nickname: String) -> Result<&mut ClientInfo, BiblicalError> {
         match self.clients
             .iter_mut()
-            .find(|&client| client.get_nickname() == Some(nickname.clone())){
+            .find(|client| client.get_nickname() == Some(nickname.clone())){
             None => {
-                let comment = format!("No client with nickname {nickname} in repository").as_str();
-                Err(BE::new(CustomError{}, comment))
+                let comment = format!("No client with nickname {nickname} in repository");
+                Err(BE::new(CustomError{}, &comment))
             },
             Some(client) => Ok(client),
         }

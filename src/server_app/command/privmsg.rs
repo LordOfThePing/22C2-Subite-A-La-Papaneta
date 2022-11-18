@@ -1,4 +1,4 @@
-use std::{sync::{Mutex, Arc}, any::Any, io::Error};
+use std::{sync::{Mutex, Arc}, any::Any};
 use crate::{server_app::{server_lib::{SharedChannelRepo, SharedClientRepo, Server}, client_handler::ServerResponse}};
 use crate::server_app::{channel, client_info::ClientInfo};
 use crate::command_result::{self as cr, CommandResult};
