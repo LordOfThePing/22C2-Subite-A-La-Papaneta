@@ -115,7 +115,7 @@ impl Client {
     }
     pub fn listen(
         &self,
-        wrapped_observers: Vec<Arc<Mutex<ClientViewController>>>,
+        wrapped_observer: Arc<Mutex<ClientViewController>>,
     ) -> Result<JoinHandle<()>, Error> {
         match &self.socket {
             Some(s) => {
@@ -128,10 +128,9 @@ impl Client {
                         match line {
                             Ok(line) => {
                                 println!("Recibido del server: {:?}", line);
-                                for wrapped_observer in wrapped_observers.clone() {
-                                    let mut observer = wrapped_observer.lock().unwrap();
-                                    observer.on_notify(line.clone());
-                                }
+                                let mut observer = wrapped_observer.lock().unwrap();
+                                observer.on_notify(line.clone());
+
                             }
                             Err(e) => {
                                 println!("Se corto la conexion: {:?}", e);

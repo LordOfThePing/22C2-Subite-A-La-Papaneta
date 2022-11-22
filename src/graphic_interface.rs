@@ -135,7 +135,6 @@ fn on_activate(app: &Application) {
     let mut client = client::Client::new();
     let cvc = ClientViewController::new(pipe_aux);
     let cvcarc = Arc::new(Mutex::new(cvc));
-    let vec = vec![cvcarc];
 
     let connect_box_clone = connect_box;
     let chat_box_clone = chat_box;
@@ -188,7 +187,7 @@ fn on_activate(app: &Application) {
                         Ok(_) => {
                             login_box_clone.hide();
                             chat_box_clone.show_all();
-                            client.listen(vec.clone()).unwrap();
+                            client.listen(cvcarc.clone()).unwrap();
                         }
                         Err(e) => {
                             create_error_message(&window_clone, &e.to_string());
