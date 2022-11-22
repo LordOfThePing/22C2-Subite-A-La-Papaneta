@@ -10,12 +10,14 @@ use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::thread::JoinHandle;
+use crate::client_app::channel::Channel;
+
 pub struct Client {
     // username: String,
     // nickname: String,
     pub sv_hostname: Option<String>,
     pub socket: Option<TcpStream>,
-    pub channels: Vec<String>,
+    pub channels: Vec<Channel>,
 }
 
 impl Default for Client {
@@ -77,23 +79,40 @@ impl Client {
     }
 
     pub fn join_channel(&mut self, channel: String) {
-        self.channels.push(channel);
+        self.channels.push(Channel::new(channel));
     }
     pub fn is_in_channel(&self, channel: String) -> bool {
-        self.channels.contains(&channel)
+        self.channels.iter().any(|e| e.name == channel)
     }
     pub fn index_of_channel(&self, channel: String) -> Option<i32> {
         for (idx, c) in self.channels.iter().enumerate() {
-            if c == &channel {
+            if &c.name == &channel {
                 return Some(idx as i32);
             }
         }
         None
     }
+    pub fn add_log_to_channel(&mut self, channel: String, message: String){
+        match self.channels.iter_mut().find(|c| c.name == channel){
+            None => {}
+            Some(c) => {
+                c.add_to_log(message)
+            }
+        }
+    }
     pub fn part_channel(&mut self, index: usize) {
         self.channels.remove(index);
     }
-
+    pub fn get_log_from_channel(&self, channel: String) -> Option<&Vec<String>> {
+        match self.channels.iter().find(|c| c.name == channel){
+            None => {
+                None
+            }
+            Some(c) => {
+                Some(c.get_log())
+            }
+        }
+    }
     pub fn listen(
         &self,
         wrapped_observers: Vec<Arc<Mutex<ClientViewController>>>,
