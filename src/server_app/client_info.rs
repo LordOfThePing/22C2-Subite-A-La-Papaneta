@@ -6,7 +6,7 @@ use std::net::TcpStream;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct ClientInfo {
     pub filepath: String,
     pub username: Option<String>,
@@ -158,8 +158,7 @@ impl ClientInfo {
                 self.realname.as_ref().unwrap()
             )
         } else {
-            format!("ERROR IN USER @{}\n",
-                self.nickname.as_ref().unwrap())
+            format!("ERROR IN USER @{}\n", self.nickname.as_ref().unwrap())
         }
     }
 

@@ -1,7 +1,11 @@
-use std::{sync::{Mutex, Arc}, any::Any};
-use crate::{server_app::server_lib::{SharedChannelRepo, SharedClientRepo, Server}};
-use crate::command_result::{self as cr, CommandResult};
 use super::CommandType;
+use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
+use crate::server_app::server_lib::{Server, SharedChannelRepo, SharedClientRepo};
+use std::{
+    any::Any,
+    sync::{Arc, Mutex},
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct User {
@@ -12,18 +16,26 @@ pub struct User {
     pub realname: String,
 }
 
-
 impl CommandType for User {
-    fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        _channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult> {
-        match client_repository.write().unwrap().get_client_mut_by_id(client_id){
-            None => vec![cr::err_noclient()],
-            Some(client) => {
-                if client.get_nickname().is_none(){
-                    return vec![cr::err_nonickname()]
+    fn execute(
+        &self,
+        _server: Arc<Mutex<Server>>,
+        client_repository: SharedClientRepo,
+        _channel_repository: SharedChannelRepo,
+        client_id: usize,
+    ) -> Result<Vec<CommandResult>, BiblicalError> {
+        let mut clients = client_repository
+            .write()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+
+        match clients.get_client_mut_by_id(client_id) {
+            Err(_) => Ok(vec![cr::err_noclient()]),
+            Ok(client) => {
+                if client.get_nickname().is_none() {
+                    return Ok(vec![cr::err_nonickname()]);
                 }
-                if client.get_password().is_none(){
-                    return vec![cr::err_nopassword()]
+                if client.get_password().is_none() {
+                    return Ok(vec![cr::err_nopassword()]);
                 }
                 client.set_username(
                     self.username.clone(),
@@ -31,11 +43,10 @@ impl CommandType for User {
                     self.servername.clone(),
                     self.realname.clone(),
                 );
-                vec![cr::ok()]   
+                Ok(vec![cr::ok()])
             }
         }
     }
-
     fn as_any(&self) -> &dyn Any {
         self
     }

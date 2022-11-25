@@ -1,8 +1,11 @@
-
-use std::{sync::{Mutex, Arc}, any::Any};
-use crate::{server_app::server_lib::{SharedChannelRepo, SharedClientRepo, Server}};
-use crate::command_result::{self as cr, CommandResult};
 use super::CommandType;
+use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
+use crate::server_app::server_lib::{Server, SharedChannelRepo, SharedClientRepo};
+use std::{
+    any::Any,
+    sync::{Arc, Mutex},
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Part {
@@ -10,58 +13,69 @@ pub struct Part {
 }
 
 impl CommandType for Part {
-    fn execute(&self, _server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult> {
+    fn execute(
+        &self,
+        _server: Arc<Mutex<Server>>,
+        client_repository: SharedClientRepo,
+        channel_repository: SharedChannelRepo,
+        client_id: usize,
+    ) -> Result<Vec<CommandResult>, BiblicalError> {
         let mut results = vec![];
         for channel in &self.channels {
-            results.push(
-                self.remove_client_from_channel(
-                    client_repository.clone(),
-                    channel_repository.clone(),
-                    channel.to_string(),
-                    client_id)
-            );
+            results.push(self.remove_client_from_channel(
+                client_repository.clone(),
+                channel_repository.clone(),
+                channel.to_string(),
+                client_id,
+            )?);
         }
-        results
+        Ok(results)
         //No se parsearon canales?
         //cr::err_needmoreparams("PART".to_string())
     }
-
     fn as_any(&self) -> &dyn Any {
         self
     }
 }
 
-impl Part{
+impl Part {
     fn remove_client_from_channel(
         &self,
         client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
         channel_name: String,
-        client_id: usize
-    ) -> CommandResult {
-        let clients = client_repository.read().unwrap(); 
-        let client = clients.get_client_by_id(client_id).unwrap();
-        let mut channels = channel_repository.write().unwrap();
+        client_id: usize,
+    ) -> Result<CommandResult, BiblicalError> {
+        let clients = client_repository
+            .read()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+        let client = clients.get_client_by_id(client_id)?;
+
+        let mut channels = channel_repository
+            .write()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
+
         let mut channel_to_delete = None;
         let result;
-        match channels.get_channel_mut_by_name(channel_name.clone()){
-            Some(c) => {
+        match channels.get_channel_mut_by_name(channel_name.clone()) {
+            Ok(c) => {
                 result = c.part_client(&client);
-                if c.is_empty(){
+                if c.is_empty() {
                     channel_to_delete = Some(c.name.clone());
                 }
             }
-            None => {
-                return cr::err_nosuchchannel(channel_name);
+            Err(_) => {
+                return Ok(cr::err_nosuchchannel(channel_name));
             }
         }
-        
+
         drop(channels);
-        if let Some(name) = channel_to_delete{
-            let mut channels = channel_repository.write().unwrap();
-            channels.remove_by_name(name).unwrap();
+        if let Some(name) = channel_to_delete {
+            let mut channels = channel_repository
+                .write()
+                .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
+            channels.remove_by_name(name)?;
         }
-        result
+        Ok(result)
     }
 }

@@ -1,11 +1,12 @@
 //use crate::channel::Channel;
-use super::{server_lib::Server};
+use super::server_lib::Server;
 use crate::command_result::{self as cr, CommandResult};
+use crate::server_app::biblical_error::BiblicalError;
+use crate::server_app::server_lib::{SharedChannelRepo, SharedClientRepo};
 use std::{
     any::Any,
-    sync::{Arc, Mutex}
+    sync::{Arc, Mutex},
 };
-use crate::server_app::server_lib::{SharedChannelRepo, SharedClientRepo};
 
 pub mod join;
 pub mod list;
@@ -28,10 +29,18 @@ pub struct Command {
 }
 
 impl Command {
-    pub fn execute(&self, server: Arc<Mutex<Server>>, client_repository: SharedClientRepo, channel_repository: SharedChannelRepo) -> Vec<CommandResult> {
+    pub fn execute(
+        &self,
+        server: Arc<Mutex<Server>>,
+        client_repository: SharedClientRepo,
+        channel_repository: SharedChannelRepo,
+    ) -> Result<Vec<CommandResult>, BiblicalError> {
         match &self.client_id {
-            Some(c_id) => self.executable.execute(server, client_repository, channel_repository, *c_id),
-            _ => vec![cr::err_noclient()],
+            Some(c_id) => {
+                self.executable
+                    .execute(server, client_repository, channel_repository, *c_id)
+            }
+            _ => Ok(vec![cr::err_noclient()]),
         }
     }
 
@@ -47,7 +56,13 @@ impl Command {
 }
 
 pub trait CommandType {
-    fn execute(&self, server: Arc<Mutex<Server>>, client_repository: SharedClientRepo,
-        channel_repository: SharedChannelRepo, client_id: usize) -> Vec<CommandResult>;
+    fn execute(
+        &self,
+        server: Arc<Mutex<Server>>,
+        client_repository: SharedClientRepo,
+        channel_repository: SharedChannelRepo,
+        client_id: usize,
+    ) -> Result<Vec<CommandResult>, BiblicalError>;
+
     fn as_any(&self) -> &dyn Any;
 }

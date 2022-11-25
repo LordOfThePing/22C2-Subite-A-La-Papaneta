@@ -1,3 +1,4 @@
+use crate::server_app::biblical_error::{BiblicalError, BiblicalError as BE, CustomError};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 
@@ -6,12 +7,12 @@ pub struct ThreadPool {
     sender: mpsc::Sender<Job>,
 }
 
-type Job = Box<dyn FnOnce() + Send>;
+type Job = Box<dyn FnOnce() -> Result<(), BiblicalError> + Send>;
 
 impl ThreadPool {
-    pub fn new(size: usize) -> Result<ThreadPool, String> {
+    pub fn new(size: usize) -> Result<ThreadPool, BiblicalError> {
         if size == 0 {
-            return Err("Size0 Thread Pool Attempt".to_string());
+            return Err(BE::new(CustomError {}, "Size0 Thread Pool Attempt"));
         }
 
         let (sender, receiver) = mpsc::channel();
@@ -28,31 +29,38 @@ impl ThreadPool {
         })
     }
 
-    pub fn execute<F>(&self, f: F)
+    pub fn execute<F>(&self, f: F) -> Result<(), BiblicalError>
     where
-        F: FnOnce() + Send + 'static,
+        F: FnOnce() -> Result<(), BiblicalError> + Send + 'static,
     {
         let job = Box::new(f);
-        self.sender.send(job).unwrap();
+        self.sender
+            .send(job)
+            .map_err(|err| -> BE { BE::new(err, "Channel send error") })?;
+        Ok(())
     }
 }
 
 struct Worker {
-    _id: usize,
-    _thread: thread::JoinHandle<()>,
+    id: usize,
+    thread: thread::JoinHandle<Result<(), BiblicalError>>,
 }
 
 impl Worker {
     fn new(id: usize, receiver: Arc<Mutex<mpsc::Receiver<Job>>>) -> Worker {
-        let thread = thread::spawn(move || loop {
-            let job = receiver.lock().unwrap().recv().unwrap();
-            // worker runs the Command
-            job();
+        let thread = thread::spawn(move || -> Result<(), BiblicalError> {
+            loop {
+                let job = match receiver.lock() {
+                    Ok(receiver) => receiver
+                        .recv()
+                        .map_err(|err| -> BE { BE::new(err, "Channel Receiver Error") })?,
+                    Err(err) => return Err(BE::new(err, "Channel Receiver Error")),
+                };
+                // worker runs the Command
+                job()?;
+            }
         });
 
-        Worker {
-            _id: id,
-            _thread: thread,
-        }
+        Worker { id, thread }
     }
 }

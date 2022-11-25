@@ -1,4 +1,7 @@
-use crate::server_app::client_info::ClientInfo;
+use crate::server_app::{
+    biblical_error::{BiblicalError, BiblicalError as BE, CustomError},
+    client_info::ClientInfo,
+};
 
 use super::ClientRepository;
 
@@ -16,73 +19,67 @@ impl ClientRepository for ClientVector {
         self.clients.len()
     }
 
-    fn set_password(&mut self, id: usize, password: String) -> bool {
-        let client = self.get_client_mut_by_id(id);
-        match client {
-            Some(c) => {
-                c.set_password(Some(password));
-                true
+    fn get_client_mut_by_id(&mut self, id: usize) -> Result<&mut ClientInfo, BiblicalError> {
+        match self.clients.get_mut(id - 1) {
+            None => {
+                let comment = format!("No client with id {id} in repository");
+                Err(BE::new(CustomError {}, &comment))
             }
-            None => false,
+            Some(client) => Ok(client),
         }
     }
 
-    fn set_nickname(&mut self, id: usize, nickname: String) -> bool {
-        let client_option = self.get_client_mut_by_id(id);
-        if client_option.is_none() {
-            return false;
-        }
-        let client = client_option.unwrap();
-        match client.get_password() {
-            Some(_) => {
-                client.set_nickname(Some(nickname));
-                true
+    fn get_client_by_id(&self, id: usize) -> Result<&ClientInfo, BiblicalError> {
+        match self.clients.get(id - 1) {
+            None => {
+                let comment = format!("No client with id {id} in repository");
+                Err(BE::new(CustomError {}, &comment))
             }
-            None => false,
+            Some(client) => Ok(client),
         }
     }
 
-    fn set_username(&mut self, _id: usize, _username: String) -> bool {
-        true
-    }
-    fn set_real_name(&mut self, _id: usize, _real_name: String) -> bool {
-        true
-    }
-    fn get_client_mut_by_id(&mut self, id: usize) -> Option<&mut ClientInfo> {
-        self.clients.get_mut(id - 1 )
-    }
-
-    fn get_client_by_id(&self, id: usize) -> Option<&ClientInfo> {
-        self.clients.get(id - 1)
-    }
-
-    fn get_client_by_nickname(&self, nickname: String) -> Option<&ClientInfo> {
-        self.clients
+    fn get_client_by_nickname(&self, nickname: String) -> Result<&ClientInfo, BiblicalError> {
+        match self
+            .clients
             .iter()
             .find(|&client| client.get_nickname() == Some(nickname.clone()))
+        {
+            None => {
+                let comment = format!("No client with nickname {nickname} in repository");
+                Err(BE::new(CustomError {}, &comment))
+            }
+            Some(client) => Ok(client),
+        }
     }
 
-    fn get_client_mut_by_nickname(&mut self, nickname: String) -> Option<&mut ClientInfo> {
-        self.clients
+    fn get_client_mut_by_nickname(
+        &mut self,
+        nickname: String,
+    ) -> Result<&mut ClientInfo, BiblicalError> {
+        match self
+            .clients
             .iter_mut()
             .find(|client| client.get_nickname() == Some(nickname.clone()))
+        {
+            None => {
+                let comment = format!("No client with nickname {nickname} in repository");
+                Err(BE::new(CustomError {}, &comment))
+            }
+            Some(client) => Ok(client),
+        }
     }
 
-    fn remove_by_id(&mut self, id: usize, reason: String) -> Result<(), ()> {
-        match self.get_client_mut_by_id(id) {
-            Some(c) => {
-                c.set_quit_msg(reason);
-                c.soft_delete();
-                Ok(())
-            }
-            _ => Err(()),
-        }
+    fn remove_by_id(&mut self, id: usize, reason: String) -> Result<(), BiblicalError> {
+        let client = self.get_client_mut_by_id(id)?;
+        client.set_quit_msg(reason);
+        client.soft_delete();
+        Ok(())
     }
     fn as_iter(&self) -> Box<dyn Iterator<Item = ClientInfo>> {
         Box::new(self.clients.clone().into_iter())
     }
 }
-
 
 /*
 #[test]

@@ -75,7 +75,9 @@ impl Channel {
     pub fn list_nicknames(&self) -> CommandResult {
         let mut nicknames = vec![];
         for user in &self.clients {
-            nicknames.push(user.get_nickname().unwrap().clone());
+            if let Some(nick) = user.get_nickname() {
+                nicknames.push(nick.clone());
+            };
         }
         cr::rpl_namreply(self.name.clone(), nicknames)
     }
@@ -97,9 +99,11 @@ impl Channel {
 
     pub fn user_in_channel(&self, nickname: String) -> bool {
         for user in &self.clients {
-            if user.get_nickname().unwrap() == nickname {
-                return true;
-            }
+            if let Some(nick) = user.get_nickname() {
+                if nick == nickname {
+                    return true;
+                }
+            };
         }
         false
     }
