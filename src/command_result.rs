@@ -162,11 +162,11 @@ pub fn err_nickcollision(nick: String) -> CommandResult {
         description: format!("{nick} :Nickname collision KILL"),
     }
 }
-pub fn rpl_away() -> CommandResult {
+pub fn rpl_away(nick: String, away_msg: String) -> CommandResult {
     CommandResult {
         code: 301,
         name: "RPL_AWAY".to_string(),
-        description: "<nick> :<away message>".to_string(),
+        description: format!("{nick} :{away_msg}"),
     }
 }
 pub fn err_erroneusnickname(nick: String) -> CommandResult {
@@ -334,6 +334,23 @@ pub fn rpl_endofwhois() -> CommandResult {
         description: "<name> :End of /WHOIS list".to_string(),
     }
 }
+
+pub fn rpl_unaway() -> CommandResult {
+    CommandResult {
+        code: 305,
+        name: "RPL_UNAWAY".to_string(),
+        description: "You are no longer marked as being away".to_string(),
+    }
+}
+
+pub fn rpl_nowaway() -> CommandResult {
+    CommandResult {
+        code: 306,
+        name: "RPL_NOWAWAY".to_string(),
+        description: "You have been marked as being away".to_string(),
+    }
+}
+
 
 #[derive(Debug, Eq, PartialEq)]
 pub struct CommandResult {

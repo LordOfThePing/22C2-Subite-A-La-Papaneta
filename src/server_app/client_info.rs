@@ -19,6 +19,7 @@ pub struct ClientInfo {
     pub sender_client: Arc<Mutex<Sender<ServerResponse>>>,
     pub oper: bool,
     pub active: bool,
+    pub away_msg: Option<String>,
     pub quit_msg: Option<String>,
 }
 impl ClientInfo {
@@ -35,6 +36,7 @@ impl ClientInfo {
             sender_client: Arc::new(Mutex::new(sender_client)),
             oper: false,
             active: true,
+            away_msg: None,
             quit_msg: None,
         }
     }
@@ -143,7 +145,12 @@ impl ClientInfo {
     pub fn set_quit_msg(&mut self, msg: String) {
         self.quit_msg = Some(msg);
     }
-
+    pub fn set_away_msg(&mut self, msg: Option<String>) {
+        self.away_msg = msg;
+    }
+    pub fn get_away_msg(&self) -> Option<String>{
+        self.away_msg.as_ref().map(|n| n.to_string())
+    }
     pub fn get_username_info(&self) -> String {
         if self.username.as_ref().is_some()
             && self.hostname.as_ref().is_some()

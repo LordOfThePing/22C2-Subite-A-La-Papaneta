@@ -125,11 +125,11 @@ impl PrivMsg {
         match clients.get_client_by_nickname(addressee_nick.clone()) {
             Err(_) => return Ok(cr::err_nosuchnick(addressee_nick)),
             Ok(client) => {
-                if client.active {
+                if client.get_away_msg().is_none() {
                     self.send_message_to_client(client, message, sender_nick, channel_name)?;
                     Ok(cr::ok())
                 } else {
-                    Ok(cr::err_nosuchnick(addressee_nick))
+                    Ok(cr::rpl_away(addressee_nick, client.get_away_msg().unwrap()))
                 }
             }
         }

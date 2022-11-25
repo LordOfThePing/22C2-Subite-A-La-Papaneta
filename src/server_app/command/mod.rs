@@ -22,6 +22,7 @@ pub mod quit;
 pub mod user;
 pub mod who;
 pub mod whois;
+pub mod away;
 
 pub struct Command {
     pub executable: Box<dyn CommandType>,

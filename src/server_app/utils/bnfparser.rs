@@ -14,6 +14,7 @@ use quit::Quit;
 use user::User;
 use who::Who;
 use whois::WhoIs;
+use crate::server_app::command::away::Away;
 
 use super::tokenizer;
 
@@ -211,6 +212,18 @@ fn parse_aux(
                 }))
             } else {
                 Err(cr::err_needmoreparams("WHOIS".to_string()))
+            }
+        }
+        "AWAY" => {
+            println!("Parseando AWAY");
+            if num_of_tokens >= 2 {
+                Ok(Box::new(Away {
+                    message: parse_real_name(&tokens, 1),
+                }))
+            } else {
+                Ok(Box::new(Away {
+                    message: String::from(""),
+                }))
             }
         }
 
