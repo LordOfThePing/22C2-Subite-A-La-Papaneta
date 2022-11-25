@@ -137,7 +137,6 @@ fn on_activate(app: &Application) {
     let mut client = client::Client::new();
     let cvc = ClientViewController::new(pipe_aux);
     let cvcarc = Arc::new(Mutex::new(cvc));
-    let vec = vec![cvcarc];
 
     let connect_box_clone = connect_box;
     let chat_box_clone = chat_box;
@@ -190,7 +189,7 @@ fn on_activate(app: &Application) {
                         Ok(_) => {
                             login_box_clone.hide();
                             chat_box_clone.show_all();
-                            client.listen(vec.clone()).unwrap();
+                            client.listen(cvcarc.clone()).unwrap();
                         }
                         Err(e) => {
                             create_error_message(&window_clone, &e.to_string());
@@ -293,11 +292,18 @@ fn on_activate(app: &Application) {
                 }
             }
             Event::MessageChannelButtonClicked(channel) => {
-                currchannel = channel;
+                currchannel = channel.clone();
                 let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
-                buf.set_text("");
+                let vec = client.get_log_from_channel(channel).unwrap();
+                let mut text: String = String::new();
+                for message in vec{
+                    text = format!("{} \n {}", text, message);
+                }
+                buf.set_text(text.as_str());
             }
             Event::MessageFromChannel(user, channel, message) => {
+                let st = format!("\n{}:{}", user,message);
+                client.add_log_to_channel(channel.clone(), st.clone());
                 if currchannel == channel {
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                     let (_start, mut end) = buf.bounds();
@@ -310,8 +316,8 @@ fn on_activate(app: &Application) {
                     buf.insert(&mut end, &st);
                 }else{
                     //Si el mensaje no es del channel actual no lo mostramos, podriamos guardarlo en un log
-                }
 
+                }
             }
             Event::MessageFromUser(user, message) => {
                 if currchannel == String::from(""){
@@ -373,6 +379,7 @@ fn on_activate(app: &Application) {
                     respuesta_clone.buffer().expect("Couldn't get buffer");
                 let (_start, mut end) = buf.bounds();
                 let st = format!("\n --> {}", message);
+                client.add_log_to_channel(channel, st.clone());
                 buf.insert(&mut end, &st);
                 client.write(mensaje).unwrap();
             }
