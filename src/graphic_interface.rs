@@ -70,6 +70,9 @@ fn on_activate(app: &Application) {
     let pass_entry: Entry = builder_sv
         .object("loginpassentry")
         .expect("Couldn't get entry");
+    let realname_entry: Entry = builder_sv
+        .object("realnameentry1")
+        .expect("Couldn't get entry");
     pass_entry.set_input_purpose(InputPurpose::Password);
     login_box.hide();
     main_box.add(&login_box);
@@ -129,6 +132,7 @@ fn on_activate(app: &Application) {
             .send(Event::UiLoginButtonClicked(
                 nickname_entry.clone().text().to_string(),
                 pass_entry.clone().text().to_string(),
+                realname_entry.clone().text().to_string()
             ))
             .unwrap();
     });
@@ -183,7 +187,7 @@ fn on_activate(app: &Application) {
 
                 }
             }
-            Event::UiLoginButtonClicked(nickname, password) => {
+            Event::UiLoginButtonClicked(nickname, password, realname) => {
                 match client.set_password(password) {
                     Ok(_) => match client.set_nickname(nickname) {
                         Ok(_) => {
