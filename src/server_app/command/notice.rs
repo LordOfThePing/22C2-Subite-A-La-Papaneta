@@ -26,9 +26,9 @@ impl CommandType for Notice {
             message: self.message.clone(),
         }
         .execute(server, client_repository, channel_repository, client_id);
-        return if result.is_ok() {
+        if let Ok(res) = result {
             //Capaz agregar cr::ok() cuando saca rpl_away
-            let r: Vec<CommandResult> = result.unwrap().into_iter().filter(|r| r.code != cr::rpl_away(String::from(""),String::from("")).code)
+            let r: Vec<CommandResult> = res.into_iter().filter(|r| r.code != cr::rpl_away(String::from(""),String::from("")).code)
                 .collect();
             Ok(r)
         } else {

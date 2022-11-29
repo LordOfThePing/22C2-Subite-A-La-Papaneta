@@ -59,7 +59,7 @@ impl Part {
         let result;
         match channels.get_channel_mut_by_name(channel_name.clone()) {
             Ok(c) => {
-                result = c.part_client(&client);
+                result = c.part_client(client);
                 if c.is_empty() {
                     channel_to_delete = Some(c.name.clone());
                 }

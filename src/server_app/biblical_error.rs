@@ -45,9 +45,7 @@ impl BiblicalError {
             false => Some(comment.to_string()),
         };
 
-        let err_type = match &error {
-            _ => Other,
-        };
+        let err_type = Other; 
 
         BiblicalError {
             err_type,

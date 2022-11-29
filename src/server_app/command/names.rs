@@ -80,7 +80,7 @@ impl Names {
             }
             let nickname = match client.get_nickname() {
                 None => {
-                    let comment = format!("No nickname for client {:?}", client.clone());
+                    let comment = format!("No nickname for client {:?}", client);
                     return Err(BE::new(CustomError {}, &comment));
                 }
 

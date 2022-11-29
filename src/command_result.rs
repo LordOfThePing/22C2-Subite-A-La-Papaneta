@@ -138,14 +138,14 @@ pub fn err_writeerror(error_msg: String) -> CommandResult {
     CommandResult {
         code: 495,
         name: "ERR_WRITEERROR".to_string(),
-        description: format!("{error_msg}"),
+        description: error_msg,
     }
 }
 pub fn err_readerror(error_msg: String) -> CommandResult {
     CommandResult {
         code: 496,
         name: "ERR_READERROR".to_string(),
-        description: format!("{error_msg}"),
+        description: error_msg,
     }
 }
 pub fn err_notexttosend() -> CommandResult {
@@ -169,18 +169,18 @@ pub fn err_nosuchnick(nick: String) -> CommandResult {
         description: format!("{nick} :No such nick/channel"),
     }
 }
-pub fn err_invalidloginfile() -> CommandResult {
+pub fn err_invalidloginfile(line:String) -> CommandResult {
     CommandResult {
         code: 499,
         name: "ERR_INVALIDLOGINFILE".to_string(),
-        description: format!("Invalid login file"),
+        description: format!("{line}: Invalid login file"),
     }
 }
 pub fn err_invalidpassword() -> CommandResult {
     CommandResult {
         code: 498, 
         name: "ERR_INVALIDPASSWORD".to_string(), 
-        description: format!("Invalid password"), 
+        description: "Invalid password".to_string(), 
     }
 }
 pub fn err_nickcollision(nick: String) -> CommandResult {

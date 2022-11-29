@@ -141,7 +141,7 @@ impl Server {
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Sender Client") })?
                     .clone();
 
-                if let Err(_) = sender_client.send(ServerResponse::Result(results?)) {
+                if sender_client.send(ServerResponse::Result(results?)).is_err() {
                     println!("[SERVER] Connection error with Client {client_id}");
                     server_aux
                         .lock()
@@ -182,9 +182,7 @@ impl Server {
             .write()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
 
-        match client_repository.remove_by_id(client_id, reason) {
-            _ => {}
-        };
+        client_repository.remove_by_id(client_id, reason)?;
 
         Ok(cr::end_connection())
     }

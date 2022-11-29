@@ -100,10 +100,10 @@ impl Client {
         match &mut self.socket {
             Some(s) => {
                 let user = get_user_values()?; 
-                let command = format!("USER {} {} {} :{}\n", user[0].replace("\n", "").replace(" ", ""), 
-                                                                     user[1].replace("\n", "").replace(" ", ""), 
-                                                                     user[2].replace("\n", "").replace(" ", ""), 
-                                                                     realn.replace("\n", ""));
+                let command = format!("USER {} {} {} :{}\n", user[0].replace('\n', "").replace(' ', ""), 
+                                                                     user[1].replace('\n', "").replace(' ', ""), 
+                                                                     user[2].replace('\n', "").replace(' ', ""), 
+                                                                     realn.replace('\n', ""));
                 s.write_all(command.as_bytes())?;
                 let mut reader = BufReader::new(s);
                 let mut buf = String::new();
@@ -129,7 +129,7 @@ impl Client {
     }
     pub fn index_of_channel(&self, channel: String) -> Option<i32> {
         for (idx, c) in self.channels.iter().enumerate() {
-            if &c.name == &channel {
+            if c.name == channel {
                 return Some(idx as i32);
             }
         }

@@ -122,4 +122,8 @@ impl ChannelRepository for ChannelMap {
         let comment = format!("No channel with name {name} in repository");
         Err(BE::new(CustomError {}, &comment))
     }
+
+    fn is_empty(&self) -> bool {
+        self.channels.is_empty()
+    }
 }

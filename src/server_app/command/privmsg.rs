@@ -32,10 +32,10 @@ impl CommandType for PrivMsg {
             .get_nickname()
         {
             None => {
-                let comment = format!("No nickname for client");
+                let comment = "No nickname for client".to_string();
                 return Err(BE::new(CustomError {}, comment.as_str()));
             }
-            Some(nick) => nick.clone(),
+            Some(nick) => nick, 
         };
         let mut results = vec![];
         for receiver in &self.receivers {
@@ -82,10 +82,10 @@ impl PrivMsg {
             .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
 
         match channels.get_channel_by_name(channel_name.clone()) {
-            Err(_) => Ok(cr::err_nosuchnick(channel_name.clone())),
+            Err(_) => Ok(cr::err_nosuchnick(channel_name)),
             Ok(channel) => {
                 if !channel.user_in_channel(sender_nick.clone()) {
-                    return Ok(cr::err_cannotsendtochan(channel_name.clone()));
+                    return Ok(cr::err_cannotsendtochan(channel_name));
                 }
                 for user in &channel.clients {
                     let nickname = match user.get_nickname() {
@@ -123,7 +123,7 @@ impl PrivMsg {
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
 
         match clients.get_client_by_nickname(addressee_nick.clone()) {
-            Err(_) => return Ok(cr::err_nosuchnick(addressee_nick)),
+            Err(_) => Ok(cr::err_nosuchnick(addressee_nick)),
             Ok(client) => {
                 if client.get_away_msg().is_none() {
                     self.send_message_to_client(client, message, sender_nick, channel_name)?;

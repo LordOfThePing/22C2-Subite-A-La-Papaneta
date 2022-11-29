@@ -9,7 +9,6 @@ use notice::Notice;
 use oper::Oper;
 use part::Part;
 use pass::Pass;
-use login::Login; 
 use privmsg::PrivMsg;
 use quit::Quit;
 use user::User;
@@ -86,25 +85,6 @@ fn parse_aux(
                 }))
             } else {
                 Err(cr::err_needmoreparams("USER".to_string()))
-            }
-        }
-
-        "LOGIN" => {
-            if num_of_tokens == 3 {
-                Ok(Box::new(Login {
-                    nickname: tokens[1].clone(),
-                    password: tokens[2].clone(),
-                    realname: None,
-                }))
-            } else if num_of_tokens >= 4 {
-                let realname = parse_real_name(&tokens, 3);
-                Ok(Box::new(Login {
-                    nickname: tokens[1].clone(),
-                    password: tokens[2].clone(),
-                    realname: Some(realname),
-                }))
-            } else {
-                Err(cr::err_needmoreparams("LOGIN".to_string()))
             }
         }
 

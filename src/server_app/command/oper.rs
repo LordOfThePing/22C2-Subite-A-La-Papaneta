@@ -26,13 +26,10 @@ impl CommandType for Oper {
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
 
         let client = client_repository.get_client_mut_by_id(client_id)?;
-        match (client.get_nickname(), client.get_password()) {
-            (Some(nick), Some(pass)) => {
-                if pass == self.password && nick == self.username {
-                    return Ok(vec![client.set_operator()]);
-                }
+        if let (Some(nick), Some(pass)) = (client.get_nickname(), client.get_password()){
+            if pass == self.password && nick == self.username {
+                return Ok(vec![client.set_operator()]);
             }
-            _ => {}
         }
 
         Ok(vec![cr::err_passwdmismatch()])

@@ -109,8 +109,8 @@ fn on_activate(app: &Application) {
     connect_button.connect_clicked(move |_| {
         let server = format!(
             "{}:{}",
-            ip_entry.clone().text().to_string(),
-            puerto_entry.clone().text().to_string()
+            ip_entry.clone().text(),
+            puerto_entry.clone().text()
         );
         pipe_aux
             .send(Event::UiConnectButtonClicked(server))
@@ -158,7 +158,7 @@ fn on_activate(app: &Application) {
     receiver.attach(None, move |msg| {
         match msg {
             Event::MessageFromServer(text) => {
-                if currchannel == String::from(""){
+                if currchannel == String::new(){
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                     let (_start, mut end) = buf.bounds();
                     let st = format!("\n{}", text);
@@ -180,7 +180,7 @@ fn on_activate(app: &Application) {
             Event::UiSendMessageButtonClicked(message) => {
                 if !message.is_empty() {
                     entry_clone.set_text("");
-                    if currchannel == String::from(""){
+                    if currchannel == String::new(){
                         pipe_aux.send(Event::UiSendMessageToServer(message)).unwrap();
                     }else {
                         pipe_aux.send(Event::UiSendMessageToChannel(currchannel.clone(), message)).unwrap();
@@ -262,14 +262,14 @@ fn on_activate(app: &Application) {
             }
             Event::NamesMessage(channel, users) => {
                 if channel == currchannel {
-                    let tooltiptext = format!("Usuarios en {}", channel.clone());
-                    label_usuarios_clone.set_tooltip_text(Some(tooltiptext.clone().as_str()));
+                    let tooltiptext = format!("Usuarios en {}", channel);
+                    label_usuarios_clone.set_tooltip_text(Some(tooltiptext.as_str()));
                     if channel.len() > 8 {
                         let channel_aux = &channel[..7];
                         let a = format! {"{}..", channel_aux};
                         label_usuarios_clone.set_label(a.as_str());
                     } else {
-                        label_usuarios_clone.set_label(channel.clone().as_str());
+                        label_usuarios_clone.set_label(channel.as_str());
                     }
                     for widget in list_box_usuarios_clone.children() {
                         list_box_usuarios_clone.remove(&widget);
@@ -278,15 +278,15 @@ fn on_activate(app: &Application) {
                     let v: Vec<&str> = users.split(' ').collect();
                     println!("{:?}", v);
                     for user in v {
-                        if user.len() > 0 {
+                        if !user.is_empty() {
                             let label = gtk::Label::new(Some(""));
                             if user.len() > 8 {
                                 let user_aux = &user[..7];
                                 let a = format! {"{}..", user_aux};
                                 label.set_label(a.as_str());
-                                label.set_tooltip_text(Some(user.clone()));
+                                label.set_tooltip_text(Some(user));
                             } else {
-                                label.set_label(user.clone());
+                                label.set_label(user);
                             }
 
                             label.show();
@@ -313,13 +313,13 @@ fn on_activate(app: &Application) {
             }
             Event::MessageFromChannel(user, channel, message) => {
                 let st = format!("\n{}:{}", user,message);
-                client.add_log_to_channel(channel.clone(), st.clone());
+                client.add_log_to_channel(channel.clone(), st);
                 if currchannel == channel {
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                     let (_start, mut end) = buf.bounds();
                     let st = format!("\n{}:{}", user,message);
                     buf.insert(&mut end, &st);
-                }else if currchannel == String::from(""){
+                }else if currchannel == String::new(){
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                     let (_start, mut end) = buf.bounds();
                     let st = format!("\n{} (via {}):{}", user,channel, message);
@@ -330,7 +330,7 @@ fn on_activate(app: &Application) {
                 }
             }
             Event::MessageFromUser(user, message) => {
-                if currchannel == String::from(""){
+                if currchannel == String::new(){
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                     let (_start, mut end) = buf.bounds();
                     let st = format!("\n{}:{}", user, message);

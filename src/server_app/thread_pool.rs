@@ -42,8 +42,8 @@ impl ThreadPool {
 }
 
 struct Worker {
-    id: usize,
-    thread: thread::JoinHandle<Result<(), BiblicalError>>,
+    _id: usize,
+    _thread: thread::JoinHandle<Result<(), BiblicalError>>,
 }
 
 impl Worker {
@@ -61,7 +61,7 @@ impl Worker {
             }
         });
 
-        Worker { id, thread }
+        Worker { _id: id, _thread: thread }
     }
 
 }
