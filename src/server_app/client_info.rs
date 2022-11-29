@@ -192,7 +192,10 @@ impl ClientInfo {
                 tokens[3], 
                 tokens[4], 
                 tokens[5], 
-                tokens[6] 
+                match tokens.len(){
+                    7 => tokens[6].clone(), 
+                    _ => "".to_string()
+                }
                 ){
                     Ok(()) => {}, 
                     Err(e) => {
