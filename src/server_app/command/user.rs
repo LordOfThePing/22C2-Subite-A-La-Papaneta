@@ -37,13 +37,13 @@ impl CommandType for User {
                 if client.get_password().is_none() {
                     return Ok(vec![cr::err_nopassword()]);
                 }
-                client.set_username(
+                
+                Ok(vec![client.set_username(
                     self.username.clone(),
                     self.hostname.clone(),
                     self.servername.clone(),
                     self.realname.clone(),
-                );
-                Ok(vec![cr::ok()])
+                )])
             }
         }
     }

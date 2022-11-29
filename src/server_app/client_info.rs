@@ -1,4 +1,7 @@
+use crate::command_result::{self as cr, CommandResult};
+
 use super::client_handler::ServerResponse;
+use super::utils::tokenizer;
 use fmt::Write;
 use std::fmt;
 use std::fs;
@@ -40,47 +43,215 @@ impl ClientInfo {
             quit_msg: None,
         }
     }
+    
+    fn check_user(&mut self, nick: String, pass: String, realn: Option<String>) -> CommandResult { 
+        let file_content = fs::read_to_string(&self.filepath).expect("Error de lectura");
+        let mut login = false; 
+        let modify = realn.is_some(); 
 
-    fn write_user(&mut self) -> Result<(), String> {
-        let mut file_content = fs::read_to_string(&self.filepath).expect("Error de lectura");
-
-        writeln!(
-            &mut file_content,
-            "{};{};{};{};{};{};",
-            self.nickname.as_ref().unwrap(),
-            self.username.as_ref().unwrap(),
-            self.password.as_ref().unwrap(),
-            self.hostname.as_ref().unwrap(),
-            self.servername.as_ref().unwrap(),
-            match self.realname.as_ref() {
-                Some(c) => c,
-                None => "",
+        for line in file_content.lines() {
+            if line.matches(";").count() != 6 {
+                return cr::err_invalidloginfile();
             }
-        )
-        .unwrap();
-        fs::write(&self.filepath, file_content).expect("Error en escritura");
-        Ok(())
+            let tokens = tokenizer(line.to_string(), ';');
+
+            if tokens[0] == nick && 
+               tokens[2] == pass {
+                login = true; 
+            }
+            else if tokens[0] == nick && 
+                    tokens[2] != pass {
+                return cr::err_invalidpassword(); 
+            }
+        }
+        if login {
+            if modify {self.realname = realn;}
+            return cr::ok();
+        }
+        cr::err_nousername()
     }
 
-    fn write_oper(&mut self) -> Result<(), String> {
-        let mut file_content = fs::read_to_string(&self.filepath).expect("Error de lectura");
+    fn write_in_login(&mut self, 
+                        nickn: String, 
+                        pass: String,
+                        usern: String,
+                        servn: String,
+                        hostn: String,
+                        realn: String, 
+                        writing_user: bool) -> CommandResult{
 
-        writeln!(
-            &mut file_content,
-            "{};{};{};{};{};{};+o",
-            self.nickname.as_ref().unwrap(),
-            self.username.as_ref().unwrap(),
-            self.password.as_ref().unwrap(),
-            self.hostname.as_ref().unwrap(),
-            self.servername.as_ref().unwrap(),
-            match self.realname.as_ref() {
-                Some(c) => c,
-                None => "",
+        let file_content = match fs::read_to_string(&self.filepath) {
+            Ok(r) => r, 
+            Err(e) => {
+                return cr::err_readerror(e.to_string()); 
             }
-        )
-        .unwrap();
-        fs::write(&self.filepath, file_content).expect("Error en escritura");
-        Ok(())
+        }; 
+        let mut write_content = String::new(); 
+
+        let mut login_flag = false; 
+        for line in file_content.lines() {
+            if line.matches(";").count() != 6 {
+                return cr::err_invalidloginfile();
+            }
+            let tokens = tokenizer(line.to_string(), ';');
+
+            if tokens[0] == nickn && tokens[2] == pass {
+                if !login_flag {
+                    match writeln!(
+                        &mut write_content,
+                        "{};{};{};{};{};{};{}",
+                        nickn,
+                        usern,
+                        pass,
+                        hostn,
+                        servn,
+                        realn, 
+                        match self.oper {
+                            true => "+o",
+                            false => "",
+                        }
+                    ) {
+                        Ok(()) => {
+                            login_flag = true; 
+                        }, 
+                        Err(e) => {
+                            return cr::err_writeerror(e.to_string()); 
+                        }
+                    };
+                } else {
+                    return cr::err_invalidloginfile(); 
+                }
+            }
+            else if tokens[0] == nickn && 
+                    tokens[2] != pass {
+                return cr::err_nicknameinuse(nickn); 
+            }
+            else { 
+                match writeln!(
+                &mut write_content,
+                "{};{};{};{};{};{};{}",
+                tokens[0], 
+                tokens[1], 
+                tokens[2], 
+                tokens[3], 
+                tokens[4], 
+                tokens[5], 
+                tokens[6] 
+                ){
+                    Ok(()) => {}, 
+                    Err(e) => {
+                        return cr::err_writeerror(e.to_string()); 
+                    }
+                };
+            }
+        }
+        if !login_flag && writing_user {
+            match writeln!(
+                &mut write_content,
+                "{};{};{};{};{};{};{}",
+                nickn,
+                usern,
+                pass,
+                hostn,
+                servn,
+                realn, 
+                match self.oper {
+                    true => "+o",
+                    false => "",
+                }
+            ) {
+                Ok(()) => {}, 
+                Err(e) => {
+                    return cr::err_writeerror(e.to_string()); 
+                }
+            }; 
+        } else if !login_flag && !writing_user {
+            return cr::err_invalidloginfile(); 
+        }
+        match fs::write(&self.filepath, write_content) {
+            Ok(()) => {
+                self.username = Some(usern);
+                self.hostname = Some(hostn);
+                self.servername = Some(servn);
+                self.realname = Some(realn);
+                
+                cr::ok()
+            }
+            Err(e) => cr::err_writeerror(format!("Error en escritura: {}", e)),
+        }
+    }
+
+    fn write_user(&mut self, 
+                    usern: String, 
+                    hostn: String, 
+                    servn: String, 
+                    realn: String) -> CommandResult {
+        
+        self.write_in_login(
+            match self.nickname.clone() {
+                Some(s) => {
+                    s
+                },
+                None => {
+                    return cr::err_nopassword(); 
+                },
+            }, match self.password.clone() {
+                Some(s) => {
+                    s 
+                },
+                None => {
+                    return cr::err_nonickname(); 
+                },
+            }, usern, servn, hostn, realn, true)
+            
+
+    }
+
+    fn write_oper(&mut self) -> CommandResult {
+        self.write_in_login(
+            match self.nickname.clone() {
+                Some(s) => {
+                    s
+                },
+                None => {
+                    return cr::err_nopassword(); 
+                },
+            }, match self.password.clone() {
+                Some(s) => {
+                    s 
+                },
+                None => {
+                    return cr::err_nonickname(); 
+                },
+            }, match self.username.clone() {
+                Some(s) => {
+                    s 
+                },
+                None => {
+                    return cr::err_nonickname(); 
+                },
+            }, match self.servername.clone() {
+                Some(s) => {
+                    s 
+                },
+                None => {
+                    return cr::err_nonickname(); 
+                },
+            }, match self.hostname.clone() {
+                Some(s) => {
+                    s 
+                },
+                None => {
+                    return cr::err_nonickname(); 
+                },
+            }, match self.realname.clone() {
+                Some(s) => {
+                    s 
+                },
+                None => {
+                    return cr::err_nonickname(); 
+                },
+            }, false)
     }
 
     pub fn set_nickname(&mut self, desired_nickname: Option<String>) {
@@ -97,13 +268,11 @@ impl ClientInfo {
         hostname: String,
         servername: String,
         realname: String,
-    ) {
-        self.username = Some(username);
-        self.hostname = Some(hostname);
-        self.servername = Some(servername);
-        self.realname = Some(realname);
-
-        self.write_user().unwrap();
+    ) -> CommandResult {
+        self.write_user(username,
+                        hostname,
+                        servername,
+                        realname)
     }
 
     pub fn get_password(&self) -> Option<String> {
@@ -118,9 +287,9 @@ impl ClientInfo {
         self.username.as_ref().map(|n| n.to_string())
     }
 
-    pub fn set_operator(&mut self) {
+    pub fn set_operator(&mut self) -> CommandResult {
         self.oper = true;
-        self.write_oper().unwrap();
+        self.write_oper()
     }
 
     pub fn unset_operator(&mut self) {
@@ -167,6 +336,11 @@ impl ClientInfo {
         } else {
             format!("ERROR IN USER @{}\n", self.nickname.as_ref().unwrap())
         }
+    }
+
+    pub fn login(&mut self, nick: String, pass: String, realn: Option<String>) -> CommandResult {
+         
+        self.check_user(nick, pass, realn)
     }
 
     pub fn is_operator(&mut self) -> bool {

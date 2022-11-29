@@ -127,6 +127,7 @@ fn on_activate(app: &Application) {
     });
 
     let pipe_aux = sender.clone();
+
     login_button.connect_clicked(move |_| {
         pipe_aux
             .send(Event::UiLoginButtonClicked(
@@ -190,10 +191,15 @@ fn on_activate(app: &Application) {
             Event::UiLoginButtonClicked(nickname, password, realname) => {
                 match client.set_password(password) {
                     Ok(_) => match client.set_nickname(nickname) {
-                        Ok(_) => {
-                            login_box_clone.hide();
-                            chat_box_clone.show_all();
-                            client.listen(cvcarc.clone()).unwrap();
+                        Ok(_) => match client.set_username(realname) {
+                            Ok(_) => {
+                                login_box_clone.hide();
+                                chat_box_clone.show_all();
+                                client.listen(cvcarc.clone()).unwrap();   
+                            }, 
+                            Err(e) => {
+                                create_error_message(&window_clone, &e.to_string());
+                            }
                         }
                         Err(e) => {
                             create_error_message(&window_clone, &e.to_string());

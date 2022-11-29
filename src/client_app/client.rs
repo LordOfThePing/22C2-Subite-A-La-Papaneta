@@ -7,8 +7,9 @@ use std::io::Write;
 use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
 use std::net::TcpStream;
+use std::process::Command;
 use std::sync::{Arc, Mutex};
-use std::thread;
+use std::{thread, env};
 use std::thread::JoinHandle;
 use crate::client_app::channel::Channel;
 
@@ -58,7 +59,24 @@ impl Client {
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
     }
+    pub fn login(&mut self, nick: String, pass: String, realn: String) -> Result<(), Error>{
+        match &mut self.socket {
+            Some(s) => {
+                let command = format!("LOGIN {} {} :{}\n", nick, pass, realn);
+                s.write_all(command.as_bytes())?;
+                let mut reader = BufReader::new(s);
+                let mut buf = String::new();
+                reader.read_line(&mut buf).unwrap();
 
+                if buf == cr::ok().to_string() {
+                    Ok(())
+                } else {
+                    Err(Error::new(ErrorKind::Other, buf))
+                }
+            }
+            None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
+        }
+    }
     pub fn set_nickname(&mut self, nick: String) -> Result<(), Error> {
         match &mut self.socket {
             Some(s) => {
@@ -77,6 +95,31 @@ impl Client {
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
     }
+
+    pub fn set_username(&mut self, realn: String) -> Result<(), Error> {
+        match &mut self.socket {
+            Some(s) => {
+                let user = get_user_values()?; 
+                let command = format!("USER {} {} {} :{}\n", user[0].replace("\n", "").replace(" ", ""), 
+                                                                     user[1].replace("\n", "").replace(" ", ""), 
+                                                                     user[2].replace("\n", "").replace(" ", ""), 
+                                                                     realn.replace("\n", ""));
+                s.write_all(command.as_bytes())?;
+                let mut reader = BufReader::new(s);
+                let mut buf = String::new();
+                reader.read_line(&mut buf).unwrap();
+
+                if buf == cr::ok().to_string() {
+                    Ok(())
+                } else {
+                    Err(Error::new(ErrorKind::Other, buf))
+                }
+            }
+            None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
+        }
+    }
+
+    
 
     pub fn join_channel(&mut self, channel: String) {
         self.channels.push(Channel::new(channel));
@@ -159,4 +202,90 @@ impl Client {
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
     }
+}
+
+fn get_user_values() -> Result<Vec<String>, Error>  {
+
+    match env::consts::OS { 
+        "linux" => exec_linux(), 
+        "macos" => exec_macos(), 
+        _ => Err(Error::new(ErrorKind::Unsupported, "Sistema operativo no soportado")) 
+    }
+    
+}
+
+fn exec_macos() -> Result<Vec<String>, Error> {
+    let hostname = match String::from_utf8(
+                Command::new("hostname")
+                .arg("-s")
+                .output()
+                .expect("hostname -s Error")
+                .stdout
+            ) {
+                Ok(v) => v, 
+                Err(e) => {return Err(Error::new(ErrorKind::Unsupported, e))}   
+            }; 
+
+    let ip_dns = match String::from_utf8(
+                Command::new("ipconfig")
+                .arg("getifaddr")
+                .arg("en0")
+                .output()
+                .expect("ipconfig en0 Error")
+                .stdout
+            ) {
+                Ok(v) => v, 
+                Err(e) => {return Err(Error::new(ErrorKind::Unsupported, e))}   
+            }; 
+
+    let ip_net = match String::from_utf8(
+                Command::new("ipconfig")
+                .arg("getifaddr")
+                .arg("en1")
+                .output()
+                .expect("ipconfig en1 Error")
+                .stdout
+            ) {
+                Ok(v) => v, 
+                Err(e) => {return Err(Error::new(ErrorKind::Unsupported, e))}   
+            }; 
+            
+    Ok(vec![hostname, ip_dns, ip_net])
+}
+
+fn exec_linux() -> Result<Vec<String>, Error> {
+    let hostname = match String::from_utf8(
+                Command::new("hostname")
+                .arg("-s")
+                .output()
+                .expect("hostname -s Error")
+                .stdout
+            ) {
+                Ok(v) => v, 
+                Err(e) => {return Err(Error::new(ErrorKind::Unsupported, e))}   
+            }; 
+
+    let ip_dns = match String::from_utf8(
+                Command::new("hostname")
+                .arg("-i")
+                .output()
+                .expect("hostname -i Error")
+                .stdout
+            ) {
+                Ok(v) => v, 
+                Err(e) => {return Err(Error::new(ErrorKind::Unsupported, e))}   
+            }; 
+
+    let ip_net = match String::from_utf8(
+                Command::new("hostname")
+                .arg("-I")
+                .output()
+                .expect("hostname -I Error")
+                .stdout
+            ) {
+                Ok(v) => v, 
+                Err(e) => {return Err(Error::new(ErrorKind::Unsupported, e))}   
+            }; 
+
+    Ok(vec![hostname, ip_dns, ip_net])
 }

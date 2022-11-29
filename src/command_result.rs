@@ -134,6 +134,20 @@ pub fn err_needmoreparams(cmd: String) -> CommandResult {
         description: format!("<{cmd}> :Not enough parameters"),
     }
 }
+pub fn err_writeerror(error_msg: String) -> CommandResult {
+    CommandResult {
+        code: 495,
+        name: "ERR_WRITEERROR".to_string(),
+        description: format!("{error_msg}"),
+    }
+}
+pub fn err_readerror(error_msg: String) -> CommandResult {
+    CommandResult {
+        code: 496,
+        name: "ERR_READERROR".to_string(),
+        description: format!("{error_msg}"),
+    }
+}
 pub fn err_notexttosend() -> CommandResult {
     CommandResult {
         code: 412,
@@ -153,6 +167,20 @@ pub fn err_nosuchnick(nick: String) -> CommandResult {
         code: 401,
         name: "ERR_NOSUCHNICK".to_string(),
         description: format!("{nick} :No such nick/channel"),
+    }
+}
+pub fn err_invalidloginfile() -> CommandResult {
+    CommandResult {
+        code: 499,
+        name: "ERR_INVALIDLOGINFILE".to_string(),
+        description: format!("Invalid login file"),
+    }
+}
+pub fn err_invalidpassword() -> CommandResult {
+    CommandResult {
+        code: 498, 
+        name: "ERR_INVALIDPASSWORD".to_string(), 
+        description: format!("Invalid password"), 
     }
 }
 pub fn err_nickcollision(nick: String) -> CommandResult {

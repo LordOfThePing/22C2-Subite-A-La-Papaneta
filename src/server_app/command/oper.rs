@@ -29,8 +29,7 @@ impl CommandType for Oper {
         match (client.get_nickname(), client.get_password()) {
             (Some(nick), Some(pass)) => {
                 if pass == self.password && nick == self.username {
-                    client.set_operator();
-                    return Ok(vec![cr::ok()]);
+                    return Ok(vec![client.set_operator()]);
                 }
             }
             _ => {}
