@@ -129,7 +129,7 @@ impl Client {
     }
     pub fn index_of_channel(&self, channel: String) -> Option<i32> {
         for (idx, c) in self.channels.iter().enumerate() {
-            if c.name == channel {
+            if &c.name == &channel {
                 return Some(idx as i32);
             }
         }
@@ -209,6 +209,7 @@ fn get_user_values() -> Result<Vec<String>, Error>  {
     match env::consts::OS { 
         "linux" => exec_linux(), 
         "macos" => exec_macos(), 
+        "windows" => Ok(vec!["windows".to_string(), "generic".to_string(), "generic".to_string()]), 
         _ => Err(Error::new(ErrorKind::Unsupported, "Sistema operativo no soportado")) 
     }
     
