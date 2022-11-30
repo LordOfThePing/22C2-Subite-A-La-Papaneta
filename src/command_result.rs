@@ -127,6 +127,13 @@ pub fn err_nosuchchannel(channel_name: String) -> CommandResult {
         description: format!("{channel_name} :No such channel"),
     }
 }
+pub fn err_chanoprivsneeded(channel_name: String) -> CommandResult{
+    CommandResult {
+        code: 482,
+        name: "ERR_NOSUCHCHANNEL".to_string(),
+        description: format!("<{channel_name}> :You're not channel operator"),
+    }
+}
 pub fn err_needmoreparams(cmd: String) -> CommandResult {
     CommandResult {
         code: 461,
@@ -269,11 +276,11 @@ pub fn rpl_liststart() -> CommandResult {
     }
 }
 
-pub fn rpl_list(channel_name: String, topic: String) -> CommandResult {
+pub fn rpl_list(channel_name: String, visibility: String, topic: String) -> CommandResult {
     CommandResult {
         code: 322,
         name: "RPL_LIST".to_string(),
-        description: format!("{channel_name} <# visible> :{topic}"),
+        description: format!("{channel_name} <# {visibility}> :{topic}"),
     }
 }
 
@@ -320,7 +327,7 @@ pub fn rpl_topic(channel_name: String, topic: String) -> CommandResult {
     CommandResult {
         code: 332,
         name: "RPL_TOPIC".to_string(),
-        description: format!("{channel_name} :{topic}"),
+        description: format!("{channel_name} : {topic}"),
     }
 }
 

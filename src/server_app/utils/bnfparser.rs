@@ -1,8 +1,10 @@
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::channel::is_channel;
 use crate::server_app::command::*;
+use crate::server_app::command::mode::UserMode;
 use join::Join;
 use list::List;
+use mode::ChannelMode;
 use names::Names;
 use nick::Nick;
 use notice::Notice;
@@ -10,6 +12,7 @@ use oper::Oper;
 use part::Part;
 use pass::Pass;
 use privmsg::PrivMsg;
+use topic::Topic;
 use quit::Quit;
 use user::User;
 use who::Who;
@@ -214,6 +217,25 @@ fn parse_aux(
                 Err(cr::err_needmoreparams("WHOIS".to_string()))
             }
         }
+
+        "TOPIC" => {
+            if num_of_tokens == 2 {
+                Ok(Box::new(Topic {
+                    prefix,
+                    channel: tokens[1].clone(),
+                    topic: None,
+                }))
+            } else if num_of_tokens >= 3 {
+                Ok(Box::new(Topic {
+                    prefix,
+                    channel: tokens[1].clone(),
+                    topic: Some(parse_real_name(&tokens, 2)),
+                }))
+            } else {
+                Err(cr::err_needmoreparams("TOPIC".to_string()))
+            }
+        }
+
         "AWAY" => {
             println!("Parseando AWAY");
             if num_of_tokens >= 2 {
@@ -227,7 +249,95 @@ fn parse_aux(
             }
         }
 
+        "MODE" => {
+            if num_of_tokens < 3 {
+                return Err(cr::err_needmoreparams("MODE".to_string()));
+            }
+            //INVALID SYNTAX
+            if !tokens[2].starts_with('+') && !tokens[2].starts_with('-') {
+                println!("JAJAJA SIUU");
+                return Err(cr::err_unknowncommand());
+            } 
+            
+            let name = tokens[1].clone();
+            let (operation,flag) = (
+                tokens[2].chars().nth(0).unwrap().to_string(),
+                tokens[2].chars().nth(1).unwrap().to_string());
+                
+            let arg = match tokens.len(){
+                3 => String::new(),
+                _ => tokens[3].clone(),
+            };
+            
+            println!("{} {} {:?}", name.starts_with('#'), String::from("opsitnmlbvk").contains(&flag), flag);
+            //CHANNEL MODE
+            if (name.starts_with('#') || name.starts_with('&'))
+                && String::from("opsitnmlbvk").contains(&flag) {
+                Ok(Box::new(ChannelMode{
+                    channel_name: name,
+                    operation,
+                    flag,
+                    arg,
+                }))  
+            
+            //USER MODE
+            } else if String::from("iswo").contains(&flag) {
+                Ok(Box::new(UserMode{
+                    nickname: name,
+                    operation,
+                    flag,
+                    arg,
+                })) 
+
+            //INVALID FLAG
+            } else {
+                println!("GRACIAS AFICION");
+                Err(cr::err_unknowncommand())
+            }
+        }
         _ => Err(cr::err_unknowncommand()),
+    }
+}
+
+fn _parse_channel_mode(tokens: Vec<String>) -> Result<Box<dyn CommandType>, CommandResult> {
+    let channel_name = tokens[1].clone();
+    let (operation,flag) = (
+        tokens[2].as_bytes()[0].to_string(), 
+        tokens[2].as_bytes()[1].to_string());
+    let arg = tokens[3].clone();
+    
+    if String::from("opsitnmlbvk").contains(&flag){
+        Ok(Box::new(ChannelMode{
+            channel_name,
+            operation,
+            flag,
+            arg,
+        }))
+    } else {
+        Err(cr::err_unknowncommand())
+    }
+
+}
+
+fn _parse_user_mode(tokens: Vec<String>) -> Result<Box<dyn CommandType>, CommandResult> {
+    let channel_name = tokens[1].clone();
+    let (operation,flag) = (
+        tokens[2].as_bytes()[0].to_string(), 
+        tokens[2].as_bytes()[1].to_string());
+    let arg = match tokens.len(){
+        3 => String::new(),
+        _ => tokens[3].clone(),
+    };
+
+    if String::from("iswo").contains(&flag){
+        Ok(Box::new(ChannelMode{
+            channel_name,
+            operation,
+            flag,
+            arg,
+        }))
+    } else {
+        Err(cr::err_unknowncommand())
     }
 }
 

@@ -10,10 +10,12 @@ use std::{
 
 pub mod join;
 pub mod list;
+pub mod mode;
 pub mod names;
 pub mod nick;
 pub mod nocmd;
 pub mod notice;
+pub mod topic;
 pub mod oper;
 pub mod part;
 pub mod pass;

@@ -22,8 +22,10 @@ pub struct ClientInfo {
     pub sender_client: Arc<Mutex<Sender<ServerResponse>>>,
     pub oper: bool,
     pub active: bool,
+    pub channels_joined: u32,
     pub away_msg: Option<String>,
     pub quit_msg: Option<String>,
+    pub invisible: bool,
 }
 impl ClientInfo {
     pub fn new(stream: Arc<TcpStream>, sender_client: Sender<ServerResponse>) -> Self {
@@ -39,8 +41,10 @@ impl ClientInfo {
             sender_client: Arc::new(Mutex::new(sender_client)),
             oper: false,
             active: true,
+            channels_joined: 0,
             away_msg: None,
             quit_msg: None,
+            invisible: false,
         }
     }
     
@@ -403,5 +407,25 @@ impl ClientInfo {
 
     pub fn is_operator(&mut self) -> bool {
         self.oper
+    }
+
+    pub fn update_mode(&mut self, operation: String, flag: String, _arg: String){
+        let flag = flag.as_str();
+        match flag {
+            "i" => {
+                let value = operation == "+";
+                self.invisible = value;
+            },
+            "s" => {
+                //
+            },
+            "w" => {
+                //
+            },
+            "o" => {
+                self.oper = true;
+            }
+            _ => {}
+        }
     }
 }

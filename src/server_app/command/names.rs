@@ -18,28 +18,40 @@ impl CommandType for Names {
         _server: Arc<Mutex<Server>>,
         client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
-        _client_id: usize,
+        client_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
         let mut results = vec![];
         let display_channelless_users = self.channels.is_none();
-        let channel_repository_lock = channel_repository
+
+        let client_repository_lock = client_repository
             .read()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
-
-        for channel in channel_repository_lock.as_iter() {
-            results.push(channel.list_nicknames());
-            results.push(cr::rpl_endofnames(channel.name.clone()));
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+        
+        let client = client_repository_lock.get_client_by_id(client_id)?;
+        match client.get_nickname(){
+            None => Ok(vec![cr::err_nonickname()]),
+            Some(nickname) => {
+                let channel_repository_lock = channel_repository
+                    .read()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
+    
+                for channel in channel_repository_lock.as_iter() {
+                    if channel.visible_to(nickname.clone()){
+                        results.push(channel.list_nicknames());
+                        results.push(cr::rpl_endofnames(channel.name.clone()));
+                    }
+                }
+        
+                if display_channelless_users {
+                    let channelless_users_result = self.list_channelless_nicknames(
+                        client_repository.clone(),
+                        channel_repository.clone(),
+                    )?;
+                    results.extend(channelless_users_result);
+                }
+                Ok(results)
+            }
         }
-
-        if display_channelless_users {
-            let channelless_users_result = self.list_channelless_nicknames(
-                client_repository.clone(),
-                channel_repository.clone(),
-            )?;
-            results.extend(channelless_users_result);
-        }
-
-        Ok(results)
     }
     fn as_any(&self) -> &dyn Any {
         self

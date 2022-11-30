@@ -14,5 +14,7 @@ pub trait ClientRepository {
         nickname: String,
     ) -> Result<&mut ClientInfo, BiblicalError>;
     fn remove_by_id(&mut self, id: usize, reason: String) -> Result<(), BiblicalError>;
+    fn set_max_channels_per_user(&mut self, max: u32);
+    fn get_max_channels_per_user(&self) -> u32;
     fn as_iter(&self) -> Box<dyn Iterator<Item = ClientInfo>>;
 }

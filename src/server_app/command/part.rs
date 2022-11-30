@@ -46,10 +46,10 @@ impl Part {
         channel_name: String,
         client_id: usize,
     ) -> Result<CommandResult, BiblicalError> {
-        let clients = client_repository
-            .read()
+        let mut clients = client_repository
+            .write()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-        let client = clients.get_client_by_id(client_id)?;
+        let client = clients.get_client_mut_by_id(client_id)?;
 
         let mut channels = channel_repository
             .write()
@@ -59,7 +59,10 @@ impl Part {
         let result;
         match channels.get_channel_mut_by_name(channel_name.clone()) {
             Ok(c) => {
-                result = c.part_client(client);
+                result = c.part_client(&client);
+                if result == cr::ok() {
+                    client.channels_joined -= 1;
+                }
                 if c.is_empty() {
                     channel_to_delete = Some(c.name.clone());
                 }

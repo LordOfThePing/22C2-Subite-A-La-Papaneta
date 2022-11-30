@@ -7,6 +7,7 @@ use std::{
     any::Any,
     sync::{Arc, Mutex},
 };
+use crate::server_app::client_info::ClientInfo;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Join {
@@ -23,19 +24,27 @@ impl CommandType for Join {
         client_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
         let mut results = vec![];
+        let mut clients = client_repository
+            .write()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+        let max = clients.get_max_channels_per_user();
+        let client = clients.get_client_mut_by_id(client_id)?;
 
         for i in 0..self.channels.len() {
+            if client.channels_joined >= max {
+                results.push(cr::err_toomanychannels(self.channels[i].clone()));
+                break
+            }
             let key = if self.keys.is_empty() || self.keys.len() <= i {
                 None
             } else {
                 Some(self.keys[i].clone())
             };
             results.extend(self.add_client_to_channel(
-                client_repository.clone(),
+                client,
                 channel_repository.clone(),
                 self.channels[i].clone(),
-                key.clone(),
-                client_id,
+                key.clone()
             )?);
         }
         Ok(results)
@@ -49,16 +58,11 @@ impl CommandType for Join {
 impl Join {
     fn add_client_to_channel(
         &self,
-        client_repository: SharedClientRepo,
+        client: &mut ClientInfo,
         channel_repository: SharedChannelRepo,
         channel_name: String,
-        key: Option<String>,
-        client_id: usize,
+        key: Option<String>
     ) -> Result<Vec<CommandResult>, BiblicalError> {
-        let clients = client_repository
-            .read()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-        let client = clients.get_client_by_id(client_id)?;
 
         let mut channels = channel_repository
             .write()
@@ -69,6 +73,7 @@ impl Join {
             Ok(channel) => {
                 let aux = channel.join_client(client, key);
                 if aux == cr::ok() {
+                    client.channels_joined += 1;
                     results.push(channel.show_topic());
                     results.push(channel.list_nicknames());
                 } else {

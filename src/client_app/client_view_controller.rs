@@ -24,7 +24,7 @@ impl ClientViewController {
         let indice_msg = event.find(':').unwrap();
         let mut vec: Vec<String> = vec![];
         if let Some(indice_parentesis) = event.find('('){
-            //Ya que el mensaje podria tener un parentesis, si el mensaje es de un canal
+            //Ya que el mensaje podria tener un parentesis, si el mensaje es de un channel
             //El indice del primer parentesis es menor al indice del msg
             if indice_parentesis == 0{
                 //Si el indice es 0 significa q se nos metio una respuesta.
@@ -56,6 +56,7 @@ impl Observer for ClientViewController {
     fn on_notify(&mut self, event: String) {
         //Parsear el STRING
         let event_parsed = self.parse(event.clone());
+        println!("SIU: {:?}", event_parsed);
         match event_parsed[0].as_str() {
             "321" => match self.pipe.send(Event::ListStartMessage) {
                 Ok(()) => println!("Mensaje enviado al pipe"),

@@ -7,10 +7,11 @@ use super::ClientRepository;
 
 pub struct ClientVector {
     clients: Vec<ClientInfo>,
+    max_channels_per_client: u32,
 }
 
 pub fn new() -> ClientVector {
-    ClientVector { clients: vec![] }
+    ClientVector { clients: vec![], max_channels_per_client: 10}
 }
 
 impl ClientRepository for ClientVector {
@@ -76,6 +77,14 @@ impl ClientRepository for ClientVector {
         client.soft_delete();
         Ok(())
     }
+
+    fn set_max_channels_per_user(&mut self, max: u32){
+        self.max_channels_per_client = max;
+    }
+    fn get_max_channels_per_user(&self) -> u32 {
+        self.max_channels_per_client
+    }
+
     fn as_iter(&self) -> Box<dyn Iterator<Item = ClientInfo>> {
         Box::new(self.clients.clone().into_iter())
     }
