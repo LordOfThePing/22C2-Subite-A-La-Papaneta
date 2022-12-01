@@ -22,6 +22,7 @@ use std::{io, thread};
 use std::thread::JoinHandle;
 use crate::server_app::server_info::ServerInfo;
 
+
 pub struct Server {
     pub addresses: Vec<String>,
     pub clients: Arc<RwLock<Box<dyn ClientRepository + Send + Sync>>>,
@@ -208,6 +209,9 @@ impl Server {
             let channel_repo_aux = Arc::clone(&channel_repository);
             let server_repo_aux = Arc::clone(&server_repository);
             pool.execute(move || -> Result<(), BiblicalError> {
+                if cmd.clone() == cr::rpl_end_of_records().to_string(){
+                    return Ok(())
+                }
                 let command_obj = bnfparser::parse(cmd.clone());
                 let results = match command_obj {
                     Ok(mut cmd) => {
@@ -347,5 +351,9 @@ impl Server {
             Err(BE::new(io::Error::new(ErrorKind::Other, "Error en la conexion"), "Error al comunicarse con server principal"))
         }
 
+    }
+
+    pub fn get_all_records(&self) -> Vec<ServerResponse> {
+        vec![ServerResponse::Message("SIU".to_string())]
     }
 }

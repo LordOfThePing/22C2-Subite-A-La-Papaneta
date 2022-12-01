@@ -1,5 +1,6 @@
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
+use crate::server_app::client_handler::ServerResponse;
 use crate::server_app::command::CommandType;
 use crate::server_app::connection_info::ConnectionType;
 use crate::server_app::server_info::ServerInfo;
@@ -17,7 +18,7 @@ pub struct ServerMSG {
 impl CommandType for ServerMSG {
     fn execute(
         &self,
-        _server: Arc<Mutex<Server>>,
+        server: Arc<Mutex<Server>>,
         connection_repository: SharedConnectionRepo,
         _client_repository: SharedClientRepo,
         _channel_repository: SharedChannelRepo,
@@ -37,19 +38,30 @@ impl CommandType for ServerMSG {
 
                 let sender_client = connection.sender_client.clone();
                 let new_server = ServerInfo::new(
-                    sender_client,
+                    sender_client.clone(),
                     self.servername.clone(),
                     connection.con_pass.clone().unwrap(),
                 );
                 match new_server {
                     None => Ok(vec![cr::err_passwdmismatch()]),
                     Some(new_sv) => {
-                        let mut server = server_repository
+                        let mut server_repository_lock = server_repository
                             .write()
                             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-                        server.add_server(new_sv);
+                        server_repository_lock.add_server(new_sv);
                         connection.con_type = ConnectionType::Server;
-                        Ok(vec![cr::ok()])
+                        
+                        let sender_lock = sender_client.lock()
+                            .map_err(|err| -> BE {BE::new(err, "Couldn't lock sender")})?;
+                        sender_lock.send(ServerResponse::Result(vec![cr::ok()]))
+                            .map_err(|err| -> BE {BE::new(err, "Couldn't send message through sender")})?;
+                        
+                        let server_lock = server.lock().map_err(|err| -> BE {BE::new(err, "Couldn't lock server")})?;
+                        for record in server_lock.get_all_records(){
+                            sender_lock.send(record)
+                                .map_err(|err| -> BE {BE::new(err, "Couldn't send message through sender")})?;
+                        }
+                        Ok(vec![cr::rpl_end_of_records()])
                     }
                 }
             }

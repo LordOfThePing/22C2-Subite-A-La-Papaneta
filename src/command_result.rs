@@ -8,6 +8,14 @@ pub fn ok() -> CommandResult {
     }
 }
 
+pub fn rpl_end_of_records() -> CommandResult {
+    CommandResult {
+        code: 906,
+        name: "RPL_ENDOFRECORDS".to_string(),
+        description: ":End of records".to_string(),
+    }
+}
+
 pub fn err_notimplemented() -> CommandResult {
     CommandResult {
         code: 900,
