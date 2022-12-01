@@ -61,7 +61,9 @@ impl Worker {
             }
         });
 
-        Worker { _id: id, _thread: thread }
+        Worker {
+            _id: id,
+            _thread: thread,
+        }
     }
-
 }

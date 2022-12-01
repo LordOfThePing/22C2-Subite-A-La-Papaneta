@@ -133,7 +133,7 @@ fn on_activate(app: &Application) {
             .send(Event::UiLoginButtonClicked(
                 nickname_entry.clone().text().to_string(),
                 pass_entry.clone().text().to_string(),
-                realname_entry.clone().text().to_string()
+                realname_entry.clone().text().to_string(),
             ))
             .unwrap();
     });
@@ -158,12 +158,12 @@ fn on_activate(app: &Application) {
     receiver.attach(None, move |msg| {
         match msg {
             Event::MessageFromServer(text) => {
-                if currchannel == String::new(){
+                if currchannel == String::new() {
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                     let (_start, mut end) = buf.bounds();
                     let st = format!("\n{}", text);
                     buf.insert(&mut end, &st);
-                }else{
+                } else {
                     //Podria guardarse en un log.
                 }
             }
@@ -180,12 +180,15 @@ fn on_activate(app: &Application) {
             Event::UiSendMessageButtonClicked(message) => {
                 if !message.is_empty() {
                     entry_clone.set_text("");
-                    if currchannel == String::new(){
-                        pipe_aux.send(Event::UiSendMessageToServer(message)).unwrap();
-                    }else {
-                        pipe_aux.send(Event::UiSendMessageToChannel(currchannel.clone(), message)).unwrap();
+                    if currchannel == String::new() {
+                        pipe_aux
+                            .send(Event::UiSendMessageToServer(message))
+                            .unwrap();
+                    } else {
+                        pipe_aux
+                            .send(Event::UiSendMessageToChannel(currchannel.clone(), message))
+                            .unwrap();
                     }
-
                 }
             }
             Event::UiLoginButtonClicked(nickname, password, realname) => {
@@ -195,12 +198,12 @@ fn on_activate(app: &Application) {
                             Ok(_) => {
                                 login_box_clone.hide();
                                 chat_box_clone.show_all();
-                                client.listen(cvcarc.clone()).unwrap();   
-                            }, 
+                                client.listen(cvcarc.clone()).unwrap();
+                            }
                             Err(e) => {
                                 create_error_message(&window_clone, &e.to_string());
                             }
-                        }
+                        },
                         Err(e) => {
                             create_error_message(&window_clone, &e.to_string());
                         }
@@ -228,8 +231,7 @@ fn on_activate(app: &Application) {
                 if !client.is_in_channel(channel.clone()) {
                     //Si el nombre del channel es mayor a 8 letras acortamos y ponemos el completo en tooltip
                     client.join_channel(channel.clone());
-                    let botoncanal =
-                        create_channel_button(channel, pipe_aux.clone());
+                    let botoncanal = create_channel_button(channel, pipe_aux.clone());
                     list_box_canales_clone.add(&botoncanal);
                 }
             }
@@ -248,7 +250,6 @@ fn on_activate(app: &Application) {
                     Ok(()) => println!("Mensaje enviado al pipe"),
                     Err(_) => println!("Error al enviar al pipe"),
                 }
-
             }
             Event::UiNamesChannelButtonClicked(channel) => {
                 if currchannel != channel {
@@ -306,36 +307,35 @@ fn on_activate(app: &Application) {
                 let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                 let vec = client.get_log_from_channel(channel).unwrap();
                 let mut text: String = String::new();
-                for message in vec{
+                for message in vec {
                     text = format!("{} \n {}", text, message);
                 }
                 buf.set_text(text.as_str());
             }
             Event::MessageFromChannel(user, channel, message) => {
-                let st = format!("\n{}:{}", user,message);
+                let st = format!("\n{}:{}", user, message);
                 client.add_log_to_channel(channel.clone(), st);
                 if currchannel == channel {
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                     let (_start, mut end) = buf.bounds();
-                    let st = format!("\n{}:{}", user,message);
+                    let st = format!("\n{}:{}", user, message);
                     buf.insert(&mut end, &st);
-                }else if currchannel == String::new(){
+                } else if currchannel == String::new() {
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                     let (_start, mut end) = buf.bounds();
-                    let st = format!("\n{} (via {}):{}", user,channel, message);
+                    let st = format!("\n{} (via {}):{}", user, channel, message);
                     buf.insert(&mut end, &st);
-                }else{
+                } else {
                     //Si el mensaje no es del channel actual no lo mostramos, podriamos guardarlo en un log
-
                 }
             }
             Event::MessageFromUser(user, message) => {
-                if currchannel == String::new(){
+                if currchannel == String::new() {
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                     let (_start, mut end) = buf.bounds();
                     let st = format!("\n{}:{}", user, message);
                     buf.insert(&mut end, &st);
-                }else{
+                } else {
                     //Podria guardarse en un log.
                 }
             }
@@ -356,9 +356,8 @@ fn on_activate(app: &Application) {
                     "PART" => {
                         let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                         let (_start, mut end) = buf.bounds();
-                        let st = String::from(
-                            "\n [UI] No se puede usar comando PART desde terminal",
-                        );
+                        let st =
+                            String::from("\n [UI] No se puede usar comando PART desde terminal");
                         buf.insert(&mut end, &st);
                     }
                     _ => {
@@ -370,8 +369,7 @@ fn on_activate(app: &Application) {
                         match client.write(mensaje.clone()) {
                             Ok(()) => {
                                 println!("Mensaje enviado");
-                                let buf =
-                                    respuesta_clone.buffer().expect("Couldn't get buffer");
+                                let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                                 let (_start, mut end) = buf.bounds();
                                 let st = format!("\n --> {}", mensaje);
                                 buf.insert(&mut end, &st);
@@ -385,8 +383,7 @@ fn on_activate(app: &Application) {
             }
             Event::UiSendMessageToChannel(channel, message) => {
                 let mensaje = format!("PRIVMSG {} :{}", channel, message);
-                let buf =
-                    respuesta_clone.buffer().expect("Couldn't get buffer");
+                let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                 let (_start, mut end) = buf.bounds();
                 let st = format!("\n --> {}", message);
                 client.add_log_to_channel(channel, st.clone());
@@ -410,10 +407,7 @@ fn on_activate(app: &Application) {
     window.show();
 }
 
-fn create_channel_button(
-    channel: String,
-    pipe: glib::Sender<Event>,
-) -> gtk::MenuButton {
+fn create_channel_button(channel: String, pipe: glib::Sender<Event>) -> gtk::MenuButton {
     let botoncanal = gtk::MenuButton::new();
     if channel.len() > 11 {
         let channel_aux = &channel.as_str()[..9];
@@ -431,7 +425,9 @@ fn create_channel_button(
     let channel_aux = channel.clone();
     let pipe_aux2 = pipe.clone();
     message.connect_activate(move |_| {
-        pipe_aux2.send(Event::MessageChannelButtonClicked(channel_aux.clone())).unwrap();
+        pipe_aux2
+            .send(Event::MessageChannelButtonClicked(channel_aux.clone()))
+            .unwrap();
     });
     let pipe_aux2 = pipe.clone();
     let channel_aux = channel.clone();

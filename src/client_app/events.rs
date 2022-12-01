@@ -16,5 +16,5 @@ pub enum Event {
     MessageFromUser(String, String),
     UiSendMessageToChannel(String, String),
     UiSendMessageToServer(String),
-    UiServerButtonClicked
+    UiServerButtonClicked,
 }

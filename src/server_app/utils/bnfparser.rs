@@ -1,5 +1,7 @@
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::channel::is_channel;
+use crate::server_app::command::away::Away;
+use crate::server_app::command::server::ServerMSG;
 use crate::server_app::command::*;
 use crate::server_app::command::mode::UserMode;
 use join::Join;
@@ -17,7 +19,6 @@ use quit::Quit;
 use user::User;
 use who::Who;
 use whois::WhoIs;
-use crate::server_app::command::away::Away;
 
 use super::tokenizer;
 
@@ -33,7 +34,7 @@ pub fn parse(line: String) -> Result<Command, CommandResult> {
 
     Ok(Command {
         executable: cmd,
-        client_id: None,
+        connection_id: None,
     })
 }
 
@@ -246,6 +247,15 @@ fn parse_aux(
                 Ok(Box::new(Away {
                     message: String::from(""),
                 }))
+            }
+        }
+        "SERVER" => {
+            if num_of_tokens >= 2 {
+                Ok(Box::new(ServerMSG {
+                    servername: tokens[1].to_string(),
+                }))
+            } else {
+                Err(cr::err_needmoreparams("SERVER".to_string()))
             }
         }
 

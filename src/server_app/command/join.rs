@@ -2,13 +2,14 @@ use super::CommandType;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
 use crate::server_app::channel::Channel;
-use crate::server_app::server_lib::{Server, SharedChannelRepo, SharedClientRepo};
+use crate::server_app::connection_info::ConnectionType;
+use crate::server_app::server_lib::{
+    Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
+};
 use std::{
     any::Any,
     sync::{Arc, Mutex},
 };
-use crate::server_app::client_info::ClientInfo;
-
 #[derive(Debug, PartialEq, Eq)]
 pub struct Join {
     pub channels: Vec<String>,
@@ -19,35 +20,46 @@ impl CommandType for Join {
     fn execute(
         &self,
         _server: Arc<Mutex<Server>>,
+        connection_repository: SharedConnectionRepo,
         client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
-        client_id: usize,
+        _server_repository: SharedServerRepo,
+        connection_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
-        let mut results = vec![];
-        let mut clients = client_repository
-            .write()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-        let max = clients.get_max_channels_per_user();
-        let client = clients.get_client_mut_by_id(client_id)?;
-
-        for i in 0..self.channels.len() {
-            if client.channels_joined >= max {
-                results.push(cr::err_toomanychannels(self.channels[i].clone()));
-                break
+        let connections = connection_repository
+            .read()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
+        let connection = connections.get_connection_by_id(connection_id)?;
+        match connection.con_type {
+            ConnectionType::NotLogged => {
+                //Si no esta logeado que no pueda mandar join.
+                Ok(vec![cr::err_notlogged()])
             }
-            let key = if self.keys.is_empty() || self.keys.len() <= i {
-                None
-            } else {
-                Some(self.keys[i].clone())
-            };
-            results.extend(self.add_client_to_channel(
-                client,
-                channel_repository.clone(),
-                self.channels[i].clone(),
-                key.clone()
-            )?);
+            ConnectionType::Server => {
+                //Ni idea
+                //Si no esta logeado que no pueda mandar join.
+                Ok(vec![cr::err_notlogged()])
+            }
+            ConnectionType::User => {
+                let mut results = vec![];
+
+                for i in 0..self.channels.len() {
+                    let key = if self.keys.is_empty() || self.keys.len() <= i {
+                        None
+                    } else {
+                        Some(self.keys[i].clone())
+                    };
+                    results.extend(self.add_client_to_channel(
+                        client_repository.clone(),
+                        channel_repository.clone(),
+                        self.channels[i].clone(),
+                        key.clone(),
+                        connection.con_name.clone().unwrap(),
+                    )?);
+                }
+                Ok(results)
+            }
         }
-        Ok(results)
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -58,17 +70,34 @@ impl CommandType for Join {
 impl Join {
     fn add_client_to_channel(
         &self,
-        client: &mut ClientInfo,
+        client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
         channel_name: String,
-        key: Option<String>
+        key: Option<String>,
+        con_nick: String,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
+        let clients = client_repository
+            .read()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+        
+        let channel_limit = clients.get_max_channels_per_user().clone();
+        
+        drop(clients);
+        
+        let mut clients = client_repository
+            .write()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+        let client = clients.get_client_mut_by_nickname(con_nick)?;
+        
+        if client.channels_joined >= channel_limit {
+            return Ok(vec![cr::err_toomanychannels(channel_name)])
+        }
+
 
         let mut channels = channel_repository
             .write()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
         let mut results = vec![];
-
         match channels.get_channel_mut_by_name(channel_name.clone()) {
             Ok(channel) => {
                 let aux = channel.join_client(client, key);
@@ -85,6 +114,7 @@ impl Join {
                 results.push(new_channel.show_topic());
                 results.push(new_channel.list_nicknames());
                 channels.add_channel(new_channel);
+                client.channels_joined += 1;
             }
         }
 

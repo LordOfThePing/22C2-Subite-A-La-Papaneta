@@ -1,6 +1,8 @@
 use super::CommandType;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
+use crate::server_app::connection_info::ConnectionType;
+use crate::server_app::server_lib::{SharedConnectionRepo, SharedServerRepo};
 use crate::server_app::{channel, client_info::ClientInfo};
 use crate::server_app::{
     client_handler::ServerResponse,
@@ -21,46 +23,55 @@ impl CommandType for PrivMsg {
     fn execute(
         &self,
         _server: Arc<Mutex<Server>>,
+        connection_repository: SharedConnectionRepo,
         client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
-        client_id: usize,
+        _server_repository: SharedServerRepo,
+        connection_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
-        let nickname = match client_repository
+        let connections = connection_repository
             .read()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?
-            .get_client_by_id(client_id)?
-            .get_nickname()
-        {
-            None => {
-                let comment = "No nickname for client".to_string();
-                return Err(BE::new(CustomError {}, comment.as_str()));
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
+        let connection = connections.get_connection_by_id(connection_id)?;
+        match connection.con_type {
+            ConnectionType::NotLogged => {
+                //Si no esta logeado que no pueda mandar un privmsg.
+                Ok(vec![cr::err_notlogged()])
             }
-            Some(nick) => nick, 
-        };
-        let mut results = vec![];
-        for receiver in &self.receivers {
-            if channel::is_channel(receiver.clone()) {
-                let result = self.handle_message_to_channel(
-                    client_repository.clone(),
-                    channel_repository.clone(),
-                    receiver.clone(),
-                    self.message.clone(),
-                    nickname.clone(),
-                )?;
-                results.push(result);
-            } else {
-                let result = self.handle_message_to_client(
-                    client_repository.clone(),
-                    receiver.clone(),
-                    self.message.clone(),
-                    nickname.clone(),
-                    None,
-                )?;
-                results.push(result);
+            ConnectionType::Server => {
+                //Si nos llega un mensaje de privmsg de un server posiblemente haya que hacer macumbas.
+                Ok(vec![cr::err_notlogged()])
+            }
+            ConnectionType::User => {
+                //Si su tipo de conexion es user, el usuario ya esta logeado y con nickname.
+                //Es seguro hacer unwrap.
+                let nickname = connection.con_name.clone().unwrap();
+                let mut results = vec![];
+                for receiver in &self.receivers {
+                    if channel::is_channel(receiver.clone()) {
+                        let result = self.handle_message_to_channel(
+                            client_repository.clone(),
+                            channel_repository.clone(),
+                            receiver.clone(),
+                            self.message.clone(),
+                            nickname.clone(),
+                        )?;
+                        results.push(result);
+                    } else {
+                        let result = self.handle_message_to_client(
+                            client_repository.clone(),
+                            receiver.clone(),
+                            self.message.clone(),
+                            nickname.clone(),
+                            None,
+                        )?;
+                        results.push(result);
+                    }
+                }
+
+                Ok(results)
             }
         }
-
-        Ok(results)
     }
 
     fn as_any(&self) -> &dyn Any {

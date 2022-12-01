@@ -1,35 +1,49 @@
+use std::io::{BufRead, BufReader, ErrorKind, Write};
 use super::client_handler::{
     default_client_handler::DefaultClientHandler, ClientHandler, ServerResponse,
 };
-use super::client_info::ClientInfo;
+
 use super::repository::channel_repository::{ChannelRepository, ThreadSafeChanRepo};
 use super::repository::client_repository::{ClientRepository, ThreadSafeClientRepo};
 use super::thread_pool::ThreadPool;
 use super::utils::bnfparser;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError, BiblicalError as BE};
-use std::net::TcpListener;
+use crate::server_app::connection_info::{ConnectionInfo, ConnectionType};
+use crate::server_app::repository::connection_repository::{
+    ConnectionRepository, ThreadSafeConnectionRepo,
+};
+use crate::server_app::repository::server_repository::{ServerRepository, ThreadSafeServerRepo};
+use std::net::{TcpListener, TcpStream};
 use std::result::Result;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, RwLock};
-use std::thread;
+use std::{io, thread};
 use std::thread::JoinHandle;
+use crate::server_app::server_info::ServerInfo;
 
 pub struct Server {
     pub addresses: Vec<String>,
     pub clients: Arc<RwLock<Box<dyn ClientRepository + Send + Sync>>>,
     pub num_of_workers: usize,
     pub channels: Arc<RwLock<Box<dyn ChannelRepository + Send + Sync>>>,
+    pub connections: Arc<RwLock<Box<dyn ConnectionRepository + Send + Sync>>>,
+    pub servers_connected: Arc<RwLock<Box<dyn ServerRepository + Send + Sync>>>,
+    pub server_principal: Option<String>, //Address del server principal o None
+    pub password_to_connect: Option<String>,
+    pub servername: String
 }
 
 pub type SharedClientRepo = Arc<RwLock<Box<ThreadSafeClientRepo>>>;
 pub type SharedChannelRepo = Arc<RwLock<Box<ThreadSafeChanRepo>>>;
+pub type SharedConnectionRepo = Arc<RwLock<Box<ThreadSafeConnectionRepo>>>;
+pub type SharedServerRepo = Arc<RwLock<Box<ThreadSafeServerRepo>>>;
 pub type ClientToServer = (usize, String);
 
 impl Server {
     fn listen_connections(
         address: String,
-        client_repository: SharedClientRepo,
+        connection_repository: SharedConnectionRepo,
         sender_client: Sender<ClientToServer>,
     ) -> Result<(), BiblicalError> {
         let listener = TcpListener::bind(address)
@@ -44,28 +58,32 @@ impl Server {
                     Sender<ServerResponse>,
                     Receiver<ServerResponse>,
                 ) = mpsc::channel();
-
+                //Una nueva conexion no es necesariamente de un cliente, puede ser un server
+                //Tener un vector de conexiones, uno de clientes y uno de servers
+                //Y que se agregue clientes al repositorio cuando manda el combo PASS-NICK-USER
+                //Y server a repo de server cuando mandan PASS-SERVER
+                //Como tenemos el ID, creo que es posible clonar el sender_sv.
+                //CONEXION -> SENDER, CONECTION INFO?
+                //SI CONECTION INFO ES NULL NO DEJAR QUE HAGA NADA?
                 //Add new Client To Repository
-                let stream_copy = new_stream
-                    .try_clone()
-                    .map_err(|err| -> BE { BE::new(err, "Error Cloning stream for new client") })?;
-                let new_client = ClientInfo::new(Arc::new(stream_copy), sender_sv);
 
-                let mut client_repository_lock = client_repository
+                let new_connection = ConnectionInfo::new(sender_sv);
+
+                let mut connection_repository_lock = connection_repository
                     .write()
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
 
-                let client_id = client_repository_lock.add_client(new_client);
+                let connection_id = connection_repository_lock.add_connection(new_connection);
 
-                drop(client_repository_lock);
-                println!("New client with id: {}", &client_id);
+                drop(connection_repository_lock);
+                println!("New client with id: {}", &connection_id);
                 let client_handler = DefaultClientHandler {};
                 let handler = thread::spawn(move || {
                     match client_handler.handle_client(
                         new_stream,
                         sender_new_client,
                         receiver_client,
-                        client_id,
+                        connection_id,
                     ) {
                         Ok(_) => {}
                         Err(e) => {
@@ -95,58 +113,134 @@ impl Server {
     }
 
     pub fn run(self) -> Result<(), BiblicalError> {
-        //Crea el server en la adress pasada por parametro
+
         let client_repository = self.clients.clone();
-        let client_repository_aux = Arc::clone(&client_repository);
+        let connection_repository = self.connections.clone();
+        let connection_repository_aux = Arc::clone(&connection_repository);
         let pool = ThreadPool::new(self.num_of_workers)?;
         let channel_repository = self.channels.clone();
+        let server_repository = self.servers_connected.clone();
         let address = self.addresses[0].clone();
-        let server = Arc::new(Mutex::new(self));
+
 
         let (sender_clients, receiver_server): (Sender<ClientToServer>, Receiver<ClientToServer>) =
             mpsc::channel();
 
+        //Antes de hacer nada, me fijo si soy el sv principal o no.
+        if let Some(address_sv) = self.server_principal.clone(){
+            //Si no lo soy (Osea, tengo un sv principal)
+            //Debo conectarme a este y avisarle que soy un server mandando los mensajes correspondientes
+            //Si me rebota, tengo que quitear. Agregar servername a archivo config
+            //Agregar a mano el server al q nos conectamos a connection repo, server repo y armar un client handler
+            if self.password_to_connect.is_none(){
+                return Err(BE::new(io::Error::new(ErrorKind::Other, "Archivo invalido"), "Server secundario sin password para conectarse"));
+            }
+
+            let socket = TcpStream::connect(address_sv).map_err(|err| -> BE { BE::new(err, "Error al conectarse al server principal") })?;
+
+            match self.connect_to_server(&socket){
+                Ok(_) => {
+                    println!("Conectado con exito");
+                    let sender_new_client = sender_clients.clone();
+                    let (sender_sv, receiver_client): (
+                        Sender<ServerResponse>,
+                        Receiver<ServerResponse>,
+                    ) = mpsc::channel();
+                    //sender_sv
+                    let new_connection = ConnectionInfo {
+                        sender_client: Arc::new(Mutex::new(sender_sv.clone())),
+                        con_type: ConnectionType::Server,
+                        con_pass: None,
+                        con_name: Some("Principal".to_string())
+                    };
+                    let mut connection_repository_lock = connection_repository
+                        .write()
+                        .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+                    let connection_id = connection_repository_lock.add_connection(new_connection);
+                    drop(connection_repository_lock);
+                    let new_sv = ServerInfo{
+                        sender_client: Arc::new(Mutex::new(sender_sv)),
+                        server_name: "Principal".to_string()
+                    };
+                    let mut server = server_repository
+                        .write()
+                        .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+                    server.add_server(new_sv);
+                    drop(server);
+                    println!("Agregamos al server principal con connection id: {}", &connection_id);
+                    let client_handler = DefaultClientHandler {};
+                    thread::spawn(move || {
+                        match client_handler.handle_client(
+                            socket,
+                            sender_new_client,
+                            receiver_client,
+                            connection_id,
+                        ) {
+                            Ok(_) => {}
+                            Err(e) => {
+                                println!("Error in Client Handler: {:?}", e)
+                            }
+                        }
+                    });
+                }
+                Err(e) => {
+                    return Err(e);
+                }
+            }
+        }
+
+        let server = Arc::new(Mutex::new(self));
         let _listened = thread::spawn(move || -> Result<(), BiblicalError> {
-            Server::listen_connections(address, client_repository_aux, sender_clients)?;
+            Server::listen_connections(address, connection_repository_aux, sender_clients)?;
             Ok(())
         });
 
         //Execute commands
         for command in receiver_server {
-            let client_id = command.0;
+            let connection_id = command.0;
             let cmd = command.1;
             let server_aux = Arc::clone(&server);
+            //Agregar connect repo al command execute, si no esta logeado devolver error si intenta
+            //usar comandos que no sean pass/nick/user/server
+            //Creo que se puede sacar al server de las ejecuciones
+            let connect_repo_aux = Arc::clone(&connection_repository);
             let client_repo_aux = Arc::clone(&client_repository);
             let channel_repo_aux = Arc::clone(&channel_repository);
+            let server_repo_aux = Arc::clone(&server_repository);
             pool.execute(move || -> Result<(), BiblicalError> {
                 let command_obj = bnfparser::parse(cmd.clone());
                 let results = match command_obj {
                     Ok(mut cmd) => {
                         let server = Arc::clone(&server_aux);
-                        cmd.set_client(client_id).execute(
+                        cmd.set_connection(connection_id).execute(
                             server,
+                            connect_repo_aux.clone(),
                             client_repo_aux.clone(),
                             channel_repo_aux.clone(),
+                            server_repo_aux.clone(),
                         )
                     }
                     Err(parsing_error) => Ok(vec![parsing_error]),
                 };
 
-                let sender_client = client_repo_aux
+                let sender_client = connect_repo_aux
                     .read()
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repo") })?
-                    .get_client_by_id(client_id)?
+                    .get_connection_by_id(connection_id)?
                     .sender_client
                     .lock()
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Sender Client") })?
                     .clone();
 
-                if sender_client.send(ServerResponse::Result(results?)).is_err() {
-                    println!("[SERVER] Connection error with Client {client_id}");
+                if sender_client
+                    .send(ServerResponse::Result(results?))
+                    .is_err()
+                {
+                    println!("[SERVER] Connection error with Client {connection_id}");
                     server_aux
                         .lock()
                         .map_err(|err| -> BE { BE::new(err, "Poisoned Server") })?
-                        .quit_user(client_id, "Connection Error".to_string())?;
+                        .quit_user(connection_id, "Connection Error".to_string())?;
                 }
 
                 Ok(())
@@ -226,5 +320,32 @@ impl Server {
         }
 
         //CommandResult::Error("Channel ".to_string() + &channel_name + " doesn't exist\n")
+    }
+    fn connect_to_server(&self, mut socket: &TcpStream) -> Result<(), BiblicalError> {
+        let password = self.password_to_connect.clone().unwrap();
+        let command = format!("PASS {}\n", password);
+        socket.write_all(command.as_bytes()).map_err(|err| -> BE { BE::new(err, "Error al escribir al server principal") })?;
+
+        let servername = self.servername.clone();
+        let command = format!("SERVER {}\n", servername);
+        socket.write_all(command.as_bytes()).map_err(|err| -> BE { BE::new(err, "Error al escribir al server principal") })?;
+
+        let mut reader = BufReader::new(socket);
+        let mut buf = String::new();
+        reader.read_line(&mut buf).unwrap();
+        println!("{:?}", &buf);
+        if buf == cr::ok().to_string() {
+            let mut buf = String::new();
+            reader.read_line(&mut buf).unwrap();
+            println!("{:?}", &buf);
+            if buf == cr::ok().to_string(){
+                Ok(())
+            }else{
+                Err(BE::new(io::Error::new(ErrorKind::Other, "Error en la conexion"), "Password incorrecta"))
+            }
+        }else{
+            Err(BE::new(io::Error::new(ErrorKind::Other, "Error en la conexion"), "Error al comunicarse con server principal"))
+        }
+
     }
 }

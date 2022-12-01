@@ -1,7 +1,11 @@
 use super::CommandType;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
-use crate::server_app::server_lib::{Server, SharedChannelRepo, SharedClientRepo};
+use crate::server_app::client_info::ClientInfo;
+use crate::server_app::connection_info::ConnectionType;
+use crate::server_app::server_lib::{
+    Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
+};
 use std::{
     any::Any,
     sync::{Arc, Mutex},
@@ -20,30 +24,52 @@ impl CommandType for User {
     fn execute(
         &self,
         _server: Arc<Mutex<Server>>,
+        connection_repository: SharedConnectionRepo,
         client_repository: SharedClientRepo,
         _channel_repository: SharedChannelRepo,
-        client_id: usize,
+        _server_repository: SharedServerRepo,
+        connection_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
-        let mut clients = client_repository
+        let mut connections = connection_repository
             .write()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-
-        match clients.get_client_mut_by_id(client_id) {
-            Err(_) => Ok(vec![cr::err_noclient()]),
-            Ok(client) => {
-                if client.get_nickname().is_none() {
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
+        let connection = connections.get_connection_mut_by_id(connection_id)?;
+        match connection.con_type {
+            ConnectionType::NotLogged => {
+                //Si no esta logeado y me llega un mensaje user lo logeo y agrego a client info.
+                if connection.con_name.is_none() {
                     return Ok(vec![cr::err_nonickname()]);
                 }
-                if client.get_password().is_none() {
+                if connection.con_pass.is_none() {
                     return Ok(vec![cr::err_nopassword()]);
                 }
-                
-                Ok(vec![client.set_username(
+                //Creo un nuevo client info.
+                let sender_client = connection.sender_client.clone();
+                let mut new_client = ClientInfo::new(sender_client);
+                new_client.set_password(connection.con_pass.clone());
+                new_client.set_nickname(connection.con_name.clone());
+                let result = new_client.set_username(
                     self.username.clone(),
                     self.hostname.clone(),
                     self.servername.clone(),
                     self.realname.clone(),
-                )])
+                );
+                if result == cr::ok() {
+                    let mut clients = client_repository
+                        .write()
+                        .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+                    clients.add_client(new_client);
+                    connection.con_type = ConnectionType::User;
+                }
+                Ok(vec![result])
+            }
+            ConnectionType::Server => {
+                //Si me lo manda un server wasu wasol (Por ahora le dejamos eso)
+                Ok(vec![cr::err_alreadyregistred()])
+            }
+            ConnectionType::User => {
+                //Si un user ya logeado me manda un user le digo que ya se registro
+                Ok(vec![cr::err_alreadyregistred()])
             }
         }
     }

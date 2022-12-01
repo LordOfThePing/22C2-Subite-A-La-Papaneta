@@ -1,7 +1,10 @@
 use super::CommandType;
 use crate::command_result::{self as cr, CommandResult};
-use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
-use crate::server_app::server_lib::{Server, SharedChannelRepo, SharedClientRepo};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
+use crate::server_app::connection_info::ConnectionType;
+use crate::server_app::server_lib::{
+    Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
+};
 use std::{
     any::Any,
     sync::{Arc, Mutex},
@@ -16,31 +19,47 @@ impl CommandType for List {
     fn execute(
         &self,
         _server: Arc<Mutex<Server>>,
-        client_repository: SharedClientRepo,
+        connection_repository: SharedConnectionRepo,
+        _client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
-        client_id: usize,
+        _server_repository: SharedServerRepo,
+        connection_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
-        let mut results = vec![cr::rpl_liststart()];
-        let channel_repository = channel_repository
+        let connections = connection_repository
             .read()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
-        let client_repository = client_repository.read().map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-        let client = client_repository.get_client_by_id(client_id)?;
-        let client_nickname = match client.get_nickname() {
-            None => {
-                let comment = format!("No nickname for client {:?}", client.clone());
-                return Err(BE::new(CustomError {}, &comment));
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
+        let connection = connections.get_connection_by_id(connection_id)?;
+        match connection.con_type {
+            ConnectionType::NotLogged => {
+                //Si no esta logeado que no pueda mandar list.
+                Ok(vec![cr::err_notlogged()])
             }
-            Some(n) => n,
-        };
+            ConnectionType::Server => {
+                //Sabra dios
+                Ok(vec![cr::err_notlogged()])
+            }
+            ConnectionType::User => {
+                let client_nickname = match connection.con_name.clone(){
+                    Some(nickname) => nickname,
+                    None => {
+                        return Ok(vec![cr::err_nonickname()]);
+                    }
+                };
 
-        for channel in channel_repository.as_iter() {
-            if let Some(result) = channel.list(client_nickname.clone()){
-                results.push(result);
+                let mut results = vec![cr::rpl_liststart()];
+                let channel_repository = channel_repository
+                    .read()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
+
+                for channel in channel_repository.as_iter() {
+                    if let Some(res) = channel.list(client_nickname.clone()){
+                        results.push(res);
+                    }
+                }
+                results.push(cr::rpl_listend());
+                Ok(results)
             }
         }
-        results.push(cr::rpl_listend());
-        Ok(results)
     }
 
     fn as_any(&self) -> &dyn Any {

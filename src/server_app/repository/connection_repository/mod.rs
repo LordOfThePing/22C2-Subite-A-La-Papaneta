@@ -1,0 +1,15 @@
+use crate::server_app::biblical_error::*;
+use crate::server_app::connection_info::ConnectionInfo;
+
+pub type ThreadSafeConnectionRepo = dyn ConnectionRepository + Send + Sync;
+
+pub mod connection_vector;
+
+pub trait ConnectionRepository {
+    fn add_connection(&mut self, new_connection: ConnectionInfo) -> usize;
+    fn get_connection_mut_by_id(&mut self, id: usize)
+        -> Result<&mut ConnectionInfo, BiblicalError>;
+    fn get_connection_by_id(&self, id: usize) -> Result<&ConnectionInfo, BiblicalError>;
+    fn remove_by_id(&mut self, id: usize, reason: String) -> Result<(), BiblicalError>;
+    fn as_iter(&self) -> Box<dyn Iterator<Item = ConnectionInfo>>;
+}

@@ -2,12 +2,15 @@
 use super::server_lib::Server;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::BiblicalError;
-use crate::server_app::server_lib::{SharedChannelRepo, SharedClientRepo};
+use crate::server_app::server_lib::{
+    SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
+};
 use std::{
     any::Any,
     sync::{Arc, Mutex},
 };
 
+pub mod away;
 pub mod join;
 pub mod list;
 pub mod mode;
@@ -21,37 +24,43 @@ pub mod part;
 pub mod pass;
 pub mod privmsg;
 pub mod quit;
+pub mod server;
 pub mod user;
 pub mod who;
 pub mod whois;
-pub mod away;
 
 pub struct Command {
     pub executable: Box<dyn CommandType>,
-    pub client_id: Option<usize>,
+    pub connection_id: Option<usize>,
 }
 
 impl Command {
     pub fn execute(
         &self,
         server: Arc<Mutex<Server>>,
+        connection_repository: SharedConnectionRepo,
         client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
+        server_repository: SharedServerRepo,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
-        match &self.client_id {
-            Some(c_id) => {
-                self.executable
-                    .execute(server, client_repository, channel_repository, *c_id)
-            }
+        match &self.connection_id {
+            Some(c_id) => self.executable.execute(
+                server,
+                connection_repository,
+                client_repository,
+                channel_repository,
+                server_repository,
+                *c_id,
+            ),
             _ => Ok(vec![cr::err_noclient()]),
         }
     }
 
-    pub fn set_client(&mut self, client_id: usize) -> &mut Self {
-        match self.client_id {
-            None => self.client_id = Some(client_id),
+    pub fn set_connection(&mut self, connection_id: usize) -> &mut Self {
+        match self.connection_id {
+            None => self.connection_id = Some(connection_id),
             Some(_c) => {
-                println!("Cannot replace client id\n")
+                println!("Cannot replace connection id\n")
             }
         }
         self
@@ -62,9 +71,11 @@ pub trait CommandType {
     fn execute(
         &self,
         server: Arc<Mutex<Server>>,
+        connection_repository: SharedConnectionRepo,
         client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
-        client_id: usize,
+        server_repository: SharedServerRepo,
+        connection_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError>;
 
     fn as_any(&self) -> &dyn Any;

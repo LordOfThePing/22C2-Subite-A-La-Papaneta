@@ -88,6 +88,7 @@ impl ClientRepository for ClientVector {
     fn as_iter(&self) -> Box<dyn Iterator<Item = ClientInfo>> {
         Box::new(self.clients.clone().into_iter())
     }
+
 }
 
 /*

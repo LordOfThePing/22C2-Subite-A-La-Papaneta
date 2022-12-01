@@ -1,7 +1,10 @@
 use super::CommandType;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
-use crate::server_app::server_lib::{Server, SharedChannelRepo, SharedClientRepo};
+use crate::server_app::connection_info::ConnectionType;
+use crate::server_app::server_lib::{
+    Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
+};
 use std::{
     any::Any,
     sync::{Arc, Mutex},
@@ -16,32 +19,37 @@ impl CommandType for Names {
     fn execute(
         &self,
         _server: Arc<Mutex<Server>>,
+        connection_repository: SharedConnectionRepo,
         client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
-        client_id: usize,
+        _server_repository: SharedServerRepo,
+        connection_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
-        let mut results = vec![];
-        let display_channelless_users = self.channels.is_none();
-
-        let client_repository_lock = client_repository
+        let connections = connection_repository
             .read()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-        
-        let client = client_repository_lock.get_client_by_id(client_id)?;
-        match client.get_nickname(){
-            None => Ok(vec![cr::err_nonickname()]),
-            Some(nickname) => {
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
+        let connection = connections.get_connection_by_id(connection_id)?;
+        match connection.con_type {
+            ConnectionType::NotLogged => {
+                //Si no esta logeado que no pueda mandar names.
+                Ok(vec![cr::err_notlogged()])
+            }
+            ConnectionType::Server => {
+                //Ni idea.
+                Ok(vec![cr::err_notlogged()])
+            }
+            ConnectionType::User => {
+                let mut results = vec![];
+                let display_channelless_users = self.channels.is_none();
                 let channel_repository_lock = channel_repository
                     .read()
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
-    
+
                 for channel in channel_repository_lock.as_iter() {
-                    if channel.visible_to(nickname.clone()){
-                        results.push(channel.list_nicknames());
-                        results.push(cr::rpl_endofnames(channel.name.clone()));
-                    }
+                    results.push(channel.list_nicknames());
+                    results.push(cr::rpl_endofnames(channel.name.clone()));
                 }
-        
+
                 if display_channelless_users {
                     let channelless_users_result = self.list_channelless_nicknames(
                         client_repository.clone(),

@@ -176,7 +176,7 @@ pub fn err_nosuchnick(nick: String) -> CommandResult {
         description: format!("{nick} :No such nick/channel"),
     }
 }
-pub fn err_invalidloginfile(line:String) -> CommandResult {
+pub fn err_invalidloginfile(line: String) -> CommandResult {
     CommandResult {
         code: 499,
         name: "ERR_INVALIDLOGINFILE".to_string(),
@@ -185,9 +185,9 @@ pub fn err_invalidloginfile(line:String) -> CommandResult {
 }
 pub fn err_invalidpassword() -> CommandResult {
     CommandResult {
-        code: 498, 
-        name: "ERR_INVALIDPASSWORD".to_string(), 
-        description: "Invalid password".to_string(), 
+        code: 498,
+        name: "ERR_INVALIDPASSWORD".to_string(),
+        description: "Invalid password".to_string(),
     }
 }
 pub fn err_nickcollision(nick: String) -> CommandResult {
@@ -385,7 +385,13 @@ pub fn rpl_nowaway() -> CommandResult {
         description: "You have been marked as being away".to_string(),
     }
 }
-
+pub fn err_notlogged() -> CommandResult {
+    CommandResult {
+        code: 800,
+        name: "ERR_NOTLOGGED".to_string(),
+        description: "You are not logged in, you can't use this command".to_string(),
+    }
+}
 
 #[derive(Debug, Eq, PartialEq)]
 pub struct CommandResult {

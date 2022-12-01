@@ -2,6 +2,7 @@
 //! Lee lineas desde stdin y las manda mediante el socket.
 use super::client_view_controller::ClientViewController;
 use super::observer::Observer;
+use crate::client_app::channel::Channel;
 use crate::command_result as cr;
 use std::io::Write;
 use std::io::{BufRead, BufReader};
@@ -9,9 +10,8 @@ use std::io::{Error, ErrorKind};
 use std::net::TcpStream;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
-use std::{thread, env};
 use std::thread::JoinHandle;
-use crate::client_app::channel::Channel;
+use std::{env, thread};
 
 pub struct Client {
     // username: String,
@@ -59,7 +59,7 @@ impl Client {
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
     }
-    pub fn login(&mut self, nick: String, pass: String, realn: String) -> Result<(), Error>{
+    pub fn login(&mut self, nick: String, pass: String, realn: String) -> Result<(), Error> {
         match &mut self.socket {
             Some(s) => {
                 let command = format!("LOGIN {} {} :{}\n", nick, pass, realn);
@@ -99,11 +99,14 @@ impl Client {
     pub fn set_username(&mut self, realn: String) -> Result<(), Error> {
         match &mut self.socket {
             Some(s) => {
-                let user = get_user_values()?; 
-                let command = format!("USER {} {} {} :{}\n", user[0].replace('\n', "").replace(' ', ""), 
-                                                                     user[1].replace('\n', "").replace(' ', ""), 
-                                                                     user[2].replace('\n', "").replace(' ', ""), 
-                                                                     realn.replace('\n', ""));
+                let user = get_user_values()?;
+                let command = format!(
+                    "USER {} {} {} :{}\n",
+                    user[0].replace('\n', "").replace(' ', ""),
+                    user[1].replace('\n', "").replace(' ', ""),
+                    user[2].replace('\n', "").replace(' ', ""),
+                    realn.replace('\n', "")
+                );
                 s.write_all(command.as_bytes())?;
                 let mut reader = BufReader::new(s);
                 let mut buf = String::new();
@@ -119,8 +122,6 @@ impl Client {
         }
     }
 
-    
-
     pub fn join_channel(&mut self, channel: String) {
         self.channels.push(Channel::new(channel));
     }
@@ -129,31 +130,25 @@ impl Client {
     }
     pub fn index_of_channel(&self, channel: String) -> Option<i32> {
         for (idx, c) in self.channels.iter().enumerate() {
-            if &c.name == &channel {
+            if c.name == channel {
                 return Some(idx as i32);
             }
         }
         None
     }
-    pub fn add_log_to_channel(&mut self, channel: String, message: String){
-        match self.channels.iter_mut().find(|c| c.name == channel){
+    pub fn add_log_to_channel(&mut self, channel: String, message: String) {
+        match self.channels.iter_mut().find(|c| c.name == channel) {
             None => {}
-            Some(c) => {
-                c.add_to_log(message)
-            }
+            Some(c) => c.add_to_log(message),
         }
     }
     pub fn part_channel(&mut self, index: usize) {
         self.channels.remove(index);
     }
     pub fn get_log_from_channel(&self, channel: String) -> Option<&Vec<String>> {
-        match self.channels.iter().find(|c| c.name == channel){
-            None => {
-                None
-            }
-            Some(c) => {
-                Some(c.get_log())
-            }
+        match self.channels.iter().find(|c| c.name == channel) {
+            None => None,
+            Some(c) => Some(c.get_log()),
         }
     }
     pub fn listen(
@@ -173,7 +168,6 @@ impl Client {
                                 println!("Recibido del server: {:?}", line);
                                 let mut observer = wrapped_observer.lock().unwrap();
                                 observer.on_notify(line.clone());
-
                             }
                             Err(e) => {
                                 println!("Se corto la conexion: {:?}", e);
@@ -204,89 +198,94 @@ impl Client {
     }
 }
 
-fn get_user_values() -> Result<Vec<String>, Error>  {
-
-    match env::consts::OS { 
-        "linux" => exec_linux(), 
-        "macos" => exec_macos(), 
-        "windows" => Ok(vec!["windows".to_string(), "generic".to_string(), "generic".to_string()]), 
-        _ => Err(Error::new(ErrorKind::Unsupported, "Sistema operativo no soportado")) 
+fn get_user_values() -> Result<Vec<String>, Error> {
+    match env::consts::OS {
+        "linux" => exec_linux(),
+        "macos" => exec_macos(),
+        "windows" => Ok(vec![
+            "windows".to_string(),
+            "generic".to_string(),
+            "generic".to_string(),
+        ]),
+        _ => Err(Error::new(
+            ErrorKind::Unsupported,
+            "Sistema operativo no soportado",
+        )),
     }
-    
 }
 
 fn exec_macos() -> Result<Vec<String>, Error> {
     let hostname = match String::from_utf8(
-                Command::new("hostname")
-                .arg("-s")
-                .output()
-                .expect("hostname -s Error")
-                .stdout
-            ) {
-                Ok(v) => v, 
-                Err(e) => {return Err(Error::new(ErrorKind::Unsupported, e))}   
-            }; 
+        Command::new("hostname")
+            .arg("-s")
+            .output()
+            .expect("hostname -s Error")
+            .stdout,
+    ) {
+        Ok(v) => v,
+        Err(e) => return Err(Error::new(ErrorKind::Unsupported, e)),
+    };
 
     let ip_dns = match String::from_utf8(
-                Command::new("ipconfig")
-                .arg("getifaddr")
-                .arg("en0")
-                .output()
-                .expect("ipconfig en0 Error")
-                .stdout
-            ) {
-                Ok(v) => v, 
-                Err(e) => {return Err(Error::new(ErrorKind::Unsupported, e))}   
-            }; 
+        Command::new("ipconfig")
+            .arg("getifaddr")
+            .arg("en0")
+            .output()
+            .expect("ipconfig en0 Error")
+            .stdout,
+    ) {
+        Ok(v) => v,
+        Err(e) => return Err(Error::new(ErrorKind::Unsupported, e)),
+    };
 
     let ip_net = match String::from_utf8(
-                Command::new("ipconfig")
-                .arg("getifaddr")
-                .arg("en1")
-                .output()
-                .expect("ipconfig en1 Error")
-                .stdout
-            ) {
-                Ok(v) => v, 
-                Err(e) => {return Err(Error::new(ErrorKind::Unsupported, e))}   
-            }; 
-            
+        Command::new("ipconfig")
+            .arg("getifaddr")
+            .arg("en1")
+            .output()
+            .expect("ipconfig en1 Error")
+            .stdout,
+    ) {
+        Ok(v) => v,
+        Err(e) => return Err(Error::new(ErrorKind::Unsupported, e)),
+    };
+
     Ok(vec![hostname, ip_dns, ip_net])
 }
 
 fn exec_linux() -> Result<Vec<String>, Error> {
     let hostname = match String::from_utf8(
-                Command::new("hostname")
-                .arg("-s")
-                .output()
-                .expect("hostname -s Error")
-                .stdout
-            ) {
-                Ok(v) => v, 
-                Err(e) => {return Err(Error::new(ErrorKind::Unsupported, e))}   
-            }; 
+        Command::new("hostname")
+            .arg("-s")
+            .output()
+            .expect("hostname -s Error")
+            .stdout,
+    ) {
+        Ok(v) => v,
+        Err(e) => return Err(Error::new(ErrorKind::Unsupported, e)),
+    };
 
     let ip_dns = match String::from_utf8(
-                Command::new("hostname")
-                .arg("-i")
-                .output()
-                .expect("hostname -i Error")
-                .stdout
-            ) {
-                Ok(v) => v, 
-                Err(e) => {return Err(Error::new(ErrorKind::Unsupported, e))}   
-            }; 
+        Command::new("hostname")
+            .arg("-i")
+            .output()
+            .expect("hostname -i Error")
+            .stdout,
+    ) {
+        Ok(v) => v,
+        Err(e) => return Err(Error::new(ErrorKind::Unsupported, e)),
+    };
 
     let ip_net = match String::from_utf8(
-                Command::new("hostname")
-                .arg("-I")
-                .output()
-                .expect("hostname -I Error")
-                .stdout
-            ) {
-                Ok(v) => v, 
-                Err(e) => {return Err(Error::new(ErrorKind::Unsupported, e))}   
-            }; 
+        Command::new("hostname")
+            .arg("-I")
+            .output()
+            .expect("hostname -I Error")
+            .stdout,
+    ) {
+        Ok(v) => v,
+        Err(e) => return Err(Error::new(ErrorKind::Unsupported, e)),
+    };
 
     Ok(vec![hostname, ip_dns, ip_net])
 }

@@ -43,6 +43,10 @@ impl Channel {
         }
     }
 
+    pub fn is_oper(&self, nickname: String) -> bool {
+        self.oper.contains(&nickname)
+    }
+
     pub fn set_topic(&mut self, topic: Option<String>, client_name: String) -> CommandResult{
         match self.topic_settable_by_op_only {
             true => {
