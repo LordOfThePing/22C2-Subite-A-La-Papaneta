@@ -82,8 +82,8 @@ impl CommandType for User {
                 let mut client_r_lock = client_repository.write()
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
                 
-                match client_r_lock.get_client_by_nickname(client_nickname){
-                    Ok(_) => return Ok(vec![cr::err_nickcollision(client_nickname)]),
+                match client_r_lock.get_client_by_nickname(client_nickname.clone()){
+                    Ok(_) => return Ok(vec![cr::err_nickcollision(client_nickname.clone())]),
                     Err(_) => {
                         let new_dummy_client = ClientInfo{
                             filepath: "file/remote-clients.csv".to_string(),
@@ -126,12 +126,12 @@ impl CommandType for User {
         
         for server in server_r_lock.as_iter(){
             //Dont send it back to the same server
-            if server.server_name == connection.con_name.unwrap(){
+            if server.server_name == connection.con_name.clone().unwrap(){
                 continue;
             }
             let sender = server.sender_client.lock()
             .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
-            sender.send(ServerResponse::Message(broadcast_msg)).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
+            sender.send(ServerResponse::Message(broadcast_msg.clone())).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
 
         }
         result

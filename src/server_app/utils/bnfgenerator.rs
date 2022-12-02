@@ -36,7 +36,7 @@ pub fn away_msg(prefix: &str, message: &str) -> String {
     ret
 }
 
-pub fn join_msg(prefix: &str, channels: Vec<&str>, keys: Vec<&str>) -> String {
+pub fn join_msg(prefix: &str, channels: Vec<String>, keys: Vec<String>) -> String {
     let mut ret = match prefix.len() {
         0 => format!("JOIN"),
         _ => format!(":{prefix} JOIN"),
@@ -46,14 +46,14 @@ pub fn join_msg(prefix: &str, channels: Vec<&str>, keys: Vec<&str>) -> String {
         if i != 0 {
             ret += ","
         }
-        ret = ret + " " + channels[i]
+        ret = ret + " " + channels[i].as_str()
     }
 
     for i in 0..keys.len(){
         if i != 0 {
             ret += ","
         }
-        ret = ret + " " + keys[i]
+        ret = ret + " " + keys[i].as_str()
     }
 
     println!("{:?}",ret);

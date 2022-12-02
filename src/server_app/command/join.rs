@@ -37,7 +37,7 @@ impl CommandType for Join {
         let (result, broadcast_msg) = match connection.con_type {
             ConnectionType::NotLogged => {
                 //Si no esta logeado que no pueda mandar join.
-                Ok(vec![cr::err_notlogged()])
+                return Ok(vec![cr::err_notlogged()]);
             }
             ConnectionType::Server => {
                 //Join one at the time
@@ -59,15 +59,12 @@ impl CommandType for Join {
                         channel_repository.clone(),
                         self.channels[i].clone(),
                         key.clone(),
-                        user_nickname,
+                        user_nickname.clone(),
                     )?);
                 }
 
-                let channel_names_str: Vec<&str> = self.channels.into_iter().map(|name: String| name.as_str()).collect();
-                let keys_str: Vec<&str> = self.keys.into_iter().map(|key: String| key.as_str()).collect();
-
                 (Ok(results),
-                    bnfgenerator::join_msg("a ", channel_names_str, keys_str)
+                    bnfgenerator::join_msg("a ", self.channels.clone(), self.keys.clone())
                 )
             }
             ConnectionType::User => {
@@ -88,12 +85,10 @@ impl CommandType for Join {
                     )?);
                 }
 
-                let user_nickname = connection.con_name.unwrap();
-                let channel_names_str: Vec<&str> = self.channels.into_iter().map(|name: String| name.as_str()).collect();
-                let keys_str: Vec<&str> = self.keys.into_iter().map(|key: String| key.as_str()).collect();
+                let user_nickname = connection.con_name.clone().unwrap();
                 
                 (Ok(results),
-                    bnfgenerator::join_msg(&user_nickname, channel_names_str, keys_str))
+                    bnfgenerator::join_msg(&user_nickname, self.channels.clone(), self.keys.clone()))
                 
             }
         };
@@ -105,12 +100,12 @@ impl CommandType for Join {
     
         for server in server_r_lock.as_iter(){
             //Dont send it back to the same server
-            if server.server_name == connection.con_name.unwrap(){
+            if server.server_name == connection.con_name.clone().unwrap(){
                 continue;
             }
             let sender = server.sender_client.lock()
             .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
-            sender.send(ServerResponse::Message(broadcast_msg)).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
+            sender.send(ServerResponse::Message(broadcast_msg.clone())).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
         }
         result
     }
