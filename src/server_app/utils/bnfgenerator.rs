@@ -11,13 +11,13 @@ pub fn nick_msg(prefix: &str, nick: &str) -> String {
         }
     };
 
-    println!("{:?}",ret);
+    //println!("{:?}",ret);
     ret
 }
 
 pub fn pass_msg(password: &str) -> String {
     let ret = format!("PASS {}\n", password.to_string());
-    println!("{:?}",ret);
+    //println!("{:?}",ret);
     ret
 }
 
@@ -29,10 +29,10 @@ pub fn away_msg(prefix: &str, message: &str) -> String {
 
     ret = match message.len(){
         0 => ret + "\n",
-        _ => ret + " " + &message + "\n",
+        _ => ret + " :" + &message + "\n",
     };
 
-    println!("{:?}",ret);
+    //println!("{:?}",ret);
     ret
 }
 
@@ -56,7 +56,9 @@ pub fn join_msg(prefix: &str, channels: Vec<String>, keys: Vec<String>) -> Strin
         ret = ret + " " + keys[i].as_str()
     }
 
-    println!("{:?}",ret);
+    ret += "\n";
+
+    //println!("{:?}",ret);
     ret
 }
 
@@ -79,7 +81,17 @@ pub fn user_msg(prefix: &str, username: &str, hostname: &str,servername: &str,re
         }
     };
 
-    println!("{:?}",ret);
+    //println!("{:?}",ret);
+    ret
+}
+
+pub fn channel_mode_msg(channel_name: &str, argument: &str, user: &str) -> String {
+    let mut ret = format!("MODE {channel_name} {argument}");
+    match user.len(){
+        0 => {ret += "\n"},
+        _ => {ret = ret + " " + user + "\n"}
+    }
+    //println!("{:?}",ret);
     ret
 }
 

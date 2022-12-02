@@ -87,7 +87,7 @@ impl CommandType for Away {
         let server_r_lock = _server_repository
         .read()
         .map_err(|err| -> BE{BE::new(err, "Poisoned Server Repository")})?;
-    
+        
         for server in server_r_lock.as_iter(){
             //Dont send it back to the same server
             if server.server_name == connection.con_name.clone().unwrap(){
@@ -97,7 +97,7 @@ impl CommandType for Away {
             .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
             sender.send(ServerResponse::Message(broadcast_msg.clone())).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
         }
-
+        
         result
     }
 
