@@ -8,7 +8,7 @@ use super::client_info::ClientInfo;
 use super::repository::channel_repository::{ChannelRepository, ThreadSafeChanRepo};
 use super::repository::client_repository::{ClientRepository, ThreadSafeClientRepo};
 use super::thread_pool::ThreadPool;
-use super::utils::{bnfparser, self};
+use super::utils::{bnfparser, self, bnfgenerator};
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError, BiblicalError as BE};
 use crate::server_app::connection_info::{ConnectionInfo, ConnectionType};
@@ -170,7 +170,7 @@ impl Server {
                         .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
                     server.add_server(new_sv);
                     drop(server);
-                    println!("Agregamos al server principal con connection id: {}", &connection_id);
+                    //println!("Agregamos al server principal con connection id: {}", &connection_id);
                     let client_handler = DefaultClientHandler {};
                     thread::spawn(move || {
                         match client_handler.handle_client(
@@ -376,7 +376,6 @@ impl Server {
 
         let mut buf = String::new();
         reader.read_line(&mut buf).unwrap();
-        println!("buf: {:?}",buf);
         if buf != cr::ok().to_string() {
             return Err(BE::new(io::Error::new(ErrorKind::Other, "Error en la conexion"), "Error al comunicarse con server principal"))
             
@@ -386,7 +385,6 @@ impl Server {
         let command = format!("SERVER {}\n", servername);
         socket.write_all(command.as_bytes()).map_err(|err| -> BE { BE::new(err, "Error al escribir al server principal") })?;
         reader.read_line(&mut buf).unwrap();
-        println!("buf: {:?}",buf);
         if buf != cr::ok().to_string() {
             return Err(BE::new(io::Error::new(ErrorKind::Other, "Error en la conexion"), "Password incorrecta"));
         }
@@ -416,7 +414,7 @@ impl Server {
 
         if channel_repo.get_size() > 0 {
             for channel in channel_repo.as_iter(){
-                records.append(&mut get_records_for_channel(&channel));
+                records.append(&mut get_records_for_channel(&channel, &self.servername));
             }
         } else {
             records.push(ServerResponse::Message("No Channels on Server\n".to_string()));
@@ -427,15 +425,6 @@ impl Server {
 
 fn get_records_for_client(client: &ClientInfo) -> Vec<ServerResponse>{
     let mut records = vec![];
-    
-    // let pass_msg = utils::bnfgenerator::pass_msg(&client.get_password().unwrap());
-    // records.push(ServerResponse::Message(pass_msg));
-    
-    //let nick_msg = utils::bnfgenerator::nick_msg(
-    //"", &client.get_nickname().unwrap());
-    //
-    //println!("nick: {:?}", nick_msg);
-    //records.push(ServerResponse::Message(nick_msg));
     
     let user_msg = utils::bnfgenerator::user_msg(
         &client.get_nickname().unwrap(),
@@ -449,7 +438,45 @@ fn get_records_for_client(client: &ClientInfo) -> Vec<ServerResponse>{
     records
 }
 
-fn get_records_for_channel(channel: &Channel) -> Vec<ServerResponse>{
+fn get_records_for_channel(channel: &Channel, servername: &str) -> Vec<ServerResponse>{
     let mut records = vec![];
-    records
+    let nicknames_from_channel = channel.clients.iter()
+        .map(|client| client.get_nickname())
+        .filter(|nickname| nickname.is_some())
+        .map(|nickname| nickname.unwrap());
+
+    let oper_nicknames: Vec<String> = nicknames_from_channel
+        .clone()
+        .filter(|nick| channel.is_oper(nick.clone()))
+        .collect();
+    
+    println!("oper_nicknames: {:?}", oper_nicknames);
+    let nick_from_oper = match oper_nicknames.first(){
+            Some(nick) => nick.clone(),
+            None => format!("<SERVER_{servername}>"),
+    };
+    
+    let key = match channel.key.clone(){
+        None => vec![],
+        Some(key) => vec![key],
+    };
+    
+    //Create channel with any oper as creator
+    let first_join_msg = bnfgenerator::join_msg(&nick_from_oper.clone(), vec![channel.name.clone()], key.clone());
+    records.push(first_join_msg);
+
+    //Join all other members
+    for nick in nicknames_from_channel.clone().into_iter().filter(|nick| nick != &nick_from_oper){
+        let join_msg = bnfgenerator::join_msg(&nick, vec![channel.name.clone()], key.clone());
+        records.push(join_msg);
+    }
+
+    //Set corresponding members as opers
+    for nick in nicknames_from_channel.into_iter().filter(|nick| channel.is_oper(nick.clone())){
+        let join_msg = bnfgenerator::channel_mode_msg(&channel.name, "+o", &nick);
+        records.push(join_msg);
+    }
+    
+    //Turn Vec<Strings> into Vec<ServerResponse::Message>
+    records.into_iter().map(|msg| ServerResponse::Message(msg)).collect()
 }

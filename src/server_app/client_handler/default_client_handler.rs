@@ -68,7 +68,7 @@ impl DefaultClientHandler {
                 read = "QUIT :Connection Failed".to_string();
             }
             //Debug
-            //println!("[IN: {client_id}]: {read}");
+            println!("[IN: {client_id}]: {read}");
             send_to_server
                 .send((client_id as usize, read.clone()))
                 .unwrap();
@@ -102,7 +102,7 @@ impl DefaultClientHandler {
                         ServerResponse::Result(results) => {
                             for result in results {
                                 //Debug
-                                //println!("[OUT {client_id}]: {:?}", result);
+                                println!("[OUT {client_id}]: {:?}", result);
                                 if result.is_quit() {
                                     //println!("[ServerToClient {client_id}] «Quitting»");
                                     return Ok(());
@@ -115,7 +115,7 @@ impl DefaultClientHandler {
                         }
                         ServerResponse::Message(message) => {
                             //Debug
-                            //println!("[OUT {client_id} (MSG)]: {:?}", message);
+                            println!("[OUT {client_id} (MSG)]: {:?}", message);
                             stream.write_all(message.as_bytes()).unwrap();
                         }
                     }

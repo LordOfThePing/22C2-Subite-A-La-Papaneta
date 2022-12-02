@@ -57,9 +57,6 @@ impl CommandType for ServerMSG {
                             .map_err(|err| -> BE {BE::new(err, "Couldn't lock sender")})?;
                           
                         sender_lock.send(ServerResponse::Message(cr::ok().to_string()))
-                            .map_err(|err| -> BE {BE::new(err, "Couldn't send message through sender")})?;        
-
-                        sender_lock.send(ServerResponse::Message(cr::ok().to_string()))
                             .map_err(|err| -> BE {BE::new(err, "Couldn't send message through sender")})?;    
                     
                         let server_lock = server.lock()
