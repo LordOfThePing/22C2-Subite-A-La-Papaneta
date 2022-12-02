@@ -39,8 +39,23 @@ impl CommandType for Away {
                 Ok(vec![cr::err_notlogged()])
             }
             ConnectionType::Server => {
-                //?
-                Ok(vec![cr::err_notlogged()])
+                let mut clients = client_repository
+                    .write()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+
+                let mut results = vec![];
+                let client =
+                clients.get_client_mut_by_nickname(self.prefix().unwrap())?;
+
+                if client.get_away_msg().is_some() {
+                    client.set_away_msg(None);
+                    results.push(cr::rpl_unaway());
+                } else {
+                    client.set_away_msg(Some(self.message.clone()));
+                    results.push(cr::rpl_nowaway());
+                }  
+
+                Ok(results)
             }
             ConnectionType::User => {
                 let mut clients = client_repository
@@ -58,7 +73,7 @@ impl CommandType for Away {
                     client.set_away_msg(Some(self.message.clone()));
                     results.push(cr::rpl_nowaway());
                 }
-                
+            
                 Ok(results)
             }
         }

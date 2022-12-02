@@ -21,8 +21,41 @@ pub fn pass_msg(password: &str) -> String {
     ret
 }
 
-pub fn away_msg(password: &str) -> String {
-    let ret = format!("PASS {}\n", password.to_string());
+pub fn away_msg(prefix: &str, message: &str) -> String {
+    let mut ret = match prefix.len() {
+        0 => format!("AWAY"),
+        _ => format!(":{prefix} AWAY"),
+    };
+
+    ret = match message.len(){
+        0 => ret + "\n",
+        _ => ret + " " + &message + "\n",
+    };
+
+    println!("{:?}",ret);
+    ret
+}
+
+pub fn join_msg(prefix: &str, channels: Vec<&str>, keys: Vec<&str>) -> String {
+    let mut ret = match prefix.len() {
+        0 => format!("JOIN"),
+        _ => format!(":{prefix} JOIN"),
+    };
+
+    for i in 0..channels.len(){
+        if i != 0 {
+            ret += ","
+        }
+        ret = ret + " " + channels[i]
+    }
+
+    for i in 0..keys.len(){
+        if i != 0 {
+            ret += ","
+        }
+        ret = ret + " " + keys[i]
+    }
+
     println!("{:?}",ret);
     ret
 }
