@@ -8,15 +8,17 @@ use super::ClientRepository;
 pub struct ClientVector {
     clients: Vec<ClientInfo>,
     max_channels_per_client: u32,
+    size: u32,
 }
 
 pub fn new() -> ClientVector {
-    ClientVector { clients: vec![], max_channels_per_client: 10}
+    ClientVector { clients: vec![], max_channels_per_client: 10, size: 0}
 }
 
 impl ClientRepository for ClientVector {
     fn add_client(&mut self, new_client: ClientInfo) -> usize {
         self.clients.push(new_client);
+        self.size+=1;
         self.clients.len()
     }
 
@@ -75,6 +77,7 @@ impl ClientRepository for ClientVector {
         let client = self.get_client_mut_by_id(id)?;
         client.set_quit_msg(reason);
         client.soft_delete();
+        if self.size > 0 { self.size -=1; }
         Ok(())
     }
 
@@ -87,6 +90,10 @@ impl ClientRepository for ClientVector {
 
     fn as_iter(&self) -> Box<dyn Iterator<Item = ClientInfo>> {
         Box::new(self.clients.clone().into_iter())
+    }
+
+    fn get_size(&self) -> u32 {
+        self.size
     }
 
 }

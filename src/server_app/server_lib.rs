@@ -1,12 +1,16 @@
 use std::io::{BufRead, BufReader, ErrorKind, Write};
+use super::channel::Channel;
 use super::client_handler::{
     default_client_handler::DefaultClientHandler, ClientHandler, ServerResponse,
 };
 
+use super::client_info::ClientInfo;
 use super::repository::channel_repository::{ChannelRepository, ThreadSafeChanRepo};
 use super::repository::client_repository::{ClientRepository, ThreadSafeClientRepo};
+use super::repository::connection_repository;
 use super::thread_pool::ThreadPool;
-use super::utils::bnfparser;
+use super::utils::{bnfparser, self};
+use crate::client_app::client;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError, BiblicalError as BE};
 use crate::server_app::connection_info::{ConnectionInfo, ConnectionType};
@@ -209,12 +213,11 @@ impl Server {
             let channel_repo_aux = Arc::clone(&channel_repository);
             let server_repo_aux = Arc::clone(&server_repository);
             pool.execute(move || -> Result<(), BiblicalError> {
-                if cmd.clone() == cr::rpl_end_of_records().to_string(){
-                    return Ok(())
-                }
+                let mut sv_expects_response = false;
                 let command_obj = bnfparser::parse(cmd.clone());
                 let results = match command_obj {
                     Ok(mut cmd) => {
+                        sv_expects_response = cmd.server_expects_response();
                         let server = Arc::clone(&server_aux);
                         cmd.set_connection(connection_id).execute(
                             server,
@@ -226,7 +229,19 @@ impl Server {
                     }
                     Err(parsing_error) => Ok(vec![parsing_error]),
                 };
+                
+                let connection_repository = connect_repo_aux.read()
+                    .map_err(|err| -> BE {BE::new(err, "Couldn't read from connection repository")})?;
+                let connection = connection_repository.get_connection_by_id(connection_id)?;
 
+                if  matches!(connection.con_type, ConnectionType::Server) && !sv_expects_response{
+                    println!("[START OF OMMITED RESPONSE]");
+                    for r in results{
+                        println!("{:?}", r);
+                    }
+                    println!("[END]");
+                    return Ok(());
+                }
                 let sender_client = connect_repo_aux
                     .read()
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repo") })?
@@ -326,34 +341,88 @@ impl Server {
         //CommandResult::Error("Channel ".to_string() + &channel_name + " doesn't exist\n")
     }
     fn connect_to_server(&self, mut socket: &TcpStream) -> Result<(), BiblicalError> {
+        let mut reader = BufReader::new(socket);
+        
         let password = self.password_to_connect.clone().unwrap();
         let command = format!("PASS {}\n", password);
         socket.write_all(command.as_bytes()).map_err(|err| -> BE { BE::new(err, "Error al escribir al server principal") })?;
 
+        let mut buf = String::new();
+        reader.read_line(&mut buf).unwrap();
+        println!("buf: {:?}",buf);
+        if buf != cr::ok().to_string() {
+            return Err(BE::new(io::Error::new(ErrorKind::Other, "Error en la conexion"), "Error al comunicarse con server principal"))
+            
+        }
+        buf = String::new();
         let servername = self.servername.clone();
         let command = format!("SERVER {}\n", servername);
         socket.write_all(command.as_bytes()).map_err(|err| -> BE { BE::new(err, "Error al escribir al server principal") })?;
-
-        let mut reader = BufReader::new(socket);
-        let mut buf = String::new();
         reader.read_line(&mut buf).unwrap();
-        println!("{:?}", &buf);
-        if buf == cr::ok().to_string() {
-            let mut buf = String::new();
-            reader.read_line(&mut buf).unwrap();
-            println!("{:?}", &buf);
-            if buf == cr::ok().to_string(){
-                Ok(())
-            }else{
-                Err(BE::new(io::Error::new(ErrorKind::Other, "Error en la conexion"), "Password incorrecta"))
-            }
-        }else{
-            Err(BE::new(io::Error::new(ErrorKind::Other, "Error en la conexion"), "Error al comunicarse con server principal"))
+        println!("buf: {:?}",buf);
+        if buf != cr::ok().to_string() {
+            return Err(BE::new(io::Error::new(ErrorKind::Other, "Error en la conexion"), "Password incorrecta"));
         }
+
+        Ok(())
 
     }
 
     pub fn get_all_records(&self) -> Vec<ServerResponse> {
-        vec![ServerResponse::Message("SIU".to_string())]
+        let mut records = vec![];
+        let client_repo = match self.clients.read(){
+            Ok(c_repo) => c_repo,
+            Err(_) => {return vec![]}
+        };
+        let channel_repo = match self.channels.read(){
+            Ok(c_repo) => c_repo,
+            Err(_) => {return vec![]}
+        };
+        
+        if client_repo.get_size() > 0 {
+            for client in client_repo.as_iter(){
+                records.append(&mut get_records_for_client(&client));
+            }
+        }else{
+            records.push(ServerResponse::Message("No Clients on Server\n".to_string()));
+        }
+
+        if channel_repo.get_size() > 0 {
+            for channel in channel_repo.as_iter(){
+                records.append(&mut get_records_for_channel(&channel));
+            }
+        } else {
+            records.push(ServerResponse::Message("No Channels on Server\n".to_string()));
+        }
+        records
     }
+}
+
+fn get_records_for_client(client: &ClientInfo) -> Vec<ServerResponse>{
+    let mut records = vec![];
+    
+    // let pass_msg = utils::bnfgenerator::pass_msg(&client.get_password().unwrap());
+    // records.push(ServerResponse::Message(pass_msg));
+    
+    let nick_msg = utils::bnfgenerator::nick_msg(
+        "", &client.get_nickname().unwrap());
+
+    println!("nick: {:?}", nick_msg);
+    records.push(ServerResponse::Message(nick_msg));
+    
+    let user_msg = utils::bnfgenerator::user_msg(
+        &client.get_nickname().unwrap(),
+        &client.get_username().unwrap(),
+        &client.get_hostname().unwrap(),
+        &client.get_servername().unwrap(),
+        &client.get_realname().unwrap());
+        
+        println!("user: {:?}", user_msg);
+    records.push(ServerResponse::Message(user_msg)); 
+    records
+}
+
+fn get_records_for_channel(channel: &Channel) -> Vec<ServerResponse>{
+    let mut records = vec![];
+    records
 }

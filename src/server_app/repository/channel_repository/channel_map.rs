@@ -99,7 +99,7 @@ impl ChannelRepository for ChannelMap {
         }
     }
 
-    fn len(&self) -> usize {
+    fn get_size(&self) -> usize {
         self.channels.len()
     }
 

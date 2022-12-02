@@ -16,6 +16,10 @@ pub struct Away {
 }
 
 impl CommandType for Away {
+    fn server_expects_response(&self) -> bool {
+        false
+    }
+
     fn execute(
         &self,
         _server: Arc<Mutex<Server>>,

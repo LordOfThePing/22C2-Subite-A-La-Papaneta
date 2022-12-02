@@ -238,7 +238,6 @@ fn parse_aux(
         }
 
         "AWAY" => {
-            println!("Parseando AWAY");
             if num_of_tokens >= 2 {
                 Ok(Box::new(Away {
                     message: parse_real_name(&tokens, 1),
@@ -265,7 +264,6 @@ fn parse_aux(
             }
             //INVALID SYNTAX
             if !tokens[2].starts_with('+') && !tokens[2].starts_with('-') {
-                println!("JAJAJA SIUU");
                 return Err(cr::err_unknowncommand());
             } 
             
@@ -279,7 +277,7 @@ fn parse_aux(
                 _ => tokens[3].clone(),
             };
             
-            println!("{} {} {:?}", name.starts_with('#'), String::from("opsitnmlbvk").contains(&flag), flag);
+            //println!("{} {} {:?}", name.starts_with('#'), String::from("opsitnmlbvk").contains(&flag), flag);
             //CHANNEL MODE
             if (name.starts_with('#') || name.starts_with('&'))
                 && String::from("opsitnmlbvk").contains(&flag) {
@@ -301,7 +299,6 @@ fn parse_aux(
 
             //INVALID FLAG
             } else {
-                println!("GRACIAS AFICION");
                 Err(cr::err_unknowncommand())
             }
         }

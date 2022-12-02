@@ -5,7 +5,7 @@ use std::{
         mpsc::{Receiver, Sender},
         Arc,
     },
-    thread,
+    thread, time::Duration,
 };
 
 use super::{ClientHandler, ServerResponse};
@@ -53,12 +53,14 @@ impl DefaultClientHandler {
         let mut reader = BufReader::new(&stream);
         let mut read: String;
         loop {
+            println!("Readin'");
             read = String::new();
             match reader.read_line(&mut read) {
                 Ok(_) => {
                     read.pop();
                 }
-                Err(_e) => read = "".to_string(),
+                Err(_e) => {
+                    read = "".to_string()},
             };
 
             //If connection was suddenly closed Client Sends empty string,
@@ -66,8 +68,8 @@ impl DefaultClientHandler {
             if read.is_empty() {
                 read = "QUIT :Connection Failed".to_string();
             }
-
-            println!("[ClientToServer: {client_id}]: {read}");
+            //Debug
+            //println!("[IN: {client_id}]: {read}");
             send_to_server
                 .send((client_id as usize, read.clone()))
                 .unwrap();
@@ -90,7 +92,7 @@ impl DefaultClientHandler {
         loop {
             match read_from_server.recv() {
                 Err(e) => {
-                    println!("[ServerToClient {client_id}] Server Error: {:?}", e);
+                    println!("[OUT {client_id}] Server Error: {:?}", e);
                     stream
                         .write_all("Internal Error".to_string().as_bytes())
                         .unwrap();
@@ -99,19 +101,22 @@ impl DefaultClientHandler {
                 Ok(received) => {
                     match received {
                         ServerResponse::Result(results) => {
-                            //println!("[ServerToClient {client_id}]: {:?}", results);
                             for result in results {
+                                //Debug
+                                //println!("[OUT {client_id}]: {:?}", result);
                                 if result.is_quit() {
                                     //println!("[ServerToClient {client_id}] «Quitting»");
                                     return Ok(());
                                 }
                                 if let Err(_e) = stream.write_all(result.to_string().as_bytes()) {
-                                    println!("[ServerToClient {client_id}] Connection Error: Cannot Send Result");
+                                    
+                                    println!("[OUT {client_id}] Connection Error: Cannot Send Result");
                                 }
                             }
                         }
                         ServerResponse::Message(message) => {
-                            //println!("[ServerToClient {client_id} (MSG)]: {:?}", message);
+                            //Debug
+                            //println!("[OUT {client_id} (MSG)]: {:?}", message);
                             stream.write_all(message.as_bytes()).unwrap();
                         }
                     }

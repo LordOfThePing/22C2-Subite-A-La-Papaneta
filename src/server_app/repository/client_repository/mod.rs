@@ -5,6 +5,7 @@ pub type ThreadSafeClientRepo = dyn ClientRepository + Send + Sync;
 pub mod client_vector;
 
 pub trait ClientRepository {
+    fn get_size(&self) -> u32; 
     fn add_client(&mut self, new_client: ClientInfo) -> usize;
     fn get_client_mut_by_id(&mut self, id: usize) -> Result<&mut ClientInfo, BiblicalError>;
     fn get_client_by_id(&self, id: usize) -> Result<&ClientInfo, BiblicalError>;

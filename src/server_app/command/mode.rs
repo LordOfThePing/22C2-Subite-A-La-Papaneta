@@ -69,6 +69,10 @@ impl CommandType for ChannelMode {
     fn as_any(&self) -> &dyn Any {
         self
     }
+
+    fn server_expects_response(&self) -> bool {
+        false
+    }
 }
 
 impl CommandType for UserMode {
@@ -119,5 +123,9 @@ impl CommandType for UserMode {
     }
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    fn server_expects_response(&self) -> bool {
+        false
     }
 }

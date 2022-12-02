@@ -65,7 +65,14 @@ impl CommandType for User {
             }
             ConnectionType::Server => {
                 //Si me lo manda un server wasu wasol (Por ahora le dejamos eso)
-                Ok(vec![cr::err_alreadyregistred()])
+                println!("###########################################################");
+                println!("Adding the following information to {}:", self.prefix.clone().unwrap());
+                println!("username: {}", self.username);
+                println!("hostname: {}", self.hostname);
+                println!("servername: {}", self.servername);
+                println!("realname: {}", self.realname);
+                println!("###########################################################");
+                Ok(vec![])
             }
             ConnectionType::User => {
                 //Si un user ya logeado me manda un user le digo que ya se registro
@@ -75,5 +82,9 @@ impl CommandType for User {
     }
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    fn server_expects_response(&self) -> bool {
+        false
     }
 }

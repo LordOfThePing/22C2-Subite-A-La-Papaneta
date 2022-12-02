@@ -315,6 +315,15 @@ impl ClientInfo {
     pub fn get_password(&self) -> Option<String> {
         self.password.as_ref().map(|p| p.to_string())
     }
+    pub fn get_hostname(&self) -> Option<String> {
+        self.hostname.as_ref().map(|p| p.to_string())
+    }
+    pub fn get_servername(&self) -> Option<String> {
+        self.servername.as_ref().map(|p| p.to_string())
+    }
+    pub fn get_realname(&self) -> Option<String> {
+        self.realname.as_ref().map(|p| p.to_string())
+    }
 
     pub fn get_nickname(&self) -> Option<String> {
         self.nickname.as_ref().map(|n| n.to_string())

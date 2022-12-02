@@ -35,6 +35,10 @@ pub struct Command {
 }
 
 impl Command {
+    pub fn server_expects_response(&self) -> bool {
+        self.executable.server_expects_response()
+    }
+
     pub fn execute(
         &self,
         server: Arc<Mutex<Server>>,
@@ -77,6 +81,8 @@ pub trait CommandType {
         server_repository: SharedServerRepo,
         connection_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError>;
+
+    fn server_expects_response(&self) -> bool;
 
     fn as_any(&self) -> &dyn Any;
 }

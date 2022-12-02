@@ -32,7 +32,7 @@ impl CommandType for ServerMSG {
         match connection.con_type {
             ConnectionType::NotLogged => {
                 if connection.con_pass.is_none() {
-                    return Ok(vec![cr::err_nonickname()]);
+                    return Ok(vec![cr::err_nopassword()]);
                 }
                 connection.set_con_name(self.servername.clone());
 
@@ -42,6 +42,7 @@ impl CommandType for ServerMSG {
                     self.servername.clone(),
                     connection.con_pass.clone().unwrap(),
                 );
+                
                 match new_server {
                     None => Ok(vec![cr::err_passwdmismatch()]),
                     Some(new_sv) => {
@@ -53,24 +54,33 @@ impl CommandType for ServerMSG {
                         
                         let sender_lock = sender_client.lock()
                             .map_err(|err| -> BE {BE::new(err, "Couldn't lock sender")})?;
-                        sender_lock.send(ServerResponse::Result(vec![cr::ok()]))
-                            .map_err(|err| -> BE {BE::new(err, "Couldn't send message through sender")})?;
-                        
-                        let server_lock = server.lock().map_err(|err| -> BE {BE::new(err, "Couldn't lock server")})?;
+                          
+                        sender_lock.send(ServerResponse::Message(cr::ok().to_string()))
+                            .map_err(|err| -> BE {BE::new(err, "Couldn't send message through sender")})?;        
+
+                        sender_lock.send(ServerResponse::Message(cr::ok().to_string()))
+                            .map_err(|err| -> BE {BE::new(err, "Couldn't send message through sender")})?;    
+                    
+                        let server_lock = server.lock()
+                            .map_err(|err| -> BE {BE::new(err, "Couldn't lock server")})?;
+                    
                         for record in server_lock.get_all_records(){
                             sender_lock.send(record)
                                 .map_err(|err| -> BE {BE::new(err, "Couldn't send message through sender")})?;
                         }
-                        Ok(vec![cr::rpl_end_of_records()])
+
+                        Ok(vec![])
                     }
                 }
             }
             ConnectionType::Server => {
                 //Si el mensaje server viene de un server se pq nos quiere avisar que se le conecto un server nuevo.
+                println!("IS SERVER");
                 Ok(vec![cr::err_alreadyregistred()])
             }
             ConnectionType::User => {
                 //No puede
+                println!("IS USER");
                 Ok(vec![cr::err_alreadyregistred()])
             }
         }
@@ -78,5 +88,9 @@ impl CommandType for ServerMSG {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    fn server_expects_response(&self) -> bool {
+        true
     }
 }

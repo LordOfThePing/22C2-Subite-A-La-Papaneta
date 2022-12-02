@@ -50,7 +50,10 @@ impl CommandType for Nick {
                 //Si llega un nick de un server ni idea.
                 //Usuario nuevo en la red
                 //Lo agregas a tu repo de clientes
-                Ok(vec![cr::err_nopassword()])
+                println!("###########################################################");
+                println!("Adding {} to known nicknames", self.nickname);
+                println!("###########################################################");
+                Ok(vec![])
             }
             ConnectionType::User => {
                 //Ya esta logeado el usuario, quiere cambiar el nick.
@@ -61,5 +64,9 @@ impl CommandType for Nick {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    fn server_expects_response(&self) -> bool {
+        false
     }
 }
