@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ServerMSG {
+    pub prefix: Option<String>,
     pub servername: String,
 }
 

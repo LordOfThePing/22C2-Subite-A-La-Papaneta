@@ -5,7 +5,7 @@ use std::{
         mpsc::{Receiver, Sender},
         Arc,
     },
-    thread, time::Duration,
+    thread,
 };
 
 use super::{ClientHandler, ServerResponse};

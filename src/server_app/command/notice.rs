@@ -26,6 +26,7 @@ impl CommandType for Notice {
         client_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
         let result = PrivMsg {
+            prefix: None, 
             receivers: self.receivers.clone(),
             message: self.message.clone(),
         }

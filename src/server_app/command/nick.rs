@@ -1,7 +1,6 @@
 use super::CommandType;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
-use crate::server_app::client_info::ClientInfo;
 use crate::server_app::connection_info::ConnectionType;
 use crate::server_app::server_lib::{
     Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,

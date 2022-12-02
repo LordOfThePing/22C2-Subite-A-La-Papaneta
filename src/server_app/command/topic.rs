@@ -39,7 +39,7 @@ impl CommandType for Topic {
             }
             ConnectionType::Server => {
                 //Si me llega de un server ?!?
-                todo!();
+                //todo!();
                 Ok(vec![cr::err_notlogged()])
             }
             ConnectionType::User => {

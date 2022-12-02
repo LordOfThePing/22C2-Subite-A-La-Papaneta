@@ -6,6 +6,7 @@ use super::CommandType;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ChannelMode {
+    pub prefix: Option<String>,
     pub channel_name: String,
     pub operation: String,
     pub flag: String,
@@ -13,6 +14,7 @@ pub struct ChannelMode {
 }
 
 pub struct UserMode {
+    pub prefix: Option<String>,
     pub nickname: String,
     pub operation: String,
     pub flag: String,
@@ -41,7 +43,7 @@ impl CommandType for ChannelMode {
             }
             ConnectionType::Server => {
                 //Si me llega de un server ?!?
-                todo!();
+                //todo!();
                 Ok(vec![cr::err_notlogged()])
             }
             ConnectionType::User => {
@@ -97,7 +99,7 @@ impl CommandType for UserMode {
             }
             ConnectionType::Server => {
                 //Si me llega de un server ?!?
-                todo!();
+                //todo!();
                 Ok(vec![cr::err_notlogged()])
             }
             ConnectionType::User => {
