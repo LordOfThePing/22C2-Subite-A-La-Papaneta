@@ -12,6 +12,7 @@ use std::{
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Away {
+    pub prefix: Option<String>,
     pub message: String,
 }
 

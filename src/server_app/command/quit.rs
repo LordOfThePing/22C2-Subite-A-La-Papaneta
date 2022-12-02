@@ -1,5 +1,5 @@
 use super::CommandType;
-use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
 use crate::server_app::connection_info::ConnectionType;
 use crate::server_app::server_lib::{SharedChannelRepo, SharedConnectionRepo, SharedServerRepo};
 use crate::{

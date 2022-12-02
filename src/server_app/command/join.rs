@@ -15,6 +15,7 @@ use std::{
 };
 #[derive(Debug, PartialEq, Eq)]
 pub struct Join {
+    pub prefix: Option<String>,
     pub channels: Vec<String>,
     pub keys: Vec<String>,
 }

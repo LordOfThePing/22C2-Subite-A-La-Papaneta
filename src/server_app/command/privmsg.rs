@@ -15,6 +15,7 @@ use std::{
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct PrivMsg {
+    pub prefix: Option<String>, 
     pub receivers: Vec<String>,
     pub message: String,
 }

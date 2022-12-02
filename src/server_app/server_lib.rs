@@ -5,13 +5,10 @@ use super::client_handler::{
 };
 
 use super::client_info::ClientInfo;
-use super::command::nick;
 use super::repository::channel_repository::{ChannelRepository, ThreadSafeChanRepo};
 use super::repository::client_repository::{ClientRepository, ThreadSafeClientRepo};
-use super::repository::connection_repository;
 use super::thread_pool::ThreadPool;
 use super::utils::{bnfparser, self};
-use crate::client_app::client;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError, BiblicalError as BE};
 use crate::server_app::connection_info::{ConnectionInfo, ConnectionType};

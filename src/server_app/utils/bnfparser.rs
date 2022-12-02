@@ -116,6 +116,7 @@ fn parse_aux(
         "PRIVMSG" => {
             if num_of_tokens >= 3 {
                 Ok(Box::new(PrivMsg {
+                    prefix, 
                     receivers: parse_receivers(tokens[1].clone()),
                     message: parse_real_name(&tokens, 2),
                 }))
@@ -131,7 +132,7 @@ fn parse_aux(
                     _ => parse_keys(tokens[2].clone()),
                 };
                 match parse_channels(tokens[1].clone()) {
-                    Ok(channels) => Ok(Box::new(Join { channels, keys })),
+                    Ok(channels) => Ok(Box::new(Join { prefix, channels, keys })),
                     Err(_e) => Err(cr::err_nosuchchannel(tokens[1].clone())),
                 }
             } else {
@@ -240,10 +241,12 @@ fn parse_aux(
         "AWAY" => {
             if num_of_tokens >= 2 {
                 Ok(Box::new(Away {
+                    prefix, 
                     message: parse_real_name(&tokens, 1),
                 }))
             } else {
                 Ok(Box::new(Away {
+                    prefix, 
                     message: String::from(""),
                 }))
             }
@@ -251,6 +254,7 @@ fn parse_aux(
         "SERVER" => {
             if num_of_tokens >= 2 {
                 Ok(Box::new(ServerMSG {
+                    prefix, 
                     servername: tokens[1].to_string(),
                 }))
             } else {
@@ -282,6 +286,7 @@ fn parse_aux(
             if (name.starts_with('#') || name.starts_with('&'))
                 && String::from("opsitnmlbvk").contains(&flag) {
                 Ok(Box::new(ChannelMode{
+                    prefix, 
                     channel_name: name,
                     operation,
                     flag,
@@ -291,6 +296,7 @@ fn parse_aux(
             //USER MODE
             } else if String::from("iswo").contains(&flag) {
                 Ok(Box::new(UserMode{
+                    prefix, 
                     nickname: name,
                     operation,
                     flag,
@@ -303,48 +309,6 @@ fn parse_aux(
             }
         }
         _ => Err(cr::err_unknowncommand()),
-    }
-}
-
-fn _parse_channel_mode(tokens: Vec<String>) -> Result<Box<dyn CommandType>, CommandResult> {
-    let channel_name = tokens[1].clone();
-    let (operation,flag) = (
-        tokens[2].as_bytes()[0].to_string(), 
-        tokens[2].as_bytes()[1].to_string());
-    let arg = tokens[3].clone();
-    
-    if String::from("opsitnmlbvk").contains(&flag){
-        Ok(Box::new(ChannelMode{
-            channel_name,
-            operation,
-            flag,
-            arg,
-        }))
-    } else {
-        Err(cr::err_unknowncommand())
-    }
-
-}
-
-fn _parse_user_mode(tokens: Vec<String>) -> Result<Box<dyn CommandType>, CommandResult> {
-    let channel_name = tokens[1].clone();
-    let (operation,flag) = (
-        tokens[2].as_bytes()[0].to_string(), 
-        tokens[2].as_bytes()[1].to_string());
-    let arg = match tokens.len(){
-        3 => String::new(),
-        _ => tokens[3].clone(),
-    };
-
-    if String::from("iswo").contains(&flag){
-        Ok(Box::new(ChannelMode{
-            channel_name,
-            operation,
-            flag,
-            arg,
-        }))
-    } else {
-        Err(cr::err_unknowncommand())
     }
 }
 
