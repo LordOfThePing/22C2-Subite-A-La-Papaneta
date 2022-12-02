@@ -14,6 +14,7 @@ pub fn new() -> ServerVector {
 
 impl ServerRepository for ServerVector {
     fn add_server(&mut self, new_connection: ServerInfo) -> usize {
+        println!("New Server");
         self.connections.push(new_connection);
         self.connections.len()
     }
