@@ -53,7 +53,6 @@ impl DefaultClientHandler {
         let mut reader = BufReader::new(&stream);
         let mut read: String;
         loop {
-            println!("Readin'");
             read = String::new();
             match reader.read_line(&mut read) {
                 Ok(_) => {

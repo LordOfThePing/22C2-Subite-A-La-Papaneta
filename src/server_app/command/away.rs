@@ -58,7 +58,7 @@ impl CommandType for Away {
                     client.set_away_msg(Some(self.message.clone()));
                     results.push(cr::rpl_nowaway());
                 }
-
+                
                 Ok(results)
             }
         }

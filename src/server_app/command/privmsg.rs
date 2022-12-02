@@ -162,12 +162,14 @@ impl PrivMsg {
             Some(ch) => format!("{sender_nick} (via {}): {msg}\n", ch),
         };
 
-        client
-            .sender_client
+        if let Some(sender) = &client.sender_client{
+            sender
             .lock()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Sender Client") })?
             .send(ServerResponse::Message(text))
             .map_err(|err| -> BE { BE::new(err, "") })?;
+        }
+        
         Ok(())
     }
 }

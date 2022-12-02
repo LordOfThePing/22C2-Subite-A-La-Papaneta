@@ -21,6 +21,12 @@ pub fn pass_msg(password: &str) -> String {
     ret
 }
 
+pub fn away_msg(password: &str) -> String {
+    let ret = format!("PASS {}\n", password.to_string());
+    println!("{:?}",ret);
+    ret
+}
+
 pub fn user_msg(prefix: &str, username: &str, hostname: &str,servername: &str,realname: &str) -> String {
     let ret = match prefix.len(){
         0 => {

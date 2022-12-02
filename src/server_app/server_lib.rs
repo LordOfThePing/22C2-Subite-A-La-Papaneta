@@ -235,11 +235,11 @@ impl Server {
                 let connection = connection_repository.get_connection_by_id(connection_id)?;
 
                 if  matches!(connection.con_type, ConnectionType::Server) && !sv_expects_response{
-                    println!("[START OF OMMITED RESPONSE]");
-                    for r in results{
-                        println!("{:?}", r);
-                    }
-                    println!("[END]");
+                    // println!("[START OF OMMITED RESPONSE]");
+                    // for r in results{
+                        // println!("{:?}", r);
+                    // }
+                    // println!("[END]");
                     return Ok(());
                 }
                 let sender_client = connect_repo_aux
@@ -404,11 +404,11 @@ fn get_records_for_client(client: &ClientInfo) -> Vec<ServerResponse>{
     // let pass_msg = utils::bnfgenerator::pass_msg(&client.get_password().unwrap());
     // records.push(ServerResponse::Message(pass_msg));
     
-    let nick_msg = utils::bnfgenerator::nick_msg(
-        "", &client.get_nickname().unwrap());
-
-    println!("nick: {:?}", nick_msg);
-    records.push(ServerResponse::Message(nick_msg));
+    //let nick_msg = utils::bnfgenerator::nick_msg(
+    //"", &client.get_nickname().unwrap());
+    //
+    //println!("nick: {:?}", nick_msg);
+    //records.push(ServerResponse::Message(nick_msg));
     
     let user_msg = utils::bnfgenerator::user_msg(
         &client.get_nickname().unwrap(),

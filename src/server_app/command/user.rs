@@ -1,11 +1,13 @@
 use super::CommandType;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
+use crate::server_app::client_handler::ServerResponse;
 use crate::server_app::client_info::ClientInfo;
 use crate::server_app::connection_info::ConnectionType;
 use crate::server_app::server_lib::{
     Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
 };
+use crate::server_app::utils::bnfgenerator;
 use std::{
     any::Any,
     sync::{Arc, Mutex},
@@ -61,17 +63,53 @@ impl CommandType for User {
                     clients.add_client(new_client);
                     connection.con_type = ConnectionType::User;
                 }
+
+                //Broadcast to other servers
+                let server_r_lock = _server_repository
+                    .read()
+                    .map_err(|err| -> BE{BE::new(err, "Poisoned Server Repository")})?;
+                
+                for server in server_r_lock.as_iter(){
+                    let sender = server.sender_client.lock()
+                    .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
+                    let msg = bnfgenerator::user_msg(
+                        &connection.con_name.clone().unwrap(), 
+                        &self.username,
+                        &self.hostname,
+                        &self.servername, 
+                        &self.realname);        
+                    sender.send(ServerResponse::Message(msg)).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
+
+                }
                 Ok(vec![result])
             }
             ConnectionType::Server => {
                 //Si me lo manda un server wasu wasol (Por ahora le dejamos eso)
                 println!("###########################################################");
-                println!("Adding the following information to {}:", self.prefix.clone().unwrap());
-                println!("username: {}", self.username);
-                println!("hostname: {}", self.hostname);
-                println!("servername: {}", self.servername);
-                println!("realname: {}", self.realname);
+                println!("New user: {} {} {} {} {}:", self.prefix.clone().unwrap(), self.username, self.hostname, self.servername, self.realname);
                 println!("###########################################################");
+
+                let new_dummy_client = ClientInfo{
+                    filepath: "file/remote-clients.csv".to_string(),
+                    username: Some(self.username.clone()),
+                    hostname: Some(self.hostname.clone()),
+                    servername: Some(self.servername.clone()),
+                    realname: Some(self.realname.clone()),
+                    nickname: Some(self.prefix.clone().unwrap()),
+                    password: None,
+                    sender_client: None,
+                    oper: false,
+                    active: true,
+                    channels_joined: 0,
+                    away_msg: None,
+                    quit_msg: None,
+                    invisible: false,
+                };
+
+                let mut client_r_lock = client_repository.write()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+                
+                client_r_lock.add_client(new_dummy_client);
                 Ok(vec![])
             }
             ConnectionType::User => {

@@ -1,6 +1,7 @@
 use super::CommandType;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
+use crate::server_app::client_info::ClientInfo;
 use crate::server_app::connection_info::ConnectionType;
 use crate::server_app::server_lib::{
     Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
@@ -47,13 +48,7 @@ impl CommandType for Nick {
                 Ok(result)
             }
             ConnectionType::Server => {
-                //Si llega un nick de un server ni idea.
-                //Usuario nuevo en la red
-                //Lo agregas a tu repo de clientes
-                println!("###########################################################");
-                println!("Adding {} to known nicknames", self.nickname);
-                println!("###########################################################");
-                Ok(vec![])
+                Ok(vec![cr::err_alreadyregistred()])
             }
             ConnectionType::User => {
                 //Ya esta logeado el usuario, quiere cambiar el nick.
