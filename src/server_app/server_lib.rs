@@ -5,6 +5,7 @@ use super::client_handler::{
 };
 
 use super::client_info::ClientInfo;
+use super::command::nick;
 use super::repository::channel_repository::{ChannelRepository, ThreadSafeChanRepo};
 use super::repository::client_repository::{ClientRepository, ThreadSafeClientRepo};
 use super::repository::connection_repository;
@@ -259,7 +260,7 @@ impl Server {
                     server_aux
                         .lock()
                         .map_err(|err| -> BE { BE::new(err, "Poisoned Server") })?
-                        .quit_user(connection_id, "Connection Error".to_string())?;
+                        .quit_user(connection.con_name.clone().unwrap(), "Connection Error".to_string())?;
                 }
 
                 Ok(())
@@ -270,7 +271,7 @@ impl Server {
 
     pub fn quit_user(
         &mut self,
-        client_id: usize,
+        nickname: String,
         reason: String,
     ) -> Result<CommandResult, BiblicalError> {
         let mut channel_names = vec![];
@@ -287,7 +288,7 @@ impl Server {
         drop(channel_repository);
 
         for channel_name in channel_names {
-            self.remove_client_from_channel(channel_name, client_id)?;
+            self.remove_client_from_channel(channel_name, nickname.clone())?;
         }
 
         let mut client_repository = self
@@ -295,21 +296,50 @@ impl Server {
             .write()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
 
-        client_repository.remove_by_id(client_id, reason)?;
+        client_repository.remove_by_nickname(nickname, reason)?;
 
+        Ok(cr::end_connection())
+    }
+    
+    pub fn quit_server(
+        &mut self,
+        servername: String,
+        reason: String,
+    ) -> Result<CommandResult, BiblicalError> {
+        let client_r_lock = self.clients.read()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+        
+        let clients_from_peer_sv  = client_r_lock.get_clients_by_servername(servername.clone());
+        let nicknames_from_clients: Vec<String> = clients_from_peer_sv
+                                                    .map(|c| c.get_nickname())
+                                                    .filter(|nick| nick.is_some())
+                                                    .map(|nick| nick.unwrap())
+                                                    .collect();
+        drop(client_r_lock);
+
+        for nickname in nicknames_from_clients{
+            println!("S");
+            self.quit_user(nickname, "Server Disconnected: ".to_string() + &reason)?;
+        }
+
+        let mut server_r_lock = self.servers_connected.write()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Server Repository") })?;
+        
+        server_r_lock.remove_by_name(servername)?;
+        
         Ok(cr::end_connection())
     }
 
     pub fn remove_client_from_channel(
         &mut self,
         channel_name: String,
-        client_id: usize,
+        nickname: String,
     ) -> Result<CommandResult, BiblicalError> {
         let client = self
             .clients
             .read()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repo") })?
-            .get_client_by_id(client_id)?
+            .get_client_by_nickname(nickname)?
             .clone();
         let mut channels = self
             .channels

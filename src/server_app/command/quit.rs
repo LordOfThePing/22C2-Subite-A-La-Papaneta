@@ -1,8 +1,9 @@
 use super::CommandType;
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
+use crate::server_app::connection_info::ConnectionType;
 use crate::server_app::server_lib::{SharedChannelRepo, SharedConnectionRepo, SharedServerRepo};
 use crate::{
-    command_result::CommandResult,
+    command_result::{CommandResult, self as cr},
     server_app::server_lib::{Server, SharedClientRepo},
 };
 use std::{
@@ -19,34 +20,54 @@ impl CommandType for Quit {
     fn execute(
         &self,
         server: Arc<Mutex<Server>>,
-        _connection_repository: SharedConnectionRepo,
-        client_repository: SharedClientRepo,
+        connection_repository: SharedConnectionRepo,
+        _client_repository: SharedClientRepo,
         _channel_repository: SharedChannelRepo,
         _server_repository: SharedServerRepo,
-        client_id: usize,
+        connection_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
-        let client_repository = client_repository
+        let connections = connection_repository
             .read()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-        let client = client_repository.get_client_by_id(client_id)?;
-        let nickname = match client.get_nickname() {
-            None => {
-                let comment = format!("No nickname for client {:?}", client.clone());
-                return Err(BE::new(CustomError {}, &comment));
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
+            
+        let connection = connections.get_connection_by_id(connection_id)?;
+        match connection.con_type {
+            ConnectionType::NotLogged => {
+                //Si no esta logeado que no pueda mandar un away.
+                Ok(vec![cr::err_notlogged()])
             }
-            Some(n) => n,
-        };
+            ConnectionType::Server => {
+                let peer_sv_name = connection.con_name.clone().unwrap();
+              
+                let msg = match &self.quit_message {
+                    Some(m) => m.clone(),
+                    None => peer_sv_name.clone(),
+                };
+                
+                let mut sv = server
+                    .lock()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Server") })?;
+                let result = sv.quit_server(peer_sv_name, msg)?;
+                
+                Ok(vec![result])
+            }
+            ConnectionType::User => {
+                let nickname = connection.con_name.clone().unwrap();
+                let msg = match &self.quit_message {
+                    Some(m) => m.clone(),
+                    None => nickname.clone(),
+                };
+                
+                let mut sv = server
+                    .lock()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Server") })?;
+                let result = sv.quit_user(nickname, msg)?;
+                Ok(vec![result])
+            }
+        }
 
-        drop(client_repository);
-        let msg = match &self.quit_message {
-            Some(m) => m.clone(),
-            None => nickname,
-        };
-        let mut sv = server
-            .lock()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Server") })?;
-        let result = sv.quit_user(client_id as usize, msg)?;
-        Ok(vec![result])
+
+        
     }
 
     fn as_any(&self) -> &dyn Any {

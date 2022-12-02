@@ -5,7 +5,7 @@ use tp_papaneta::server_app::repository::client_repository::ClientRepository;
 use tp_papaneta::server_app::repository::connection_repository::{
     connection_vector, ConnectionRepository,
 };
-use tp_papaneta::server_app::repository::server_repository::{server_vector, ServerRepository};
+use tp_papaneta::server_app::repository::server_repository::{server_map, ServerRepository};
 use tp_papaneta::server_app::repository::{
     channel_repository::channel_map, client_repository::client_vector,
 };
@@ -29,7 +29,7 @@ fn main() -> Result<(), ()> {
     let connection_repository: Arc<RwLock<Box<dyn ConnectionRepository + Send + Sync>>> =
         Arc::new(RwLock::new(Box::new(connection_vector::new())));
     let server_repository: Arc<RwLock<Box<dyn ServerRepository + Send + Sync>>> =
-        Arc::new(RwLock::new(Box::new(server_vector::new())));
+        Arc::new(RwLock::new(Box::new(server_map::new())));
     let factory = DefaultServerFactory {};
     let server = factory.create_server(
         filepath,
