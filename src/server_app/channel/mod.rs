@@ -8,11 +8,11 @@ pub struct Channel {
     pub clients: Vec<ClientInfo>,
     pub topic: Option<String>,
     pub user_limit: Option<u32>,
-    pub oper: Vec<ClientInfo>,
+    pub oper: Vec<String>,
     invitations: Vec<String>,
-    key: Option<String>,
+    pub key: Option<String>,
     banmask: Vec<String>,
-    whitelist: Vec<ClientInfo>,
+    whitelist: Vec<String>,
     private: bool,
     secret: bool,
     invite_only: bool,
@@ -33,7 +33,7 @@ impl Channel {
             user_limit: None,
             banmask: vec![],
             whitelist: vec![],
-            oper: vec![first_user.clone()],
+            oper: vec![first_user.get_nickname().clone().unwrap()],
             private: false,
             invite_only: false,
             moderated: false,
@@ -198,6 +198,27 @@ impl Channel {
         }
     }
 
+    pub fn get_topic(&self) -> Option<String>{
+        self.topic.clone()
+    } 
+    pub fn is_invite_only(&self) -> bool{
+        self.invite_only
+    }
+    pub fn is_topic_only_oper(&self) -> bool{
+        self.topic_settable_by_op_only
+    }
+    pub fn is_moderated(&self) -> bool{
+        self.moderated
+    }
+    pub fn get_limit(&self) -> Option<u32>{
+        return self.user_limit
+    }
+    pub fn get_banmask(&self) -> Vec<String> {
+        self.banmask.clone()
+    }
+    pub fn get_whitelist(&self) -> Vec<String> {
+        self.whitelist.clone()
+    }
     pub fn show_topic(&mut self) -> CommandResult {
         match &self.topic {
             None => cr::rpl_notopic(self.name.clone()),
@@ -220,97 +241,70 @@ impl Channel {
         self.clients.is_empty()
     }
 
-    pub fn update_mode(&mut self, operation: char, flag: char, arg: Option<String>, requestor: String) -> Vec<CommandResult> {
+    pub fn update_mode(&mut self, operation: char, flag: char, arg: Option<String>) -> Vec<CommandResult> {
 
         if !String::from("-+").contains(operation) {
             return vec![cr::err_unknownmode(operation.to_string())]; 
         }
 
-        match (flag, self.is_oper(requestor), arg) {
-            ('o', true, Some(a)) => {
-                match operation {
-                    '+' => {
-                        return vec![self.add_oper(a)];
-                    }, 
-                    _ => {
-                        return vec![self.remove_oper(a)];
-                    },
-                }; 
-            },
-            ('o', true, None) => {
-                return vec![cr::err_needmoreparams("MODE".to_string())]; 
-            },
-            ('p', true, _) => {
-                self.set_private(operation == '+'); 
-            }
-            ('s', true, _) => {
-                self.set_secret(operation == '+');
-            }
-            ('i', true, _) => {
-                self.set_invite_only(operation == '+'); 
-            }
-            ('t', true, _) => {
-                self.set_topic_change_oper_only(operation == '+');
-            }
-            ('n', true, _) => {
-                self.set_outside_msg(operation == '+'); 
-            }
-            ('m', true, _) => {
-                self.set_moderated(operation == '+');
-            }
-            ('l', true, Some(a)) => {                    
-                self.set_limit(
-                    match operation {
-                    '+'=> Some(a.parse::<i32>().unwrap() as u32), 
-                    _ => None,
-                    }
-                ); 
-            }, 
-            ('l', true, None) => {                    
-                return vec![cr::err_needmoreparams("MODE".to_string())]; 
-            }
-            ('b', true, Some(a)) => {
-                match operation {
-                    '+' => {
-                        return vec![self.set_banmask(a)];
-                    } 
-                    _ => {
-                        return vec![self.remove_banmask(a)];
-                    } 
-                }
-            },
-            ('b', true, None) => {
-                return self.list_banmask(); 
-            }
-            ('v', true, Some(a)) => {
-                match operation {
-                    '+' => {
-                        return vec![self.add_nick_to_whitelist(a)];
-                    } 
-                    _ => {
-                        return vec![self.remove_nick_from_whitelist(a)];
-                    } 
+        match (flag, arg.clone()){
+            ('o', Some(nickname)) => {
+                if operation == '+'{
+                    self.add_oper(nickname);
+                } else {
+                    self.remove_oper(nickname);
                 }
             }
-            ('v', true, None) => {
-                return vec![cr::err_needmoreparams("MODE".to_string())]; 
+            ('p', _) => {
+                let value = operation == '+';
+                self.set_private(value);
+                println!("private set to {value} | {}", self.private);
             }
-            ('k', true, Some(a)) => {        
-                return vec![self.set_key(match operation {
-                    '+' => Some(a), 
-                    _ => None
-                })]; 
+            ('s', _) => {
+                let value = operation == '+';
+                self.set_secret(value);
             }
-            ('k', true, None) => {        
-                return vec![cr::err_needmoreparams("MODE".to_string())]; 
+            ('i', _) => {
+                let value = operation == '+';
+                self.set_invite_only(value);
             }
-            (c, false, _) if String::from("opsitnmlbvk").contains(c) => {
-                return vec![cr::err_chanoprivsneeded(self.name.clone())]; 
-            },
-            (c, _, _) => {
-                return vec![cr::err_unknownmode(c.to_string())]; 
-            },
+            ('t', _) => {
+                let value = operation == '+';
+                self.set_topic_change_oper_only(value);
+            }
+            ('n', _) => {
+                // // //
+            }
+            ('m', _) => {
+                let value = operation == '+';
+                self.set_moderated(value);
+            }
+            ('l', Some(limit)) => {
+                let value = match operation == '+'{
+                    true => {
+                        let my_int = limit.parse::<i32>().unwrap();
+                        Some(my_int as u32)}
 
+                    false => None,
+                };  
+                self.set_limit(value);
+            }
+            ('b', Some(mask)) => {
+                self.set_banmask(mask);
+
+            }
+            ('v', Some(nick)) => {
+                if operation == '+'{
+                    self.add_nick_to_whitelist(nick);
+                } else {
+                    self.remove_nick_from_whitelist(nick);
+                }
+            }
+            ('k', key) => {
+                self.set_key(key);
+            }
+
+            _ => {},
         }
         vec![cr::ok()] 
     }
@@ -348,16 +342,16 @@ impl Channel {
         vec![cr::rpl_channelmodeis(self.name.clone(), modes)] 
     }
 
-    fn is_oper(&mut self, nick: String) -> bool {
-        self.oper.iter().position(|x| x.get_nickname() == Some(nick.clone())).is_some()
+    pub fn is_oper(&self, nick: String) -> bool {
+        self.oper.iter().position(|x| x.clone() == nick.clone()).is_some()
     }
-    fn is_client(&mut self, nick: String) -> bool {
+    fn is_client(&self, nick: String) -> bool {
         self.clients.iter().position(|x| x.get_nickname() == Some(nick.clone())).is_some()
     }
     fn is_in_whitelist(&mut self, nick: String) -> bool {
-        self.whitelist.iter().position(|x| x.get_nickname() == Some(nick.clone())).is_some()
+        self.whitelist.iter().position(|x| x.clone() == nick.clone()).is_some()
     }
-    fn add_oper(&mut self, nick: String) -> CommandResult {
+    pub fn add_oper(&mut self, nick: String) -> CommandResult {
         let client; 
         if let Some(index) = self.clients.iter().position(|x| x.get_nickname() == Some(nick.clone())) {
             client = match self.clients.get(index){
@@ -371,14 +365,14 @@ impl Channel {
         }
 
         if !self.is_oper(nick) {
-            self.oper.push(client.clone()); 
+            self.oper.push(client.get_nickname().clone().unwrap()); 
         }
         cr::ok()
     }
 
     fn remove_oper(&mut self, nick: String) -> CommandResult{
 
-        if let Some(index) = self.oper.iter().position(|x| x.get_nickname() == Some(nick.clone())) {
+        if let Some(index) = self.oper.iter().position(|x| x.clone() == nick.clone()) {
             self.oper.remove(index); 
         } else {
             return cr::err_nosuchnick(nick)
@@ -388,22 +382,17 @@ impl Channel {
 
     
     fn set_private(&mut self, value: bool){
+        println!("PRIVATE");
         self.private = value;
-        self.secret = false;
-        self.invite_only = false;
     }
 
     fn set_secret(&mut self, value: bool){
+        println!("SECRET");
         self.secret = value;
-        self.private = false;
-        self.invite_only = false;
     }
 
     fn set_invite_only(&mut self, value: bool){
-        self.invite_only = value;
-        self.private = false;
-        self.secret = false;
-        
+        self.invite_only = value;        
     }
     fn set_topic_change_oper_only(&mut self, value: bool){
         self.topic_settable_by_op_only = value;
@@ -437,26 +426,14 @@ impl Channel {
         cr::ok()
     }
     fn add_nick_to_whitelist(&mut self, nick: String) -> CommandResult{
-        let client; 
-        if let Some(index) = self.clients.iter().position(|x| x.get_nickname() == Some(nick.clone())) {
-            client = match self.clients.get(index){
-                Some(c) => c.clone(), 
-                None => {
-                    return cr::err_nosuchnick(nick);
-                }, 
-            };
-        } else { 
-            return cr::err_nosuchnick(nick);
-        }
-
-        if !self.is_in_whitelist(nick) {
-            self.whitelist.push(client); 
+        if !self.is_in_whitelist(nick.clone()) {
+            self.whitelist.push(nick); 
         }
         cr::ok()
         
     }
     fn remove_nick_from_whitelist(&mut self, nick: String) -> CommandResult{
-        if let Some(index) = self.whitelist.iter().position(|x| x.get_nickname() == Some(nick.clone())) {
+        if let Some(index) = self.whitelist.iter().position(|x| x.clone() == nick.clone()) {
             self.whitelist.remove(index); 
         } else {
             return cr::err_nosuchnick(nick); 

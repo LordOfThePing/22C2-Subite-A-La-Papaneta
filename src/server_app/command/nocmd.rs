@@ -29,4 +29,8 @@ impl CommandType for NoCMD {
     fn as_any(&self) -> &dyn Any {
         self
     }
+
+    fn server_expects_response(&self) -> bool {
+        false
+    }
 }

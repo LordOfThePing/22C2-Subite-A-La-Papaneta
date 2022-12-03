@@ -82,4 +82,8 @@ impl CommandType for WhoIs {
     fn as_any(&self) -> &dyn Any {
         self
     }
+
+    fn server_expects_response(&self) -> bool {
+        false
+    }
 }
