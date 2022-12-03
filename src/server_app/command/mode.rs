@@ -7,16 +7,16 @@ use super::CommandType;
 #[derive(Debug, PartialEq, Eq)]
 pub struct ChannelMode {
     pub channel_name: String,
-    pub operation: String,
-    pub flags: String,
-    pub arg: String,
+    pub operation: Option<char>,
+    pub flags: Option<char>,
+    pub arg: Option<String>,
 }
 
 pub struct UserMode {
     pub nickname: String,
-    pub operation: String,
-    pub flags: String,
-    pub arg: String,
+    pub operation: Option<char>,
+    pub flags: Option<char>,
+    pub arg: Option<String>,
 }
 
 impl CommandType for ChannelMode {
@@ -28,7 +28,7 @@ impl CommandType for ChannelMode {
         channel_repository: SharedChannelRepo,
         _server_repository: SharedServerRepo,
         connection_id: usize,
-    ) -> Result<Vec<CommandResult>, BiblicalError> {
+        ) -> Result<Vec<CommandResult>, BiblicalError> {
         let connections = connection_repository
         .read()
         .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
@@ -41,30 +41,26 @@ impl CommandType for ChannelMode {
             }
             ConnectionType::Server => {
                 //Si me llega de un server ?!?
-                todo!();
                 Ok(vec![cr::err_notlogged()])
             }
             ConnectionType::User => {
                 let mut channel_repository = channel_repository
                 .write()
                 .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
-            
+
                 match channel_repository.get_channel_mut_by_name(self.channel_name.clone()){
                     Err(_) => Ok(vec![cr::err_nosuchchannel(self.channel_name.clone())]),
                     Ok(channel) => {
-                        if channel.is_oper(connection.con_name.clone().unwrap()){
-                            channel.update_mode(self.operation.clone(), 
-                                self.flag.clone(),
-                                self.arg.clone());
-                            Ok(vec![cr::ok()])
-                        } else {
-                            Ok(vec![cr::err_chanoprivsneeded(channel.name.clone())])
+                        match (self.flags, self.operation) {
+                            (Some(fl), Some(op)) => 
+                                Ok(channel.update_mode(op,fl,self.arg.clone(), connection.con_name.clone().unwrap())), 
+                            (None, None) => Ok(channel.list_modes()), 
+                            (_, _) => Ok(vec![cr::err_needmoreparams("MODE".to_string())])
                         }
                     }
                 }
             }
         }
-
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -93,7 +89,6 @@ impl CommandType for UserMode {
             }
             ConnectionType::Server => {
                 //Si me llega de un server ?!?
-                todo!();
                 Ok(vec![cr::err_notlogged()])
             }
             ConnectionType::User => {
@@ -105,15 +100,27 @@ impl CommandType for UserMode {
                 let sender = client_repository.get_client_by_nickname(connection.con_name.clone().unwrap())?;
                 if sender.is_operator(){
                     match client_repository.get_client_mut_by_nickname(self.nickname.clone()){
-                        Err(_) => {return Ok(vec![cr::err_nosuchnick(self.nickname.clone())])},
-                        Ok(client) => {
-                            client.update_mode(self.operation.clone(), 
-                                self.flag.clone(),
-                                self.arg.clone());
-                            }
+                        Err(_) => {
+                            return Ok(vec![cr::err_nosuchnick(self.nickname.clone())]);
                         }
+                        Ok(client) => {
+                            return match (self.flags, self.operation) {
+                                (Some(fl), Some(op)) => 
+                                    Ok(vec![
+                                        client.update_mode(
+                                            op, 
+                                            fl,
+                                            self.arg.clone()
+                                        )
+                                    ]),
+                                (None, None) => Ok(vec![client.list_modes()]), 
+                                (_, _) => Ok(vec![cr::err_needmoreparams("MODE".to_string())])
+                            }; 
+                        }
+                    }
+                } else {
+                    return Ok(vec![cr::err_noprivileges()]); 
                 }
-                Ok(vec![cr::ok()])
             }
         }
     }

@@ -3,14 +3,14 @@ use crate::server_app::channel::is_channel;
 use crate::server_app::command::away::Away;
 use crate::server_app::command::server::ServerMSG;
 use crate::server_app::command::*;
-use crate::server_app::command::mode::UserMode;
 use join::Join;
 use list::List;
-use mode::ChannelMode;
 use names::Names;
 use nick::Nick;
 use notice::Notice;
 use oper::Oper;
+use mode::UserMode;
+use mode::ChannelMode;
 use part::Part;
 use pass::Pass;
 use privmsg::PrivMsg;
@@ -219,6 +219,50 @@ fn parse_aux(
             }
         }
 
+        "MODE" => {
+
+            if num_of_tokens < 2 {
+                return Err(cr::err_needmoreparams("MODE".to_string()));
+                
+            }
+            
+            let name = tokens[1].clone();
+            let (operation, flag) = match tokens.len() {
+                2 => (None, None), 
+                _ => {
+                    if tokens[2].len() > 2 {
+                        return Err(cr::err_unknownmode(tokens[2].clone()));
+                    }
+                    (tokens[2].chars().next(), tokens[2].chars().nth(1))
+                }
+            };
+            let arg = match tokens.len(){
+                2|3 => None,
+                _ => Some(tokens[3].clone()),
+            };
+
+            match tokens[1].chars().next(){
+                Some(ch) if String::from("#&").contains(ch) => {
+                        Ok(Box::new(ChannelMode{
+                            channel_name: name,
+                            operation,
+                            flags:flag,
+                            arg,
+                        }))
+                }, 
+                Some(_) => {
+                        Ok(Box::new(UserMode{
+                            nickname: name,
+                            operation,
+                            flags: flag,
+                            arg,
+                        }))
+                },
+                None => {
+                    Err(cr::err_unknowncommand())
+                }
+            }
+        }  
         "TOPIC" => {
             if num_of_tokens == 2 {
                 Ok(Box::new(Topic {
@@ -259,97 +303,10 @@ fn parse_aux(
             }
         }
 
-        "MODE" => {
-            if num_of_tokens < 3 {
-                return Err(cr::err_needmoreparams("MODE".to_string()));
-            }
-            //INVALID SYNTAX
-            if !tokens[2].starts_with('+') && !tokens[2].starts_with('-') {
-                println!("JAJAJA SIUU");
-                return Err(cr::err_unknowncommand());
-            } 
-            
-            let name = tokens[1].clone();
-            let (operation,flag) = (
-                tokens[2].chars().nth(0).unwrap().to_string(),
-                tokens[2].chars().nth(1).unwrap().to_string());
-                
-            let arg = match tokens.len(){
-                3 => String::new(),
-                _ => tokens[3].clone(),
-            };
-            
-            println!("{} {} {:?}", name.starts_with('#'), String::from("opsitnmlbvk").contains(&flag), flag);
-            //CHANNEL MODE
-            if (name.starts_with('#') || name.starts_with('&'))
-                && String::from("opsitnmlbvk").contains(&flag) {
-                Ok(Box::new(ChannelMode{
-                    channel_name: name,
-                    operation,
-                    flag,
-                    arg,
-                }))  
-            
-            //USER MODE
-            } else if String::from("iswo").contains(&flag) {
-                Ok(Box::new(UserMode{
-                    nickname: name,
-                    operation,
-                    flag,
-                    arg,
-                })) 
-
-            //INVALID FLAG
-            } else {
-                println!("GRACIAS AFICION");
-                Err(cr::err_unknowncommand())
-            }
-        }
         _ => Err(cr::err_unknowncommand()),
     }
 }
 
-fn _parse_channel_mode(tokens: Vec<String>) -> Result<Box<dyn CommandType>, CommandResult> {
-    let channel_name = tokens[1].clone();
-    let (operation,flag) = (
-        tokens[2].as_bytes()[0].to_string(), 
-        tokens[2].as_bytes()[1].to_string());
-    let arg = tokens[3].clone();
-    
-    if String::from("opsitnmlbvk").contains(&flag){
-        Ok(Box::new(ChannelMode{
-            channel_name,
-            operation,
-            flag,
-            arg,
-        }))
-    } else {
-        Err(cr::err_unknowncommand())
-    }
-
-}
-
-fn _parse_user_mode(tokens: Vec<String>) -> Result<Box<dyn CommandType>, CommandResult> {
-    let channel_name = tokens[1].clone();
-    let (operation,flag) = (
-        tokens[2].as_bytes()[0].to_string(), 
-        tokens[2].as_bytes()[1].to_string());
-    let arg = match tokens.len(){
-        3 => String::new(),
-        _ => tokens[3].clone(),
-    };
-
-    if String::from("iswo").contains(&flag){
-        Ok(Box::new(ChannelMode{
-            channel_name,
-            operation,
-            flag,
-            arg,
-        }))
-    } else {
-        Err(cr::err_unknowncommand())
-    }
-}
 
 fn parse_prefix(tokens: &mut Vec<String>) -> Option<String> {
     if tokens[0].starts_with(':') {
@@ -518,6 +475,72 @@ fn parse_correcto_de_quit() {
         *comm_quit
     );
 }
+#[test]
+fn parse_correcto_de_channelmode() {
+    let line = String::from("MODE &javijavi");
+    let comm = parse(line).unwrap();
+    let comm_mode: &ChannelMode = (*comm.executable).as_any().downcast_ref::<ChannelMode>().unwrap();
+
+    assert_eq!(
+        ChannelMode{
+            channel_name: "&javijavi".to_string(),
+            operation: None,
+            flags: None,
+            arg: None,
+        },
+        *comm_mode
+    );
+}
+
+#[test]
+fn parse_correcto_de_channelmode_secret() {
+    let line = String::from("MODE #betobeto +s");
+    let comm = parse(line).unwrap();
+    let comm_mode: &ChannelMode = (*comm.executable).as_any().downcast_ref::<ChannelMode>().unwrap();
+
+    assert_eq!(
+        ChannelMode{
+            channel_name: "#betobeto".to_string(),
+            operation: Some('+'),
+            flags: Some('s'),
+            arg: None,
+        },
+        *comm_mode
+    );
+}
+
+#[test]
+fn parse_correcto_de_channelmode_set_ops() {
+    let line = String::from("MODE #cuadr +o usuarioequis");
+    let comm = parse(line).unwrap();
+    let comm_mode: &ChannelMode = (*comm.executable).as_any().downcast_ref::<ChannelMode>().unwrap();
+
+    assert_eq!(
+        ChannelMode{
+            channel_name: "#cuadr".to_string(),
+            operation: Some('+'),
+            flags: Some('o'),
+            arg: Some("usuarioequis".to_string()),
+        },
+        *comm_mode
+    );
+}
+
+#[test]
+fn parse_incorrecto_de_channelmode() {
+    let line = String::from("MODE #cuadr +ooy");
+    let comm = parse(line).unwrap_err();
+
+    assert_eq!(
+        CommandResult {
+            code: 472,
+            name: "ERR_UNKNOWNMODE".to_string(),
+            description: format!{"<+ooy> :is unknown mode char to me"},
+        },
+        comm
+    );
+}
+
 
 #[test]
 fn un_comando_que_no_lleva_prefijos_lo_ignora_si_hay_alguno() {

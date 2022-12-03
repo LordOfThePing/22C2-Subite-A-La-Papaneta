@@ -22,9 +22,11 @@ pub struct ClientInfo {
     pub oper: bool,
     pub active: bool,
     pub channels_joined: u32,
+    pub invisible: bool,
+    pub receives_notices: bool, 
+    pub receives_wallops: bool, 
     pub away_msg: Option<String>,
     pub quit_msg: Option<String>,
-    pub invisible: bool,
 }
 impl ClientInfo {
     pub fn new(sender_client: Arc<Mutex<Sender<ServerResponse>>>) -> Self {
@@ -40,9 +42,11 @@ impl ClientInfo {
             oper: false,
             active: true,
             channels_joined: 0,
-            away_msg: None,
             quit_msg: None,
             invisible: false,
+            receives_notices: true, 
+            receives_wallops: true,
+            away_msg: None,
         }
     }
 
@@ -384,23 +388,36 @@ impl ClientInfo {
         self.oper
     }
 
-    pub fn update_mode(&mut self, operation: String, flag: String, _arg: String){
-        let flag = flag.as_str();
-        match flag {
-            "i" => {
-                let value = operation == "+";
-                self.invisible = value;
-            },
-            "s" => {
-                //
-            },
-            "w" => {
-                //
-            },
-            "o" => {
-                self.oper = true;
+    pub fn update_mode(&mut self, operation: char, flag: char, _arg: Option<String>) -> CommandResult{
+        match (flag, self.oper) {
+            ('i', true) => self.invisible = operation == '+',
+            ('s', true) => self.receives_notices = operation == '+',
+            ('w', true) => self.receives_wallops = operation == '+',
+            ('o', true) => self.oper = operation == '+',
+            (_, true) => {
+                return cr::err_umodeunknownflag(); 
             }
-            _ => {}
+            (_, false) => {
+                return cr::err_noprivileges();
+            } 
         }
+        cr::ok()
+    }
+    pub fn list_modes(&mut self) -> CommandResult {
+        let mut modes = String::new(); 
+
+        if self.invisible {
+            modes = format!("{modes}i"); 
+        }
+        if self.receives_notices{
+            modes = format!("{modes}s"); 
+        }
+        if self.receives_wallops {
+            modes = format!("{modes}w"); 
+        }
+        if self.oper {
+            modes = format!("{modes}o"); 
+        }
+        cr::rpl_umodeis(modes)
     }
 }

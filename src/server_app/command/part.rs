@@ -78,7 +78,7 @@ impl Part {
         let result;
         match channels.get_channel_mut_by_name(channel_name.clone()) {
             Ok(c) => {
-                result = c.part_client(&client);
+                result = c.part_client(client);
                 if result == cr::ok() {
                     println!("channels joined: {}", client.channels_joined);
                     if client.channels_joined > 0 {
