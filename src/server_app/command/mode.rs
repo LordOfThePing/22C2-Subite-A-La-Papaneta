@@ -8,14 +8,14 @@ use super::CommandType;
 pub struct ChannelMode {
     pub channel_name: String,
     pub operation: String,
-    pub flag: String,
+    pub flags: String,
     pub arg: String,
 }
 
 pub struct UserMode {
     pub nickname: String,
     pub operation: String,
-    pub flag: String,
+    pub flags: String,
     pub arg: String,
 }
 
