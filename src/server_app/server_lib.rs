@@ -565,7 +565,7 @@ fn forge_mode_combination(channel: &Channel) -> Option<String>{
 fn get_records_for_client_works(){
     let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
     let mut channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
-    let connection_repository = crate::server_app::repository::connection_repository::connection_vector::new();
+    let connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
     let server_repository = crate::server_app::repository::server_repository::server_map::new();
     
     let client1 = ClientInfo{
