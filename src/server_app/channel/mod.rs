@@ -151,7 +151,13 @@ impl Channel {
     pub fn visible_to(&self, nickname: String) -> bool{
         self.user_in_channel(nickname.clone()) || self.invitations.contains(&nickname)
            || !self.secret
-        
+    }
+
+    pub fn is_private(&self) -> bool {
+        self.private
+    }
+    pub fn is_secret(&self) -> bool {
+        self.secret
     }
 
     pub fn list_nicknames(&self) -> CommandResult {
@@ -170,16 +176,34 @@ impl Channel {
             None => "<<No Topic>>".to_string(),
         };
 
-        if self.secret && !self.user_in_channel(req_nickname.clone()){
-            None
-        } else if self.secret{
-            Some(cr::rpl_list(self.name.clone(), "secret".to_string(), topic))
-        } 
-        else if self.private {
-            Some(cr::rpl_list(self.name.clone(), "private".to_string(), topic))
+        let mut mode = "".to_string();
+        if self.is_secret(){
+            mode += "secret"
         }
-        else{
-            Some(cr::rpl_list(self.name.clone(), "visible".to_string(), topic))
+        if self.is_private(){
+            if mode.len() > 0 {
+                mode += ", ";    
+            }
+            mode += "private";
+        }
+        if mode.len() == 0{
+            mode = "visible".to_string();
+        }
+        
+        //List Normally
+        if self.user_in_channel(req_nickname){
+            return Some(cr::rpl_list(self.name.clone(), mode, topic))
+        } else {
+            //Don't list channel
+            if self.is_secret(){    
+                None  
+            } //Hide Topic
+            else if self.is_private(){
+                Some(cr::rpl_list(self.name.clone(), mode, "".to_string()))
+            } //List Normally
+            else {                        
+                Some(cr::rpl_list(self.name.clone(), mode, topic))
+            }
         }
     }
 
