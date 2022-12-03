@@ -64,7 +64,7 @@ impl CommandType for Join {
                 }
 
                 (Ok(results),
-                    bnfgenerator::join_msg("a ", self.channels.clone(), self.keys.clone())
+                    bnfgenerator::join_msg(&user_nickname, self.channels.clone(), self.keys.clone())
                 )
             }
             ConnectionType::User => {

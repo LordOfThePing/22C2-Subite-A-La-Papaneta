@@ -7,6 +7,7 @@ cargo run --bin server config/config_sv.txt
 Los servidores <ins>secundarios</ins> que se conecten al servidor principal deberán ser ejecutados con el archivo 'config_sv_secundario.txt' en su lugar.
 
 
+
 #### Cliente:
 cargo run --bin interface
 

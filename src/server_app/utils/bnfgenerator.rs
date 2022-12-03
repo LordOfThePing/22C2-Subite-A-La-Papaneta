@@ -61,7 +61,23 @@ pub fn join_msg(prefix: &str, channels: Vec<String>, keys: Vec<String>) -> Strin
     //println!("{:?}",ret);
     ret
 }
+pub fn part_msg(prefix: &str, channels: Vec<String>)-> String {
+    let mut ret = match prefix.len() {
+        0 => format!("PART"),
+        _ => format!(":{prefix} PART"),
+    };
 
+    for i in 0..channels.len(){
+        if i != 0 {
+            ret += ","
+        }
+        ret = ret + " " + channels[i].as_str()
+    }
+    ret += "\n";
+
+    //println!("{:?}",ret);
+    ret
+}
 pub fn user_msg(prefix: &str, username: &str, hostname: &str,servername: &str,realname: &str) -> String {
     let ret = match prefix.len(){
         0 => {

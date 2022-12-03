@@ -99,9 +99,7 @@ impl Names {
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?
             .as_iter()
         {
-            if !client.is_valid() {
-                continue;
-            }
+
             let nickname = match client.get_nickname() {
                 None => {
                     let comment = format!("No nickname for client {:?}", client);
