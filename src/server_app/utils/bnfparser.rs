@@ -4,6 +4,7 @@ use crate::server_app::command::away::Away;
 use crate::server_app::command::server::ServerMSG;
 use crate::server_app::command::*;
 use crate::server_app::command::mode::UserMode;
+use gtk::gdk::keys::constants::L;
 use join::Join;
 use list::List;
 use mode::ChannelMode;
@@ -272,9 +273,9 @@ fn parse_aux(
             } 
             
             let name = tokens[1].clone();
-            let (operation,flag) = (
+            let (operation,flags): (String, String) = (
                 tokens[2].chars().nth(0).unwrap().to_string(),
-                tokens[2].chars().nth(1).unwrap().to_string());
+                tokens[2].chars().skip(1).collect());
                 
             let arg = match tokens.len(){
                 3 => String::new(),
@@ -282,30 +283,27 @@ fn parse_aux(
             };
             
             //println!("{} {} {:?}", name.starts_with('#'), String::from("opsitnmlbvk").contains(&flag), flag);
+            
             //CHANNEL MODE
-            if (name.starts_with('#') || name.starts_with('&'))
-                && String::from("opsitnmlbvk").contains(&flag) {
+            if name.starts_with('#') || name.starts_with('&'){
                 Ok(Box::new(ChannelMode{
                     prefix, 
                     channel_name: name,
                     operation,
-                    flag,
+                    flags,
                     arg,
-                }))  
+                }))
             
             //USER MODE
-            } else if String::from("iswo").contains(&flag) {
+            } else {
                 Ok(Box::new(UserMode{
                     prefix, 
                     nickname: name,
                     operation,
-                    flag,
+                    flags,
                     arg,
                 })) 
 
-            //INVALID FLAG
-            } else {
-                Err(cr::err_unknowncommand())
             }
         }
         _ => Err(cr::err_unknowncommand()),

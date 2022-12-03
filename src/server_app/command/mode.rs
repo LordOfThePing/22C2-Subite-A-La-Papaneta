@@ -9,7 +9,7 @@ pub struct ChannelMode {
     pub prefix: Option<String>,
     pub channel_name: String,
     pub operation: String,
-    pub flag: String,
+    pub flags: String,
     pub arg: String,
 }
 
@@ -17,7 +17,7 @@ pub struct UserMode {
     pub prefix: Option<String>,
     pub nickname: String,
     pub operation: String,
-    pub flag: String,
+    pub flags: String,
     pub arg: String,
 }
 
@@ -50,14 +50,35 @@ impl CommandType for ChannelMode {
                 let mut channel_repository = channel_repository
                 .write()
                 .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
-            
                 match channel_repository.get_channel_mut_by_name(self.channel_name.clone()){
                     Err(_) => Ok(vec![cr::err_nosuchchannel(self.channel_name.clone())]),
                     Ok(channel) => {
+                        //If user is oper
                         if channel.is_oper(connection.con_name.clone().unwrap()){
-                            channel.update_mode(self.operation.clone(), 
-                                self.flag.clone(),
-                                self.arg.clone());
+                            //Try to execute flags that dont require arguments
+                            let argless_flags: Vec<char> = self.flags.chars().filter(|c| "pistnmb".contains(*c)).collect();
+                            println!("flags: {:?}",self.flags);
+                            println!("arg-less flags: {:?}",argless_flags);
+                            if argless_flags.len() > 0 {
+                                for flag in argless_flags{
+                                    channel.update_mode(self.operation.clone(), 
+                                        flag.to_string(),
+                                        self.arg.clone());
+                                }
+                            } 
+                            //If an argument was received, look for first flag that uses operator
+                            let first_not_argless_flag = self.flags.chars().find(|c| "olvk".contains(*c));
+                            if self.arg.len() > 0 {
+                                match first_not_argless_flag{
+                                    Some(flag) => {
+                                        channel.update_mode(self.operation.clone(), 
+                                        flag.to_string(),
+                                        self.arg.clone());
+                                    },
+                                    //No real flag was sent by user
+                                    None => return Ok(vec![cr::err_unknowncommand()]),
+                                }
+                            }
                             Ok(vec![cr::ok()])
                         } else {
                             Ok(vec![cr::err_chanoprivsneeded(channel.name.clone())])
@@ -114,7 +135,7 @@ impl CommandType for UserMode {
                         Err(_) => {return Ok(vec![cr::err_nosuchnick(self.nickname.clone())])},
                         Ok(client) => {
                             client.update_mode(self.operation.clone(), 
-                                self.flag.clone(),
+                                self.flags.clone(),
                                 self.arg.clone());
                             }
                         }

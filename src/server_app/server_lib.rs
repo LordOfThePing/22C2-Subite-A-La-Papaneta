@@ -704,8 +704,5 @@ fn get_records_for_client_works(){
     assert!(records.contains(&"MODE #channel1 +l 20\n".to_string()));
     assert!(records.contains(&"MODE #channel1 +b peter\n".to_string()));
     assert!(records.contains(&"MODE #channel1 +v user3\n".to_string()));
-
-    //General
-    //assert_eq!(records.len(), 10);
     
 }
