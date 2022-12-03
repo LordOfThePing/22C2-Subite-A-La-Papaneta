@@ -2,6 +2,7 @@
 use super::server_lib::Server;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::BiblicalError;
+use std::fmt::Formatter;
 use crate::server_app::server_lib::{
     SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
 };
@@ -9,6 +10,7 @@ use std::{
     any::Any,
     sync::{Arc, Mutex},
 };
+use core::fmt::Debug; 
 
 pub mod away;
 pub mod join;
@@ -33,8 +35,11 @@ pub struct Command {
     pub executable: Box<dyn CommandType>,
     pub connection_id: Option<usize>,
 }
-
 impl Command {
+    pub fn server_expects_response(&self) -> bool {
+        self.executable.server_expects_response()
+    }
+
     pub fn execute(
         &self,
         server: Arc<Mutex<Server>>,
@@ -65,6 +70,13 @@ impl Command {
         }
         self
     }
+
+
+}
+impl Debug for Command {
+    fn fmt(&self, _f: &mut Formatter<'_>) -> std::fmt::Result {
+        Ok(())
+    }
 }
 
 pub trait CommandType {
@@ -77,6 +89,8 @@ pub trait CommandType {
         server_repository: SharedServerRepo,
         connection_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError>;
+
+    fn server_expects_response(&self) -> bool;
 
     fn as_any(&self) -> &dyn Any;
 }

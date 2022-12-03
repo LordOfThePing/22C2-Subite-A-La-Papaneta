@@ -26,6 +26,7 @@ impl CommandType for Notice {
         client_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
         let result = PrivMsg {
+            prefix: None, 
             receivers: self.receivers.clone(),
             message: self.message.clone(),
         }
@@ -50,5 +51,9 @@ impl CommandType for Notice {
     }
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    fn server_expects_response(&self) -> bool {
+        false
     }
 }

@@ -54,7 +54,7 @@ impl Observer for ClientViewController {
     fn on_notify(&mut self, event: String) {
         //Parsear el STRING
         let event_parsed = self.parse(event.clone());
-        println!("SIU: {:?}", event_parsed);
+        //println!("SIU: {:?}", event_parsed);
         match event_parsed[0].as_str() {
             "321" => match self.pipe.send(Event::ListStartMessage) {
                 Ok(()) => println!("Mensaje enviado al pipe"),

@@ -64,6 +64,10 @@ impl CommandType for Names {
     fn as_any(&self) -> &dyn Any {
         self
     }
+
+    fn server_expects_response(&self) -> bool {
+        false
+    }
 }
 
 impl Names {

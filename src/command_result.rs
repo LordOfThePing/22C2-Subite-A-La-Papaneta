@@ -127,13 +127,6 @@ pub fn err_nosuchchannel(channel_name: String) -> CommandResult {
         description: format!("{channel_name} :No such channel"),
     }
 }
-pub fn err_chanoprivsneeded(channel_name: String) -> CommandResult{
-    CommandResult {
-        code: 482,
-        name: "ERR_NOSUCHCHANNEL".to_string(),
-        description: format!("<{channel_name}> :You're not channel operator"),
-    }
-}
 pub fn err_needmoreparams(cmd: String) -> CommandResult {
     CommandResult {
         code: 461,
@@ -218,6 +211,55 @@ pub fn err_alreadyregistred() -> CommandResult {
         description: ":You may not reregister".to_string(),
     }
 }
+pub fn err_unknownmode(character: String) -> CommandResult {
+    CommandResult {
+        code: 472,
+        name: "ERR_UNKNOWNMODE".to_string(),
+        description: format!{"<{character}> :is unknown mode char to me"},
+    }
+}
+pub fn err_chanoprivsneeded(channel: String) -> CommandResult {
+    CommandResult {
+        code: 482,
+        name: "ERR_CHANOPRIVSNEEDED".to_string(),
+        description: format!{"<{channel}> :You're not channel operator"},
+    }
+}
+pub fn rpl_banlist(channel: String, banmask: String) -> CommandResult {
+    CommandResult {
+        code: 367,
+        name: "RPL_BANLIST".to_string(),
+        description: format!{"<{channel}> <{banmask}>"},
+    }
+}
+pub fn rpl_endofbanlist(channel: String) -> CommandResult {
+    CommandResult {
+        code: 368,
+        name: "RPL_ENDOFBANLIST".to_string(),
+        description: format!{"<{channel}> :End of channel ban list"},
+    }
+}
+pub fn rpl_channelmodeis(channel: String, modes: String) -> CommandResult {
+    CommandResult {
+        code: 324,
+        name: "RPL_CHANNELMODEIS".to_string(),
+        description: format!{"<{channel}> :{modes}"},
+    }
+}
+pub fn rpl_umodeis(modes: String) -> CommandResult {
+    CommandResult {
+        code: 221,
+        name: "RPL_UMODEIS".to_string(),
+        description: format!{"<{modes}>"},
+    }
+}
+pub fn err_umodeunknownflag() -> CommandResult {
+    CommandResult {
+        code: 501,
+        name: "ERR_UMODEUNKNOWNFLAG".to_string(),
+        description: ":Unknown MODE flag".to_string(),
+    }
+}
 pub fn err_norecipient() -> CommandResult {
     CommandResult {
         code: 411,
@@ -230,6 +272,20 @@ pub fn err_notonchannel(channel_name: String) -> CommandResult {
         code: 442,
         name: "ERR_NOTONCHANNEL".to_string(),
         description: format!("{channel_name} :You're not on that channel"),
+    }
+}
+pub fn err_noprivileges() -> CommandResult {
+    CommandResult {
+        code: 481,
+        name: "ERR_NOPRIVILEGES".to_string(),
+        description: ":Permission Denied- You're not an IRC operator".to_string(),
+    }
+}
+pub fn err_keyset(channel: String) -> CommandResult {
+    CommandResult {
+        code: 467,
+        name: "ERR_KEYSET".to_string(),
+        description: format!("<{channel}> :Channel key already set"), 
     }
 }
 pub fn err_wildtoplevel() -> CommandResult {

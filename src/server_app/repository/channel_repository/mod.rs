@@ -16,6 +16,6 @@ pub trait ChannelRepository {
     fn remove(&mut self, channel: &mut Channel) -> Result<(), BiblicalError>;
     fn remove_by_id(&mut self, id: usize) -> Result<(), BiblicalError>;
     fn remove_by_name(&mut self, name: String) -> Result<(), BiblicalError>;
-    fn len(&self) -> usize;
+    fn get_size(&self) -> usize;
     fn is_empty(&self) -> bool;
 }

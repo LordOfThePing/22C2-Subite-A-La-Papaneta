@@ -46,7 +46,10 @@ impl BiblicalError {
         };
 
         let err_type = Other;
-
+        
+        //Debug
+        //println!("BIBLICAL ERROR! {}", error.to_string());
+        //println!("Comment: {:?}", comment);
         BiblicalError {
             err_type,
             comment,

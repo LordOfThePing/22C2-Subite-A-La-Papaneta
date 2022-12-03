@@ -15,6 +15,7 @@ use std::{
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct PrivMsg {
+    pub prefix: Option<String>, 
     pub receivers: Vec<String>,
     pub message: String,
 }
@@ -76,6 +77,10 @@ impl CommandType for PrivMsg {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    fn server_expects_response(&self) -> bool {
+        true
     }
 }
 
@@ -158,12 +163,14 @@ impl PrivMsg {
             Some(ch) => format!("{sender_nick} (via {}): {msg}\n", ch),
         };
 
-        client
-            .sender_client
+        if let Some(sender) = &client.sender_client{
+            sender
             .lock()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Sender Client") })?
             .send(ServerResponse::Message(text))
             .map_err(|err| -> BE { BE::new(err, "") })?;
+        }
+        
         Ok(())
     }
 }

@@ -18,13 +18,15 @@ pub struct ClientInfo {
     pub nickname: Option<String>,
     pub password: Option<String>,
     //pub stream: Arc<TcpStream>,
-    pub sender_client: Arc<Mutex<Sender<ServerResponse>>>,
+    pub sender_client: Option<Arc<Mutex<Sender<ServerResponse>>>>,
     pub oper: bool,
     pub active: bool,
     pub channels_joined: u32,
+    pub invisible: bool,
+    pub receives_notices: bool, 
+    pub receives_wallops: bool, 
     pub away_msg: Option<String>,
     pub quit_msg: Option<String>,
-    pub invisible: bool,
 }
 impl ClientInfo {
     pub fn new(sender_client: Arc<Mutex<Sender<ServerResponse>>>) -> Self {
@@ -36,13 +38,15 @@ impl ClientInfo {
             username: None,
             password: None,
             filepath: "file/login.csv".to_string(),
-            sender_client,
+            sender_client: Some(sender_client),
             oper: false,
             active: true,
             channels_joined: 0,
-            away_msg: None,
             quit_msg: None,
             invisible: false,
+            receives_notices: true, 
+            receives_wallops: true,
+            away_msg: None,
         }
     }
 
@@ -315,6 +319,15 @@ impl ClientInfo {
     pub fn get_password(&self) -> Option<String> {
         self.password.as_ref().map(|p| p.to_string())
     }
+    pub fn get_hostname(&self) -> Option<String> {
+        self.hostname.as_ref().map(|p| p.to_string())
+    }
+    pub fn get_servername(&self) -> Option<String> {
+        self.servername.as_ref().map(|p| p.to_string())
+    }
+    pub fn get_realname(&self) -> Option<String> {
+        self.realname.as_ref().map(|p| p.to_string())
+    }
 
     pub fn get_nickname(&self) -> Option<String> {
         self.nickname.as_ref().map(|n| n.to_string())
@@ -384,23 +397,36 @@ impl ClientInfo {
         self.oper
     }
 
-    pub fn update_mode(&mut self, operation: String, flag: String, _arg: String){
-        let flag = flag.as_str();
-        match flag {
-            "i" => {
-                let value = operation == "+";
-                self.invisible = value;
-            },
-            "s" => {
-                //
-            },
-            "w" => {
-                //
-            },
-            "o" => {
-                self.oper = true;
+    pub fn update_mode(&mut self, operation: char, flag: char) -> CommandResult{
+        match (flag, self.oper) {
+            ('i', true) => self.invisible = operation == '+',
+            ('s', true) => self.receives_notices = operation == '+',
+            ('w', true) => self.receives_wallops = operation == '+',
+            ('o', true) => self.oper = operation == '+',
+            (_, true) => {
+                return cr::err_umodeunknownflag(); 
             }
-            _ => {}
+            (_, false) => {
+                return cr::err_noprivileges();
+            } 
         }
+        cr::ok()
+    }
+    pub fn list_modes(&mut self) -> CommandResult {
+        let mut modes = String::new(); 
+
+        if self.invisible {
+            modes = format!("{modes}i"); 
+        }
+        if self.receives_notices{
+            modes = format!("{modes}s"); 
+        }
+        if self.receives_wallops {
+            modes = format!("{modes}w"); 
+        }
+        if self.oper {
+            modes = format!("{modes}o"); 
+        }
+        cr::rpl_umodeis(modes)
     }
 }
