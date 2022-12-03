@@ -143,7 +143,7 @@ fn parse_aux(
         "PART" => {
             if num_of_tokens >= 2 {
                 match parse_channels(tokens[1].clone()) {
-                    Ok(channels) => Ok(Box::new(Part { channels })),
+                    Ok(channels) => Ok(Box::new(Part { prefix, channels })),
                     Err(_) => Err(cr::err_nosuchchannel(tokens[1].clone())),
                 }
             } else {
