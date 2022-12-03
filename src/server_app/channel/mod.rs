@@ -183,6 +183,33 @@ impl Channel {
         }
     }
 
+    pub fn get_topic(&self) -> Option<String>{
+        self.topic.clone()
+    } 
+    pub fn is_secret(&self) -> bool{
+        self.secret
+    } 
+    pub fn is_invite_only(&self) -> bool{
+        self.invite_only
+    }
+    pub fn is_private(&self) -> bool{
+        self.private
+    }
+    pub fn is_topic_only_oper(&self) -> bool{
+        self.topic_settable_by_op_only
+    }
+    pub fn is_moderated(&self) -> bool{
+        self.moderated
+    }
+    pub fn get_limit(&self) -> Option<u32>{
+        return self.user_limit
+    }
+    pub fn get_banmask(&self) -> Option<String> {
+        self.banmask.clone()
+    }
+    pub fn get_whitelist(&self) -> Vec<String> {
+        self.whitelist.clone()
+    }
     pub fn show_topic(&mut self) -> CommandResult {
         match &self.topic {
             None => cr::rpl_notopic(self.name.clone()),
@@ -280,21 +307,14 @@ impl Channel {
 
     fn set_private(&mut self, value: bool){
         self.private = value;
-        self.secret = false;
-        self.invite_only = false;
     }
 
     fn set_secret(&mut self, value: bool){
         self.secret = value;
-        self.private = false;
-        self.invite_only = false;
     }
 
     fn set_invite_only(&mut self, value: bool){
-        self.invite_only = value;
-        self.private = false;
-        self.secret = false;
-        
+        self.invite_only = value;        
     }
     fn set_topic_change_oper_only(&mut self, value: bool){
         self.topic_settable_by_op_only = value;

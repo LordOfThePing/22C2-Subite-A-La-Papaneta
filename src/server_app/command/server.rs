@@ -62,7 +62,7 @@ impl CommandType for ServerMSG {
                         let server_lock = server.lock()
                             .map_err(|err| -> BE {BE::new(err, "Couldn't lock server")})?;
                     
-                        for record in server_lock.get_all_records(){
+                        for record in server_lock.get_all_records().into_iter().map(|msg| ServerResponse::Message(msg)){
                             sender_lock.send(record)
                                 .map_err(|err| -> BE {BE::new(err, "Couldn't send message through sender")})?;
                         }

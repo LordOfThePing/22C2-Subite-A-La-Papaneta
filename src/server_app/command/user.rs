@@ -84,7 +84,6 @@ impl CommandType for User {
                 
                 match client_r_lock.get_client_by_nickname(client_nickname.clone()){
                     Ok(_) => {
-                        println!("WE");
                         return Ok(vec![cr::err_nickcollision(client_nickname.clone())])},
                     Err(_) => {
                         let new_dummy_client = ClientInfo{
@@ -137,7 +136,7 @@ impl CommandType for User {
             sender.send(ServerResponse::Message(broadcast_msg.clone())).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
 
         }
-        println!("result: {:?}", result);
+        //println!("result: {:?}", result);
         result
     }
 

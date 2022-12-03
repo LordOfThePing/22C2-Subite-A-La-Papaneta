@@ -65,14 +65,14 @@ pub fn join_msg(prefix: &str, channels: Vec<String>, keys: Vec<String>) -> Strin
 pub fn user_msg(prefix: &str, username: &str, hostname: &str,servername: &str,realname: &str) -> String {
     let ret = match prefix.len(){
         0 => {
-            format!("USER {} {} {} {}\n",
+            format!("USER {} {} {} :{}\n",
                 username.to_string(),
                 hostname.to_string(),
                 servername.to_string(),
                 realname.to_string())
         }
         _ => {
-            format!(":{} USER {} {} {} {}\n",
+            format!(":{} USER {} {} {} :{}\n",
                 prefix.to_string(),
                 username,
                 hostname.to_string(),
@@ -85,14 +85,39 @@ pub fn user_msg(prefix: &str, username: &str, hostname: &str,servername: &str,re
     ret
 }
 
-pub fn channel_mode_msg(channel_name: &str, argument: &str, user: &str) -> String {
-    let mut ret = format!("MODE {channel_name} {argument}");
-    match user.len(){
+pub fn channel_mode_msg(channel_name: &str, flag: &str, arg: &str) -> String {
+    let mut ret = format!("MODE {channel_name} {flag}");
+    match arg.len(){
         0 => {ret += "\n"},
-        _ => {ret = ret + " " + user + "\n"}
+        _ => {ret = ret + " " + arg + "\n"}
     }
     //println!("{:?}",ret);
     ret
 }
 
+pub fn user_mode_msg(prefix: &str, nickname: &str, flag: &str) -> String {
+    let ret = match prefix.len(){
+        0 => format!("MODE {nickname} {flag}\n"),
+        _ => format!(":{prefix} MODE {nickname} {flag}\n"),
+    };
+    ret
+}
 
+pub fn topic_msg(prefix: &str, channel_name: &str, topic: &str) -> String {
+    let ret = match prefix.len(){
+        0 => {
+            format!("TOPIC {} {}\n",
+            channel_name,
+            topic)
+
+        }
+        _ => {
+            format!(":{} TOPIC {} {}\n",
+                prefix,
+                channel_name,
+                topic)
+        }
+    };
+
+    ret
+}

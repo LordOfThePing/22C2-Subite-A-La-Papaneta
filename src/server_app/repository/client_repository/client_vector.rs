@@ -114,7 +114,7 @@ impl ClientRepository for ClientVector {
 
     fn as_iter(&self) -> Box<std::vec::IntoIter<&ClientInfo>> {
         let mut vec = vec![];
-        for client in self.clients.iter() {
+        for client in self.clients.iter().filter(|client| client.active) {
             vec.push(client);
         }
         Box::new(vec.into_iter())
@@ -142,7 +142,7 @@ impl ClientRepository for ClientVector {
 
     fn as_iter_mut(&mut self) -> Box<IntoIter<&mut ClientInfo>> {
         let mut vec = vec![];
-        for client in self.clients.iter_mut() {
+        for client in self.clients.iter_mut().filter(|client| client.active) {
             vec.push(client);
         }
         Box::new(vec.into_iter())
