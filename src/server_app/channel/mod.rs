@@ -33,7 +33,7 @@ impl Channel {
             user_limit: None,
             banmask: None,
             whitelist: vec![],
-            oper: vec![],
+            oper: vec![first_user.get_nickname().unwrap()],
             private: false,
             invite_only: false,
             moderated: false,
