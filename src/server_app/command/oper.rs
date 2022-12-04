@@ -15,7 +15,7 @@ use std::{
 #[derive(Debug, PartialEq, Eq)]
 pub struct Oper {
     pub prefix: Option<String>, 
-    pub username: String,
+    pub nickname: String,
     pub password: String,
 }
 
@@ -37,12 +37,29 @@ impl CommandType for Oper {
             ConnectionType::NotLogged => {
                 //Si no esta logeado que no pueda mandar oper.
                 (Ok(vec![cr::err_notlogged()]), 
-                bnfgenerator::oper_msg(self.prefix.clone(), self.username.clone(), self.password.clone()))
+                bnfgenerator::oper_msg(self.prefix.clone(), self.nickname.clone(), self.password.clone()))
             }
             ConnectionType::Server => {
                 //Si me llega de un server ?!?
-                (Ok(vec![cr::err_notlogged()]), 
-                bnfgenerator::oper_msg(self.prefix.clone(), self.username.clone(), self.password.clone()))
+                let mut client_repository = client_repository
+                    .write()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+                //Notese que es seguro hacer el unwrap.
+                let client = client_repository
+                    .get_client_mut_by_nickname(self.prefix.clone().unwrap())?;
+
+                let result =    
+                    if let (Some(nick), Some(pass)) = (client.get_nickname(), client.get_password()) {
+                        if pass == self.password && nick == self.nickname {
+                            Ok(vec![client.set_operator()])
+                        } else {
+                            Ok(vec![cr::err_passwdmismatch()])
+                        }
+                    } else {
+                        Ok(vec![cr::err_passwdmismatch()])
+                    };
+                (result, 
+                bnfgenerator::oper_msg(self.prefix.clone(), self.nickname.clone(), self.password.clone()))
             }
             ConnectionType::User => {
                 let mut client_repository = client_repository
@@ -51,14 +68,20 @@ impl CommandType for Oper {
                 //Notese que es seguro hacer el unwrap.
                 let client = client_repository
                     .get_client_mut_by_nickname(connection.con_name.clone().unwrap())?;
-                if let (Some(nick), Some(pass)) = (client.get_nickname(), client.get_password()) {
-                    if pass == self.password && nick == self.username {
-                        return Ok(vec![client.set_operator()]);
-                    }
-                }
 
-                (Ok(vec![cr::err_passwdmismatch()]), 
-                bnfgenerator::oper_msg(self.prefix.clone(), self.username.clone(), self.password.clone()))
+                let result = 
+                    if let (Some(nick), Some(pass)) = (client.get_nickname(), client.get_password()) {
+                        if pass == self.password && nick == self.nickname {
+                            Ok(vec![client.set_operator()])
+                        } else {
+                            Ok(vec![cr::err_passwdmismatch()])
+                        }
+                    } else {
+                        Ok(vec![cr::err_passwdmismatch()])
+                    };
+
+                (result, 
+                bnfgenerator::oper_msg(connection.con_name.clone(), self.nickname.clone(), self.password.clone()))
             }
         };
         //Broadcast to other servers

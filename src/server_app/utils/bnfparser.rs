@@ -98,7 +98,7 @@ fn parse_aux(
             if num_of_tokens >= 3 {
                 Ok(Box::new(Oper {
                     prefix, 
-                    username: tokens[1].clone(),
+                    nickname: tokens[1].clone(),
                     password: tokens[2].clone(),
                 }))
             } else {
@@ -494,7 +494,7 @@ fn parse_correcto_de_oper() {
     assert_eq!(
         Oper {
             prefix: None, 
-            username: "user".to_string(),
+            nickname: "user".to_string(),
             password: "password".to_string()
         },
         *comm_oper
