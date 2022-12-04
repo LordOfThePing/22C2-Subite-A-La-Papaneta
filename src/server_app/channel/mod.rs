@@ -140,8 +140,21 @@ impl Channel {
             .clients
             .iter()
             .position(|c| c.nickname == client.nickname)
-        {
-            self.clients.swap_remove(pos);
+        {   
+            self.remove_nick_from_whitelist(client.get_nickname().unwrap());
+            
+            if self.oper.len() == 1 && self.clients.len() > 1 {
+                if let Some(c) = self.clients.clone().into_iter().find(|c| c.get_nickname() != client.get_nickname()){
+                    self.add_oper(c.get_nickname().unwrap());
+                    self.remove_oper(client.get_nickname().unwrap());
+                    self.clients.swap_remove(pos);
+                }
+            } else if self.clients.len() == 1{
+                self.clients = vec![];
+                self.whitelist = vec![];
+                self.oper = vec![];
+            }          
+
             cr::ok()
         } else {
             cr::err_notonchannel(self.name.clone())
@@ -409,11 +422,15 @@ impl Channel {
     fn remove_oper(&mut self, nick: String) -> CommandResult{
 
         if let Some(index) = self.oper.iter().position(|x| x.clone() == nick.clone()) {
-            self.oper.remove(index); 
+            if self.oper.len() > 1 {
+                self.oper.remove(index); 
+                cr::ok()
+            } else {
+                cr::err_cannotsendtochan(self.name.clone())
+            }
         } else {
-            return cr::err_nosuchnick(nick)
+            cr::err_nosuchnick(nick)
         }
-        cr::ok()
     }
 
     
@@ -430,6 +447,7 @@ impl Channel {
     fn set_invite_only(&mut self, value: bool){
         self.invite_only = value;        
     }
+    
     fn set_topic_change_oper_only(&mut self, value: bool){
         self.topic_settable_by_op_only = value;
     }
