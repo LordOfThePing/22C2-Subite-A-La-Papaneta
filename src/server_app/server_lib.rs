@@ -295,14 +295,7 @@ impl Server {
         
         client_repository.remove_by_nickname(nickname.clone(), reason.clone())?;
         drop(client_repository);
-        
-        let mut connection_repository = self
-            .connections
-            .write()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
-        
-        connection_repository.remove_by_name(nickname)?;
-        
+                
         Ok(cr::end_connection())
     }
     

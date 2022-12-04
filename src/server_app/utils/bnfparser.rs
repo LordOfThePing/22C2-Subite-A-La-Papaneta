@@ -107,7 +107,7 @@ fn parse_aux(
             if num_of_tokens >= 2 {
                 Ok(Box::new(Quit {
                     prefix,
-                    quit_message: Some(tokens[1].clone()),
+                    quit_message: Some(parse_real_name(&tokens, 1)),
                 }))
             } else {
                 Ok(Box::new(Quit {

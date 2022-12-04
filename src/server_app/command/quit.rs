@@ -35,7 +35,8 @@ impl CommandType for Quit {
         let connections = connection_repository
             .read()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
-            
+        
+        println!("->>>{:?}", self);
         let connection = connections.get_connection_by_id(connection_id)?.clone();
         drop(connections);
 
@@ -70,11 +71,18 @@ impl CommandType for Quit {
                 .lock()
                 .map_err(|err| -> BE { BE::new(err, "Poisoned Server") })?;
                 
-                let result = sv.quit_user(nickname, msg)?;
+                let result = sv.quit_user(nickname.clone(), msg)?;
                 let quit_message = match &self.quit_message {
                     Some(msg) => msg.clone(),
                     None => "".to_string(),
                 };
+
+                let mut connection_r_lock = connection_repository
+                    .write()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
+            
+                connection_r_lock.remove_by_name(nickname)?;
+                drop(connection_r_lock);
                 
                 (Ok(vec![result]),
                     bnfgenerator::quit_msg(&connection.con_name.clone().unwrap(), &quit_message))
