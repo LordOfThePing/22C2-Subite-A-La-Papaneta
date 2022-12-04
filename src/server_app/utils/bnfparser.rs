@@ -106,10 +106,13 @@ fn parse_aux(
         "QUIT" => {
             if num_of_tokens >= 2 {
                 Ok(Box::new(Quit {
+                    prefix,
                     quit_message: Some(tokens[1].clone()),
                 }))
             } else {
-                Ok(Box::new(Quit { quit_message: None }))
+                Ok(Box::new(Quit {
+                    prefix, 
+                    quit_message: None }))
             }
         }
 
