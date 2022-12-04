@@ -496,3 +496,201 @@ impl Channel {
 pub fn is_channel(name: String) -> bool {
     name.starts_with('#') || name.starts_with('&')
 }
+
+
+#[test]
+fn banned_client_wont_be_validated(){
+    let client1 = ClientInfo{
+        filepath: "".to_string(),
+        username: Some("USER1".to_string()),
+        hostname: Some("123.456.789.100".to_string()),
+        servername: Some("server".to_string()),
+        realname: Some("John Backus".to_string()),
+        nickname: Some("user1".to_string()),
+        receives_notices: false,
+        receives_wallops: false,
+        password: Some("pass".to_string()),
+        sender_client: None,
+        oper: true,
+        active: true,
+        channels_joined: 1,
+        away_msg: None,
+        quit_msg: None,
+        invisible: false,
+        adyacent_servername: None,
+    };
+
+    let mut channel = Channel::new(
+        "#channel1".to_string(),
+        &client1,
+        None);
+    
+    channel.set_banmask("user".to_string());
+
+    assert_eq!(
+        channel.validate_join("user1".to_string(), None),
+        Some(cr::err_bannedfromchan("#channel1".to_string()))
+    );
+}
+
+
+#[test]
+fn wrong_key_wont_be_validated(){
+    let client1 = ClientInfo{
+        filepath: "".to_string(),
+        username: Some("JOHN".to_string()),
+        hostname: Some("123.456.789.100".to_string()),
+        servername: Some("server".to_string()),
+        realname: Some("John Backus".to_string()),
+        nickname: Some("john".to_string()),
+        receives_notices: false,
+        receives_wallops: false,
+        password: Some("pass".to_string()),
+        sender_client: None,
+        oper: true,
+        active: true,
+        channels_joined: 1,
+        away_msg: None,
+        quit_msg: None,
+        invisible: false,
+        adyacent_servername: None,
+    };
+
+    let channel = Channel::new(
+        "#channel1".to_string(),
+        &client1,
+        Some("Japan".to_string()));
+
+    assert_eq!(
+        channel.validate_join("user2".to_string(), Some("pinguino".to_string())),
+        Some(cr::err_badchannelkey("#channel1".to_string()))
+    );
+}
+
+
+#[test]
+fn topic_only_changable_by_opers_in_mode_t(){
+    let client1 = ClientInfo{
+        filepath: "".to_string(),
+        username: Some("USER1".to_string()),
+        hostname: Some("123.456.789.100".to_string()),
+        servername: Some("server".to_string()),
+        realname: Some("John Backus".to_string()),
+        nickname: Some("user1".to_string()),
+        receives_notices: false,
+        receives_wallops: false,
+        password: Some("pass".to_string()),
+        sender_client: None,
+        oper: true,
+        active: true,
+        channels_joined: 1,
+        away_msg: None,
+        quit_msg: None,
+        invisible: false,
+        adyacent_servername: None,
+    };
+
+
+    let client2 = ClientInfo{
+        filepath: "".to_string(),
+        username: Some("USER2".to_string()),
+        hostname: Some("123.456.789.100".to_string()),
+        servername: Some("server".to_string()),
+        realname: Some("John Peters".to_string()),
+        nickname: Some("user2".to_string()),
+        receives_notices: false,
+        receives_wallops: false,
+        password: Some("pass".to_string()),
+        sender_client: None,
+        oper: true,
+        active: true,
+        channels_joined: 0,
+        away_msg: None,
+        quit_msg: None,
+        invisible: false,
+        adyacent_servername: None,
+    };
+
+
+    let mut channel = Channel::new(
+        "#channel1".to_string(),
+        &client1,
+        None);
+    
+    channel.join_client(&client2, None);
+    channel.update_mode('+', 't', None);
+    
+    channel.set_topic(Some("new_topic".to_string()), "user2".to_string());
+    
+    assert!(!channel.is_oper("user2".to_string()));
+    
+    assert_eq!(
+        channel.get_topic(),
+        None
+    );
+    
+    assert!(channel.is_oper("user1".to_string()));
+    channel.set_topic(Some("new_topic".to_string()), "user1".to_string());
+    
+    assert_eq!(
+        channel.get_topic(),
+        Some("new_topic".to_string())
+    );
+}
+
+
+#[test]
+fn cant_join_to_full_channel(){
+    let client1 = ClientInfo{
+        filepath: "".to_string(),
+        username: Some("USER1".to_string()),
+        hostname: Some("123.456.789.100".to_string()),
+        servername: Some("server".to_string()),
+        realname: Some("John Backus".to_string()),
+        nickname: Some("user1".to_string()),
+        receives_notices: false,
+        receives_wallops: false,
+        password: Some("pass".to_string()),
+        sender_client: None,
+        oper: true,
+        active: true,
+        channels_joined: 1,
+        away_msg: None,
+        quit_msg: None,
+        invisible: false,
+        adyacent_servername: None,
+    };
+
+
+    let client2 = ClientInfo{
+        filepath: "".to_string(),
+        username: Some("USER2".to_string()),
+        hostname: Some("123.456.789.100".to_string()),
+        servername: Some("server".to_string()),
+        realname: Some("John Peters".to_string()),
+        nickname: Some("user2".to_string()),
+        receives_notices: false,
+        receives_wallops: false,
+        password: Some("pass".to_string()),
+        sender_client: None,
+        oper: true,
+        active: true,
+        channels_joined: 0,
+        away_msg: None,
+        quit_msg: None,
+        invisible: false,
+        adyacent_servername: None,
+    };
+
+
+    let mut channel = Channel::new(
+        "#channel1".to_string(),
+        &client1,
+        None);
+    
+    assert_eq!(1,channel.clients.len());
+    channel.update_mode('+', 'l', Some(1.to_string()));
+    channel.join_client(&client2, None);
+    assert_eq!(1,channel.clients.len());
+    
+}
