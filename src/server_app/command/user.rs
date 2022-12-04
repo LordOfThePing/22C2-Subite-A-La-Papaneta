@@ -90,6 +90,7 @@ impl CommandType for User {
                             filepath: "file/remote-clients.csv".to_string(),
                             username: Some(self.username.clone()),
                             hostname: Some(self.hostname.clone()),
+                            adyacent_servername: Some(connection.con_name.clone().unwrap()),
                             servername: Some(self.servername.clone()),
                             realname: Some(self.realname.clone()),
                             nickname: Some(self.prefix.clone().unwrap()),
