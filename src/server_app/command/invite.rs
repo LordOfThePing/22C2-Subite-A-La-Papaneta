@@ -20,6 +20,7 @@ pub struct Invite {
 }
 
 impl CommandType for Invite {
+    /// esta funcion ejecuta execute
     fn execute(
         &self,
         _server: Arc<Mutex<Server>>,
@@ -59,8 +60,8 @@ impl CommandType for Invite {
                         .send(ServerResponse::Message(format!("{inviter_nickname}: has invited you to channel {channel_name}\n")))
                         .map_err(|err| -> BE { BE::new(err, "") })?;
                 }
-                (Ok(vec![cr::rpl_inviting(self.channel.clone(), self.nickname.clone())]),
-                    bnfgenerator::invite_msg(&inviter_nickname, &self.channel, &self.nickname))
+                (Ok(vec![cr::rpl_inviting(self.nickname.clone(), self.channel.clone())]),
+                    bnfgenerator::invite_msg(&inviter_nickname, &self.nickname, &self.channel))
             }
             ConnectionType::User => {
                 let inviter_nickname = connection.con_name.as_ref().unwrap().clone();
@@ -101,7 +102,7 @@ impl CommandType for Invite {
                         .map_err(|err| -> BE { BE::new(err, "") })?;
                 }
 
-                (Ok(vec![cr::rpl_inviting(self.channel.clone(), self.nickname.clone())]), bnfgenerator::invite_msg(&inviter_nickname, &self.channel, &self.nickname))
+                (Ok(vec![cr::rpl_inviting(self.nickname.clone(), self.channel.clone())]), bnfgenerator::invite_msg(&inviter_nickname, &self.nickname, &self.channel))
             }
         };
 

@@ -16,3 +16,4 @@ Cargo.lock
 /file
 Makefile
 /.vscode
+default_*
