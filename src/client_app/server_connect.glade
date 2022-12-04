@@ -6,12 +6,14 @@
     <property name="visible">True</property>
     <property name="can-focus">False</property>
     <property name="orientation">vertical</property>
+    <property name="name">connect-box</property>
     <child>
       <object class="GtkLabel">
         <property name="visible">True</property>
         <property name="can-focus">False</property>
         <property name="ypad">9</property>
         <property name="label" translatable="yes">Conectarse a server</property>
+        <property name="name">title</property>
       </object>
       <packing>
         <property name="expand">False</property>
@@ -23,12 +25,14 @@
       <object class="GtkBox">
         <property name="visible">True</property>
         <property name="can-focus">False</property>
+        <property name="name">input-container</property>
         <child>
           <object class="GtkLabel">
             <property name="width-request">80</property>
             <property name="visible">True</property>
             <property name="can-focus">False</property>
             <property name="label" translatable="yes">IP</property>
+            <property name="name">input-label</property>
           </object>
           <packing>
             <property name="expand">False</property>
@@ -40,6 +44,7 @@
           <object class="GtkEntry" id="ipentry">
             <property name="visible">True</property>
             <property name="can-focus">True</property>
+            <property name="name">login-input</property>
           </object>
           <packing>
             <property name="expand">True</property>
@@ -58,12 +63,14 @@
       <object class="GtkBox">
         <property name="visible">True</property>
         <property name="can-focus">False</property>
+        <property name="name">input-container</property>
         <child>
           <object class="GtkLabel">
             <property name="width-request">80</property>
             <property name="visible">True</property>
             <property name="can-focus">False</property>
             <property name="label" translatable="yes">Puerto</property>
+            <property name="name">input-label</property>
           </object>
           <packing>
             <property name="expand">False</property>
@@ -75,6 +82,7 @@
           <object class="GtkEntry" id="puertoentry">
             <property name="visible">True</property>
             <property name="can-focus">True</property>
+            <property name="name">login-input</property>
           </object>
           <packing>
             <property name="expand">True</property>
@@ -95,6 +103,7 @@
         <property name="visible">True</property>
         <property name="can-focus">True</property>
         <property name="receives-default">True</property>
+        <property name="name">connect-button</property>
       </object>
       <packing>
         <property name="expand">False</property>
