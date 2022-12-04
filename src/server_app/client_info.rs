@@ -57,43 +57,52 @@ impl ClientInfo {
         usern: String,
         servn: String,
         hostn: String,
-        realn: String,
-    ) -> CommandResult {
+        realn: String) -> CommandResult {
         let file_content = match fs::read_to_string(&self.filepath) {
-            Ok(r) => r,
+            Ok(r) => r, 
             Err(e) => {
-                return cr::err_readerror(e.to_string());
+                return cr::err_readerror(e.to_string()); 
             }
-        };
-        let mut write_content = String::new();
+        }; 
+        let mut write_content = String::new(); 
 
-        let mut login_flag = false;
+        let mut login_flag = false; 
         for line in file_content.lines() {
             if line.matches(';').count() != 6 {
                 return cr::err_invalidloginfile(line.to_string());
             }
-            let tokens = tokenizer(line.to_string(), ';');
-
-            if tokens[1] == usern && tokens[2] == pass {
+            let mut tokens = tokenizer(line.to_string(), ';');
+            if tokens.len() == 6 {
+                tokens.push(String::new()); 
+            }
+            if tokens[0] == nickn && tokens[2] == pass {
                 if !login_flag {
                     match writeln!(
                         &mut write_content,
                         "{};{};{};{};{};{};+o",
-                        nickn, usern, pass, hostn, servn, realn
+                        nickn,
+                        usern,
+                        pass,
+                        hostn,
+                        servn,
+                        realn
                     ) {
                         Ok(()) => {
-                            login_flag = true;
-                        }
+                            login_flag = true; 
+                        }, 
                         Err(e) => {
-                            return cr::err_writeerror(e.to_string());
+                            return cr::err_writeerror(e.to_string()); 
                         }
                     };
                 } else {
-                    return cr::err_invalidloginfile(line.to_string());
+                    return cr::err_invalidloginfile(line.to_string()); 
                 }
-            } else if tokens[1] == usern && tokens[2] != pass {
-                return cr::err_passwdmismatch();
-            } else {
+            }
+            else if tokens[0] == nickn && 
+                    tokens[2] != pass {
+                return cr::err_passwdmismatch(); 
+            }
+            else {
                 match writeln!(
                     &mut write_content,
                     "{};{};{};{};{};{};{}",
@@ -157,9 +166,9 @@ impl ClientInfo {
                         hostn,
                         servn,
                         realn,
-                        match self.oper {
-                            true => "+o",
-                            false => "",
+                        match tokens.len() {
+                            6 => "",
+                            _ => "+o",
                         }
                     ) {
                         Ok(()) => {

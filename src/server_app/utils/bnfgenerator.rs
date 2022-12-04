@@ -36,6 +36,38 @@ pub fn away_msg(prefix: &str, message: &str) -> String {
     ret
 }
 
+pub fn kick_msg(prefix: Option<String>, channels: Vec<String>, nicknames: Vec<String>, comment: Option<String>) -> String {
+    let mut ret = match prefix {
+        None => format!("KICK"),
+        Some(pr) => format!(":{pr} KICK"),
+    };
+
+    for i in 0..channels.len(){
+        if i != 0 {
+            ret += ","
+        } else {
+            ret += " "
+        }
+        ret = ret + channels[i].as_str()
+    }
+
+    for i in 0..nicknames.len(){
+        if i != 0 {
+            ret += ","
+        } else {
+            ret += " "
+        }
+        ret = ret + nicknames[i].as_str()
+    }
+
+    if let Some(c) = comment {
+        ret = ret + " :" + c.as_str(); 
+    }
+
+    ret += "\n";
+
+    ret
+}
 pub fn quit_msg(prefix: &str, message: &str) -> String {
     let mut ret = match prefix.len() {
         0 => format!("QUIT"),

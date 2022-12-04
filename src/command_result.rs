@@ -467,4 +467,7 @@ impl CommandResult {
     pub fn is_quit(&self) -> bool {
         self.code == end_connection().code
     }
+    pub fn is_ok(&self) -> bool {
+        self.code == ok().code 
+    }
 }

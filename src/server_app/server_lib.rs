@@ -7,7 +7,7 @@ use super::client_handler::{
 use super::client_info::ClientInfo;
 use super::repository::channel_repository::{ChannelRepository, ThreadSafeChanRepo};
 use super::repository::client_repository::{ClientRepository, ThreadSafeClientRepo};
-use super::server_factory::default_server_factory::DefaultServerFactory;
+
 use super::thread_pool::ThreadPool;
 use super::utils::{bnfparser, self, bnfgenerator};
 use crate::command_result::{self as cr, CommandResult};
@@ -277,7 +277,7 @@ impl Server {
             .read()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
         
-        let mut channel_names: Vec<String> = channel_repository
+        let channel_names: Vec<String> = channel_repository
             .as_iter()
             .map(|channel| channel.name.clone())
             .collect();

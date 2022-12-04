@@ -23,6 +23,7 @@ pub mod notice;
 pub mod topic;
 pub mod oper;
 pub mod part;
+pub mod kick; 
 pub mod pass;
 pub mod privmsg;
 pub mod quit;

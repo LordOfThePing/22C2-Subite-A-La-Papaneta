@@ -7,7 +7,7 @@ clippy:
 	cargo clippy
 
 serv:
-	cargo run --bin server
+	cargo run --bin server $(PAR)
 
 int:
 	cargo run --bin interface

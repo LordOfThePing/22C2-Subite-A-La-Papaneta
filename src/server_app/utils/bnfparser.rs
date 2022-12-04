@@ -7,6 +7,7 @@ use join::Join;
 use list::List;
 use names::Names;
 use nick::Nick;
+use kick::Kick; 
 use notice::Notice;
 use oper::Oper;
 use mode::UserMode;
@@ -237,6 +238,26 @@ fn parse_aux(
                 }))
             } else {
                 Err(cr::err_needmoreparams("TOPIC".to_string()))
+            }
+        }
+
+        "KICK" => {
+            if num_of_tokens == 3 {
+                Ok(Box::new(Kick {
+                    prefix, 
+                    channel_names: tokenizer(tokens[1].clone(), ','),
+                    nicknames: tokenizer(tokens[2].clone(), ','),
+                    comment: None,
+                }))
+            } else if num_of_tokens >= 4 {
+                Ok(Box::new(Kick {
+                    prefix, 
+                    channel_names: tokenizer(tokens[1].clone(), ','),
+                    nicknames: tokenizer(tokens[2].clone(), ','),
+                    comment: Some(parse_real_name(&tokens, 3)),
+                }))
+            } else {
+                Err(cr::err_needmoreparams("KICK".to_string()))
             }
         }
 
@@ -472,6 +493,7 @@ fn parse_correcto_de_quit() {
 
     assert_eq!(
         Quit {
+            prefix: None, 
             quit_message: Some("exit".to_string())
         },
         *comm_quit

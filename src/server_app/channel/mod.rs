@@ -139,6 +139,25 @@ impl Channel {
         }
     }
 
+    pub fn kick_user(&mut self, client: &ClientInfo, requestor_name: String, _comment: Option<String>) -> CommandResult {
+        //self.clients.swap_remove(self.clients.iter().position(|&c| c == client).unwrap());
+        if ! self.oper.contains(&requestor_name){
+            
+            cr::err_chanoprivsneeded(self.name.clone())
+
+        } else if let Some(pos) = self
+            .clients
+            .iter()
+            .position(|c| c.nickname == client.nickname)
+        {
+            self.clients.remove(pos);
+
+            cr::ok()
+        } else {
+            cr::err_notonchannel(self.name.clone())
+        }
+    }
+
     pub fn visible_to(&self, nickname: String) -> bool{
         self.user_in_channel(nickname.clone()) || self.invitations.contains(&nickname)
            || !self.secret
@@ -417,7 +436,7 @@ impl Channel {
         } 
         cr::ok()
     }
-    fn remove_banmask(&mut self, bm: String) -> CommandResult{
+    fn _remove_banmask(&mut self, bm: String) -> CommandResult{
         if let Some(index) = self.banmask.iter().position(|x| *x == bm) {
             self.banmask.remove(index); 
         } else {
@@ -441,11 +460,11 @@ impl Channel {
         cr::ok()
     }
 
-    fn set_outside_msg(&mut self, value: bool){
+    fn _set_outside_msg(&mut self, value: bool){
         self.receive_outside_messages = value; 
     }
 
-    fn list_banmask(&self) -> Vec<CommandResult> {
+    fn _list_banmask(&self) -> Vec<CommandResult> {
         let mut ret: Vec<CommandResult> = vec![]; 
 
         for bm in self.banmask.clone() {
