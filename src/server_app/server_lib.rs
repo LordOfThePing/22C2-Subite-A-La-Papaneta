@@ -164,7 +164,8 @@ impl Server {
                     drop(connection_repository_lock);
                     let new_sv = ServerInfo{
                         sender_client: Arc::new(Mutex::new(sender_sv)),
-                        server_name: "Principal".to_string()
+                        server_name: "Principal".to_string(),
+                        adyacent_server_name: "Principal".to_string(),
                     };
                     let mut server = server_repository
                         .write()
@@ -573,6 +574,7 @@ fn get_records_for_client_works(){
         username: Some("USER1".to_string()),
         hostname: Some("123.456.789.100".to_string()),
         servername: Some("TestServer".to_string()),
+        adyacent_servername: None,
         realname: Some("John Backus".to_string()),
         nickname: Some("user1".to_string()),
         receives_notices: false,
@@ -592,6 +594,7 @@ fn get_records_for_client_works(){
         username: Some("USER2".to_string()),
         hostname: Some("123.456.789.102".to_string()),
         servername: Some("TestServer".to_string()),
+        adyacent_servername: None,
         realname: Some("John Travolta".to_string()),
         nickname: Some("user2".to_string()),
         receives_notices: false,
@@ -611,6 +614,7 @@ fn get_records_for_client_works(){
         username: Some("USER3".to_string()),
         hostname: Some("123.456.400.100".to_string()),
         servername: Some("TestServer2".to_string()),
+        adyacent_servername: None,
         realname: Some("Peter Pan".to_string()),
         nickname: Some("user3".to_string()),
         receives_notices: false,
@@ -630,6 +634,7 @@ fn get_records_for_client_works(){
         username: Some("USER4".to_string()),
         hostname: Some("123.456.333.100".to_string()),
         servername: Some("TestServer".to_string()),
+        adyacent_servername: None,
         realname: Some("Mary Hill".to_string()),
         nickname: Some("user4".to_string()),
         receives_notices: false,

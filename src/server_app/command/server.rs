@@ -41,6 +41,7 @@ impl CommandType for ServerMSG {
                 let new_server = ServerInfo::new(
                     sender_client.clone(),
                     self.servername.clone(),
+                    self.servername.clone(),
                     connection.con_pass.clone().unwrap(),
                 );
                 

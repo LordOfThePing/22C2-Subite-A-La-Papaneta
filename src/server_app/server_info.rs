@@ -8,12 +8,14 @@ use std::sync::{Arc, Mutex};
 pub struct ServerInfo {
     pub sender_client: Arc<Mutex<Sender<ServerResponse>>>,
     pub server_name: String,
+    pub adyacent_server_name: String,
 }
 
 impl ServerInfo {
     pub fn new(
         sender_client: Arc<Mutex<Sender<ServerResponse>>>,
         server_name: String,
+        adyacent_server_name: String,
         server_pass: String,
     ) -> Option<ServerInfo> {
         let filepath = "file/servers.csv".to_string();
@@ -30,6 +32,7 @@ impl ServerInfo {
                         return Some(ServerInfo {
                             sender_client,
                             server_name,
+                            adyacent_server_name,
                         });
                     }
                 }
