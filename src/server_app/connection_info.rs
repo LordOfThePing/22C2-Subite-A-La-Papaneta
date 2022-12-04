@@ -9,7 +9,7 @@ pub struct ConnectionInfo {
     pub con_name: Option<String>,
     pub con_pass: Option<String>,
 }
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 pub enum ConnectionType {
     NotLogged,
     Server,

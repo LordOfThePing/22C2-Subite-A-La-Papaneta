@@ -84,7 +84,7 @@ impl CommandType for User {
                 
                 match client_r_lock.get_client_by_nickname(client_nickname.clone()){
                     Ok(_) => {
-                        return Ok(vec![cr::err_nickcollision(client_nickname.clone())])},
+                        return Ok(vec![cr::err_nickcollision(client_nickname)])},
                     Err(_) => {
                         let new_dummy_client = ClientInfo{
                             filepath: "file/remote-clients.csv".to_string(),

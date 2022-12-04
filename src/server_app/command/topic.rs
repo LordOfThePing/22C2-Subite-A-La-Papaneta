@@ -46,7 +46,7 @@ impl CommandType for Topic {
                 let channel = channels.get_channel_mut_by_name(self.channel.clone())?;
                 let requester_nickname = self.prefix.as_ref().unwrap().clone();
 
-                if let None = &self.topic {
+                if self.topic.is_none() {
                     results.push(channel.set_topic(self.topic.clone(), requester_nickname.clone()))
                 }
                 (Ok(results), bnfgenerator::topic_msg(&requester_nickname, &self.channel, self.topic.clone()))

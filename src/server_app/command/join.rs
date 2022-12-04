@@ -132,7 +132,7 @@ impl Join {
             .read()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
         
-        let channel_limit = clients.get_max_channels_per_user().clone();
+        let channel_limit = clients.get_max_channels_per_user();
         
         drop(clients);
         
@@ -162,7 +162,7 @@ impl Join {
                 }
             }
             Err(_) => {
-                let mut new_channel = Channel::new(channel_name, client, key);
+                let new_channel = Channel::new(channel_name, client, key);
                 results.push(new_channel.show_topic(client.get_nickname().unwrap()));
                 results.push(new_channel.list_nicknames());
                 channels.add_channel(new_channel);

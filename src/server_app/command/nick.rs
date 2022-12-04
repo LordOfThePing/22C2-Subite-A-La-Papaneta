@@ -10,7 +10,6 @@ use std::{
     sync::{Arc, Mutex},
 };
 use crate::server_app::client_handler::ServerResponse;
-use crate::server_app::client_info::ClientInfo;
 use crate::server_app::utils::bnfgenerator;
 
 #[derive(Debug, PartialEq, Eq)]

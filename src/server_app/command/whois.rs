@@ -70,7 +70,7 @@ impl CommandType for WhoIs {
                         // let uinfo = client.get_username_info().clone();
                         if cur_nickname.to_lowercase().contains(&matchname.to_lowercase()) && !matched.contains(&cur_nickname) && server_matched{
                             matched.push(cur_nickname.clone());
-                            vec.append(&mut ((client.whois())));
+                            vec.append(&mut (client.whois()));
                             for ch in channel_repository.as_iter() {
                                 if ch.user_in_channel(cur_nickname.clone()) {
                                     vec.push(cr::rpl_whoischannels(cur_nickname.clone(), ch.name.clone()))
@@ -81,7 +81,7 @@ impl CommandType for WhoIs {
                 }
 
                 if matched.is_empty() {
-                    vec.push(cr::err_nosuchnick(self.nickmask.join(" ").to_string()));
+                    vec.push(cr::err_nosuchnick(self.nickmask.join(" ")));
                 }
                 vec.push(cr::rpl_endofwhois());
                 Ok(vec)

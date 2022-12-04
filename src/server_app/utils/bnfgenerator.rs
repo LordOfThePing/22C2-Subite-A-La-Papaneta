@@ -1,63 +1,72 @@
 pub fn nick_msg(prefix: &str, nick: &str) -> String {
-    let ret = match prefix.len(){
+    
+
+    //println!("{:?}",ret);
+    match prefix.len(){
         0 => {
             format!("NICK {}\n",
-                nick.to_string())
+                nick)
         }
         _ => {
             format!(":{} NICK {}\n",
-                prefix.to_string(),
-                nick.to_string())
+                prefix,
+                nick)
         }
-    };
-
-    //println!("{:?}",ret);
-    ret
+    }
 }
 
 pub fn pass_msg(password: &str) -> String {
-    let ret = format!("PASS {}\n", password.to_string());
+    let ret = format!("PASS {}\n", password);
     //println!("{:?}",ret);
     ret
 }
 
 pub fn away_msg(prefix: &str, message: &str) -> String {
     let mut ret = match prefix.len() {
-        0 => format!("AWAY"),
+        0 => "AWAY".to_string(),
         _ => format!(":{prefix} AWAY"),
     };
 
     ret = match message.len(){
         0 => ret + "\n",
-        _ => ret + " :" + &message + "\n",
+        _ => ret + " :" + message + "\n",
     };
 
     //println!("{:?}",ret);
     ret
 }
+pub fn oper_msg(prefix: Option<String>, user: String, pass: String) -> String {
+    let mut ret = match prefix {
+        None => "OPER".to_string(),
+        Some(p) => format!(":{p} OPER"),
+    };
+
+    ret = ret + " " + user.as_str() + " " + pass.as_str() + "\n"; 
+    ret
+}
 
 pub fn kick_msg(prefix: Option<String>, channels: Vec<String>, nicknames: Vec<String>, comment: Option<String>) -> String {
     let mut ret = match prefix {
-        None => format!("KICK"),
+        None => "KICK".to_string(),
         Some(pr) => format!(":{pr} KICK"),
     };
 
-    for i in 0..channels.len(){
+    for (i, str) in channels.iter().enumerate(){
         if i != 0 {
             ret += ","
         } else {
             ret += " "
         }
-        ret = ret + channels[i].as_str()
+        ret += str.as_str()
     }
 
-    for i in 0..nicknames.len(){
+    for (i, str) in nicknames.iter().enumerate(){
         if i != 0 {
             ret += ","
         } else {
             ret += " "
         }
-        ret = ret + nicknames[i].as_str()
+        ret += str.as_str()
     }
 
     if let Some(c) = comment {
@@ -70,13 +79,13 @@ pub fn kick_msg(prefix: Option<String>, channels: Vec<String>, nicknames: Vec<St
 }
 pub fn quit_msg(prefix: &str, message: &str) -> String {
     let mut ret = match prefix.len() {
-        0 => format!("QUIT"),
+        0 => "QUIT".to_string(),
         _ => format!(":{prefix} QUIT"),
     };
 
     ret = match message.len(){
         0 => ret + "\n",
-        _ => ret + " :" + &message + "\n",
+        _ => ret + " :" + message + "\n",
     };
 
     //println!("{:?}",ret);
@@ -85,31 +94,31 @@ pub fn quit_msg(prefix: &str, message: &str) -> String {
 
 
 pub fn invite_msg(prefix: &str, nickname: &str, channel:&str) -> String {
-    let ret = match prefix.len() {
+    
+    match prefix.len() {
         0 => format!(":{prefix} INVITE {nickname} {channel}"),
         _ => format!("INVITE {nickname} {channel}")
-    };
-    ret
+    }
 }
 
 pub fn join_msg(prefix: &str, channels: Vec<String>, keys: Vec<String>) -> String {
     let mut ret = match prefix.len() {
-        0 => format!("JOIN"),
+        0 => "JOIN".to_string(),
         _ => format!(":{prefix} JOIN"),
     };
 
-    for i in 0..channels.len(){
+    for (i, str) in channels.iter().enumerate(){
         if i != 0 {
             ret += ","
         }
-        ret = ret + " " + channels[i].as_str()
+        ret = ret + " " + str.as_str()
     }
 
-    for i in 0..keys.len(){
+    for (i, str) in keys.iter().enumerate(){
         if i != 0 {
             ret += ","
         }
-        ret = ret + " " + keys[i].as_str()
+        ret = ret + " " + str.as_str()
     }
 
     ret += "\n";
@@ -119,15 +128,15 @@ pub fn join_msg(prefix: &str, channels: Vec<String>, keys: Vec<String>) -> Strin
 }
 pub fn part_msg(prefix: &str, channels: Vec<String>)-> String {
     let mut ret = match prefix.len() {
-        0 => format!("PART"),
+        0 => "PART".to_string(),
         _ => format!(":{prefix} PART"),
     };
 
-    for i in 0..channels.len(){
+    for (i, str) in channels.iter().enumerate(){
         if i != 0 {
             ret += ","
         }
-        ret = ret + " " + channels[i].as_str()
+        ret = ret + " " + str.as_str()
     }
     ret += "\n";
 
@@ -135,26 +144,26 @@ pub fn part_msg(prefix: &str, channels: Vec<String>)-> String {
     ret
 }
 pub fn user_msg(prefix: &str, username: &str, hostname: &str,servername: &str,realname: &str) -> String {
-    let ret = match prefix.len(){
+    
+
+    //println!("{:?}",ret);
+    match prefix.len(){
         0 => {
             format!("USER {} {} {} :{}\n",
-                username.to_string(),
-                hostname.to_string(),
-                servername.to_string(),
-                realname.to_string())
+                username,
+                hostname,
+                servername,
+                realname)
         }
         _ => {
             format!(":{} USER {} {} {} :{}\n",
-                prefix.to_string(),
+                prefix,
                 username,
-                hostname.to_string(),
-                servername.to_string(),
-                realname.to_string())
+                hostname,
+                servername,
+                realname)
         }
-    };
-
-    //println!("{:?}",ret);
-    ret
+    }
 }
 
 pub fn channel_mode_msg(channel_name: &str, flag: &str, arg: &str) -> String {
@@ -168,32 +177,31 @@ pub fn channel_mode_msg(channel_name: &str, flag: &str, arg: &str) -> String {
 }
 
 pub fn user_mode_msg(prefix: &str, nickname: &str, flag: &str) -> String {
-    let ret = match prefix.len(){
+    
+    match prefix.len(){
         0 => format!("MODE {nickname} {flag}\n"),
         _ => format!(":{prefix} MODE {nickname} {flag}\n"),
-    };
-    ret
+    }
 }
 
 pub fn topic_msg(prefix: &str, channel_name: &str, topic: Option<String>) -> String {
-    let topic_broadcast = match topic {
-        Some(t) => " ".to_owned() + t.as_str(),
-        None => "".to_string()
+    let top = match topic {
+        Some(s) => s, 
+        None => String::new() 
     };
-    let ret = match prefix.len(){
+
+    match prefix.len(){
         0 => {
             format!("TOPIC {}{}\n",
             channel_name,
-            &topic_broadcast)
+            top)
 
         }
         _ => {
             format!(":{} TOPIC {}{}\n",
                 prefix,
                 channel_name,
-                topic_broadcast)
+                top)
         }
-    };
-
-    ret
+    }
 }

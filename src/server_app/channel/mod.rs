@@ -33,7 +33,7 @@ impl Channel {
             user_limit: None,
             banmask: vec![],
             whitelist: vec![],
-            oper: vec![first_user.get_nickname().clone().unwrap()],
+            oper: vec![first_user.get_nickname().unwrap()],
             private: false,
             invite_only: false,
             moderated: false,
@@ -74,7 +74,7 @@ impl Channel {
         };
 
         if let Some(cr) = self.validate_join(nickname.clone(), key) {
-            return cr; 
+            cr 
         } else {
             if self.clients.is_empty(){
                 self.add_oper(nickname.clone());
@@ -200,18 +200,18 @@ impl Channel {
             mode += "secret"
         }
         if self.is_private(){
-            if mode.len() > 0 {
+            if !mode.is_empty() {
                 mode += ", ";    
             }
             mode += "private";
         }
-        if mode.len() == 0{
+        if mode.is_empty(){
             mode = "visible".to_string();
         }
         
         //List Normally
         if self.user_in_channel(req_nickname){
-            return Some(cr::rpl_list(self.name.clone(), mode, topic))
+            Some(cr::rpl_list(self.name.clone(), mode, topic))
         } else {
             //Don't list channel
             if self.is_secret(){    
@@ -239,7 +239,7 @@ impl Channel {
         self.moderated
     }
     pub fn get_limit(&self) -> Option<u32>{
-        return self.user_limit
+        self.user_limit
     }
     pub fn get_banmask(&self) -> Vec<String> {
         self.banmask.clone()
@@ -279,7 +279,7 @@ impl Channel {
             return vec![cr::err_unknownmode(operation.to_string())]; 
         }
 
-        match (flag, arg.clone()){
+        match (flag, arg){
             ('o', Some(nickname)) => {
                 if operation == '+'{
                     self.add_oper(nickname);
@@ -369,7 +369,7 @@ impl Channel {
             modes = format!("{modes} l{n}");
         }
         if modes == String::new(){
-            modes = format!("No modes assigned."); 
+            modes = "No modes assigned.".to_string(); 
         }
         vec![cr::rpl_channelmodeis(self.name.clone(), modes)] 
     }
@@ -379,13 +379,13 @@ impl Channel {
     }
 
     pub fn is_oper(&self, nick: String) -> bool {
-        self.oper.iter().position(|x| x.clone() == nick.clone()).is_some()
+        self.oper.iter().any(|x| x.clone() == nick.clone())
     }
     fn is_client(&self, nick: String) -> bool {
-        self.clients.iter().position(|x| x.get_nickname() == Some(nick.clone())).is_some()
+        self.clients.iter().any(|x| x.get_nickname() == Some(nick.clone()))
     }
     fn is_in_whitelist(&mut self, nick: String) -> bool {
-        self.whitelist.iter().position(|x| x.clone() == nick.clone()).is_some()
+        self.whitelist.iter().any(|x| x.clone() == nick.clone())
     }
     pub fn add_oper(&mut self, nick: String) -> CommandResult {
         let client; 
@@ -401,7 +401,7 @@ impl Channel {
         }
 
         if !self.is_oper(nick) {
-            self.oper.push(client.get_nickname().clone().unwrap()); 
+            self.oper.push(client.get_nickname().unwrap()); 
         }
         cr::ok()
     }

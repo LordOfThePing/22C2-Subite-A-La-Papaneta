@@ -1,6 +1,6 @@
 use super::CommandType;
 use crate::command_result::{self as cr, CommandResult};
-use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
 use crate::server_app::connection_info::ConnectionType;
 use crate::server_app::server_lib::{
     Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
@@ -91,7 +91,7 @@ impl Names {
     fn list_channelless_nicknames(
         &self,
         client_repository: SharedClientRepo,
-        channel_repository: SharedChannelRepo,
+        _channel_repository: SharedChannelRepo,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
         let mut channellesnicknames = vec![];
         for client in client_repository

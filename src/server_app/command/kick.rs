@@ -24,7 +24,7 @@ pub struct Kick {
 impl CommandType for Kick {
     fn execute(
         &self,
-        server: Arc<Mutex<Server>>,
+        _server: Arc<Mutex<Server>>,
         connection_repository: SharedConnectionRepo,
         client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
@@ -43,12 +43,8 @@ impl CommandType for Kick {
             ConnectionType::Server => {
                 //Si me lo manda un server hago el kick command normal 
                 (self.execute_kick(
-                    server, 
-                    connection_repository.clone(), 
                     client_repository, 
                     channel_repository, 
-                    server_repository.clone(), 
-                    connection_id, 
                     self.prefix.clone()), 
                 bnfgenerator::kick_msg(self.prefix.clone(), self.channel_names.clone(), self.nicknames.clone(), self.comment.clone()))
             }
@@ -56,12 +52,8 @@ impl CommandType for Kick {
                 //Si un user ya logeado me manda un kick, pregunto si es oper primero. 
                 
                     (self.execute_kick(
-                        server, 
-                        connection_repository.clone(), 
                         client_repository.clone(), 
                         channel_repository.clone(), 
-                        server_repository.clone(), 
-                        connection_id, 
                         connection.con_name.clone()), 
                     bnfgenerator::kick_msg(connection.con_name.clone(), self.channel_names.clone(), self.nicknames.clone(), self.comment.clone()))
             }
@@ -95,12 +87,8 @@ impl CommandType for Kick {
 impl Kick {
     pub fn execute_kick(
         &self,
-        _server: Arc<Mutex<Server>>,
-        _connection_repository: SharedConnectionRepo,
         client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
-        _server_repository: SharedServerRepo,
-        _connection_id: usize,
         requestor_name: Option<String>
     ) -> Result<Vec<CommandResult>, BiblicalError> {
 
@@ -113,7 +101,7 @@ impl Kick {
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
         if self.channel_names.len() != self.nicknames.len() {
             results.push(cr::err_badchanmask()); 
-        } else if let Some(name) = requestor_name.clone(){
+        } else if let Some(name) = requestor_name{
             for (ch, ni) in self.channel_names.iter().zip(self.nicknames.iter()){
                 match channels.get_channel_mut_by_name((*ch).clone()) {
                     Ok(chan) => {

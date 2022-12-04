@@ -5,7 +5,7 @@ use super::utils::tokenizer;
 use fmt::Write;
 use std::fmt;
 use std::fs;
-use std::fs::{OpenOptions, read_to_string};
+use std::fs::{read_to_string};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
@@ -480,11 +480,10 @@ impl ClientInfo {
             }
         }; 
 
-        match (self.nickname.clone(), self.username.clone(), self.hostname.clone(), self.realname.clone()) {
-            (Some(a), Some(b), Some(c), Some(d)) => {
-                ret.push(cr::rpl_whoisuser(a,b,c,d));
-            }, 
-            (_,_,_,_) => {}
+
+        if let (Some(a), Some(b), Some(c), Some(d)) = 
+                (self.nickname.clone(), self.username.clone(), self.hostname.clone(), self.realname.clone()) {
+            ret.push(cr::rpl_whoisuser(a,b,c,d));
         }
 
         if let Some(s) = self.servername.clone() {
@@ -496,7 +495,7 @@ impl ClientInfo {
         }
 
         if let Some(a) = self.away_msg.clone() {
-            ret.push(cr::rpl_away(nick.clone(), a));
+            ret.push(cr::rpl_away(nick, a));
         }
 
         ret

@@ -295,7 +295,7 @@ impl Server {
         .write()
         .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
         
-        client_repository.remove_by_nickname(nickname.clone(), reason.clone())?;
+        client_repository.remove_by_nickname(nickname, reason)?;
         drop(client_repository);
                 
         Ok(cr::end_connection())
@@ -311,9 +311,7 @@ impl Server {
         
         let clients_from_peer_sv  = client_r_lock.get_clients_by_servername(servername.clone());
         let nicknames_from_clients: Vec<String> = clients_from_peer_sv
-                                                    .map(|c| c.get_nickname())
-                                                    .filter(|nick| nick.is_some())
-                                                    .map(|nick| nick.unwrap())
+                                                    .filter_map(|c| c.get_nickname())
                                                     .collect();
         drop(client_r_lock);
 
@@ -409,7 +407,7 @@ impl Server {
         
         if client_repo.get_size() > 0 {
             for client in client_repo.as_iter(){
-                records.append(&mut get_records_for_client(&client));
+                records.append(&mut get_records_for_client(client));
             }
         }else{
             records.push("No Clients on Server\n".to_string());
@@ -417,7 +415,7 @@ impl Server {
 
         if channel_repo.get_size() > 0 {
             for channel in channel_repo.as_iter(){
-                records.append(&mut get_records_for_channel(&channel, &self.servername));
+                records.append(&mut get_records_for_channel(channel, &self.servername));
             }
         } else {
             records.push("No Channels on Server\n".to_string());
@@ -468,9 +466,7 @@ fn get_records_for_client(client: &ClientInfo) -> Vec<String>{
 fn get_records_for_channel(channel: &Channel, servername: &str) -> Vec<String>{
     let mut records = vec![];
     let nicknames_from_channel = channel.clients.iter()
-        .map(|client| client.get_nickname())
-        .filter(|nickname| nickname.is_some())
-        .map(|nickname| nickname.unwrap());
+        .filter_map(|client| client.get_nickname());
 
     let oper_nicknames: Vec<String> = nicknames_from_channel
         .clone()
@@ -489,7 +485,7 @@ fn get_records_for_channel(channel: &Channel, servername: &str) -> Vec<String>{
     };
     
     //Create channel with any oper as creator
-    let first_join_msg = bnfgenerator::join_msg(&nick_from_oper.clone(), vec![channel.name.clone()], key.clone());
+    let first_join_msg = bnfgenerator::join_msg(&nick_from_oper, vec![channel.name.clone()], key.clone());
     records.push(first_join_msg);
 
     //Join all other members
@@ -653,11 +649,11 @@ fn get_records_for_client_works(){
     client_repository.add_client(client1.clone());
     client_repository.add_client(client2.clone());
     client_repository.add_client(client3.clone());
-    client_repository.add_client(client4.clone());
+    client_repository.add_client(client4);
 
-    let mut channel1 = Channel::new("#channel1".to_string(), &client1.clone(), Some("testKey".to_string()));
-    channel1.add_client(&client2.clone());
-    channel1.add_client(&client3.clone());
+    let mut channel1 = Channel::new("#channel1".to_string(), &client1, Some("testKey".to_string()));
+    channel1.add_client(&client2);
+    channel1.add_client(&client3);
     channel1.add_oper("user2".to_string());
     channel1.update_mode('+', 'l', Some("20".to_string())); //20 people limit
     channel1.update_mode('+', 't', Some("20".to_string())); //20 people limit
@@ -683,6 +679,7 @@ fn get_records_for_client_works(){
         password_to_connect: None,
         server_principal: None,
         servername: String::from("TestServer"),
+        name_server_principal: None,
     };
 
     let records = server.get_all_records();

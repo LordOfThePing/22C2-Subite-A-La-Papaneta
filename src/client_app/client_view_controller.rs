@@ -11,10 +11,7 @@ impl ClientViewController {
         ClientViewController { pipe }
     }
     fn parse(&self, event: String) -> Vec<String> {
-        let indice_desc = match event.find(':') {
-            Some(i) => i, 
-            None => 0, 
-        };
+        let indice_desc = event.find(':').unwrap_or(0);
         let desc = &event.as_str()[indice_desc + 1..];
         let code = &event.as_str()[1..4];
         let respuesta = vec![code.to_string(), desc.to_string()];

@@ -97,6 +97,7 @@ fn parse_aux(
         "OPER" => {
             if num_of_tokens >= 3 {
                 Ok(Box::new(Oper {
+                    prefix, 
                     username: tokens[1].clone(),
                     password: tokens[2].clone(),
                 }))
@@ -297,7 +298,7 @@ fn parse_aux(
             
             let name = tokens[1].clone();
             let (operation,flags): (char, String) = (
-                tokens[2].chars().nth(0).unwrap(),
+                tokens[2].chars().next().unwrap(),
                 tokens[2].chars().skip(1).collect());
                 
             let arg = match tokens.len(){
@@ -442,7 +443,7 @@ fn parse_correcto_de_nick_con_prefijo_y_hopcount() {
         Nick {
             prefix: Some("john-wick".to_string()),
             nickname: "john".to_string(),
-            hopcount: Some(2 as u8),
+            hopcount: Some(2_u8),
         },
         *comm_nick
     );
@@ -492,6 +493,7 @@ fn parse_correcto_de_oper() {
 
     assert_eq!(
         Oper {
+            prefix: None, 
             username: "user".to_string(),
             password: "password".to_string()
         },

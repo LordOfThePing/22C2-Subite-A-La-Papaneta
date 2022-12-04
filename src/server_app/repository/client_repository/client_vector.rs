@@ -35,7 +35,7 @@ impl ClientRepository for ClientVector {
     }
 
     fn get_client_by_id(&self, id: usize) -> Result<&ClientInfo, BiblicalError> {
-        if id <= 0 {
+        if id == 0 {
             let comment = format!("No client with id {id} in repository");
             Err(BE::new(CustomError {}, &comment))
         } else {

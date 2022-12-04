@@ -59,7 +59,7 @@ impl CommandType for ChannelMode {
                             println!("flags: {:?}",self.flags);
                             println!("arg-less flags: {:?}",argless_flags);
                             for flag in argless_flags{
-                                channel.update_mode(self.operation.clone(), 
+                                channel.update_mode(self.operation, 
                                     flag,
                                     self.arg.clone());
                             }
@@ -68,7 +68,7 @@ impl CommandType for ChannelMode {
                             if self.arg.is_some() {
                                 match first_not_argless_flag{
                                     Some(flag) => {
-                                        channel.update_mode(self.operation.clone(), 
+                                        channel.update_mode(self.operation, 
                                         flag,
                                         self.arg.clone());
                                     },
@@ -131,7 +131,7 @@ impl CommandType for UserMode {
                 if sender.is_operator(){
                     match client_repository.get_client_mut_by_nickname(self.nickname.clone()){
                         Err(_) => {
-                            return Ok(vec![cr::err_nosuchnick(self.nickname.clone())]);
+                            Ok(vec![cr::err_nosuchnick(self.nickname.clone())])
                         }
                         Ok(client) => {
                             for flag in flags{
@@ -141,7 +141,7 @@ impl CommandType for UserMode {
                         }
                     }
                 } else {
-                    return Ok(vec![cr::err_noprivileges()]); 
+                    Ok(vec![cr::err_noprivileges()])
                 }
             }
         }
