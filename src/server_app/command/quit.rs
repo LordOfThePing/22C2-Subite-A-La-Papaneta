@@ -96,7 +96,8 @@ impl CommandType for Quit {
         
         for server in server_r_lock.as_iter(){
             //Dont send it back to the same server
-            if server.server_name == connection.con_name.clone().unwrap(){
+            if server.server_name == connection.con_name.clone().unwrap()
+                && matches!(connection.con_type, ConnectionType::Server){
                 continue;
             }
             
