@@ -175,19 +175,23 @@ pub fn user_mode_msg(prefix: &str, nickname: &str, flag: &str) -> String {
     ret
 }
 
-pub fn topic_msg(prefix: &str, channel_name: &str, topic: &str) -> String {
+pub fn topic_msg(prefix: &str, channel_name: &str, topic: Option<String>) -> String {
+    let topic_broadcast = match topic {
+        Some(t) => " ".to_owned() + t.as_str(),
+        None => "".to_string()
+    };
     let ret = match prefix.len(){
         0 => {
-            format!("TOPIC {} {}\n",
+            format!("TOPIC {}{}\n",
             channel_name,
-            topic)
+            &topic_broadcast)
 
         }
         _ => {
-            format!(":{} TOPIC {} {}\n",
+            format!(":{} TOPIC {}{}\n",
                 prefix,
                 channel_name,
-                topic)
+                topic_broadcast)
         }
     };
 
