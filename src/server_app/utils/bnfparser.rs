@@ -3,6 +3,7 @@ use crate::server_app::channel::is_channel;
 use crate::server_app::command::away::Away;
 use crate::server_app::command::server::ServerMSG;
 use crate::server_app::command::*;
+use crate::server_app::command::squit::SQuit;
 use join::Join;
 use list::List;
 use names::Names;
@@ -116,6 +117,24 @@ fn parse_aux(
                 Ok(Box::new(Quit {
                     prefix, 
                     quit_message: None }))
+            }
+        }
+        "SQUIT" => {
+            match num_of_tokens{
+                1 => {
+                    Ok(Box::new(SQuit{
+                        prefix,
+                        quitting_server: tokens[1].clone(),
+                        comment: None,
+                    }))
+                },
+                _ => {
+                    Ok(Box::new(SQuit{
+                        prefix,
+                        quitting_server: tokens[1].clone(),
+                        comment: Some(parse_real_name(&tokens, 2)),
+                    }))
+                },
             }
         }
 

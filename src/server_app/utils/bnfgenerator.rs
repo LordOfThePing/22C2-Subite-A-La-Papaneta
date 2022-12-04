@@ -92,6 +92,20 @@ pub fn quit_msg(prefix: &str, message: &str) -> String {
     ret
 }
 
+pub fn squit_msg(prefix: Option<String>, quitting_server: &str ,comment: Option<String>) -> String {
+    let mut ret = match prefix{
+        None => format!("SQUIT {quitting_server}"),
+        Some(prefix) => format!(":{prefix} SQUIT {quitting_server}"),
+    };
+
+    ret = match comment{
+        None => ret + "\n",
+        Some(comment) => ret + " :" + &comment + "\n",
+    };
+
+    //println!("{:?}",ret);
+    ret
+}
 
 pub fn invite_msg(prefix: &str, nickname: &str, channel:&str) -> String {
     

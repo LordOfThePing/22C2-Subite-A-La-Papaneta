@@ -32,6 +32,7 @@ pub mod server;
 pub mod user;
 pub mod who;
 pub mod whois;
+pub mod squit;
 
 pub struct Command {
     pub executable: Box<dyn CommandType>,

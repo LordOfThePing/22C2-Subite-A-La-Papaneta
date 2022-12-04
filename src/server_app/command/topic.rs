@@ -52,7 +52,6 @@ impl CommandType for Topic {
                 (Ok(results), bnfgenerator::topic_msg(&requester_nickname, &self.channel, self.topic.clone()))
             }
             ConnectionType::User => {
-                
                 let mut channels = channel_repository
                     .write()
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;

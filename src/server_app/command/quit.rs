@@ -2,6 +2,7 @@ use super::CommandType;
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
 use crate::server_app::client_handler::ServerResponse;
 use crate::server_app::connection_info::ConnectionType;
+use crate::server_app::repository::client_repository;
 use crate::server_app::server_lib::{SharedChannelRepo, SharedConnectionRepo, SharedServerRepo};
 use crate::server_app::utils::bnfgenerator;
 use crate::{
@@ -10,7 +11,7 @@ use crate::{
 };
 use std::{
     any::Any,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex}, 
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -24,38 +25,55 @@ impl CommandType for Quit {
         &self,
         server: Arc<Mutex<Server>>,
         connection_repository: SharedConnectionRepo,
-        _client_repository: SharedClientRepo,
+        client_repository: SharedClientRepo,
         _channel_repository: SharedChannelRepo,
-        _server_repository: SharedServerRepo,
+        server_repository: SharedServerRepo,
         connection_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
         let connections = connection_repository
             .read()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
         
-        println!("->>>{:?}", self);
         let connection = connections.get_connection_by_id(connection_id)?.clone();
         drop(connections);
 
-        let (result, broadcast_msg) = match connection.con_type {
+        let (result, broadcast_msgs) = match connection.con_type {
             ConnectionType::NotLogged => {
                 //Si no esta logeado que no pueda mandar un away.
                 return Ok(vec![cr::err_notlogged()]);
             }
             ConnectionType::Server => {
-                let (nickname, quit_message) = match (self.prefix.clone(), self.quit_message.clone()){
-                    (Some(nickname), Some(msg)) => (nickname, msg),
+                match (self.prefix.clone(), self.quit_message.clone()){
+                    //If server is telling us to QUIT user (prefix)
+                    (Some(nickname), Some(quit_message)) => {
+                        let mut sv = server
+                            .lock()
+                            .map_err(|err| -> BE { BE::new(err, "Poisoned Server") })?;
+                        let result = sv.quit_user(nickname, quit_message.clone())?;
+                        let broadcast_msgs = vec![bnfgenerator::quit_msg(&self.prefix.clone().unwrap(), &quit_message)];
+                        
+                        (Ok(vec![result]), broadcast_msgs)
+                    }
+                    //If message comes from server who failed (Client Handler sends QUIT :Connection Failed) on failure
+                    //In this case there would be no prefix and we can assume the server has disconnected
+                    (None, _) => {
+                        let quitting_server = connection.con_name.clone().unwrap();
+                        let client_r_lock = client_repository.read()
+                            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+                        //All clients accessed via quitting server
+                        let quitting_nicknames: Vec<String> = 
+                            client_r_lock.as_iter().filter(|client| client.adyacent_servername == Some(quitting_server.clone())).map(|client| client.get_nickname().clone().unwrap()).collect();
+                        
+                        drop(client_r_lock);
+                        
+                        let broadcast_msgs: Vec<String> = quitting_nicknames.into_iter().map(|nick|
+                            bnfgenerator::quit_msg(&nick, "Server Quitted")
+                        ).collect();
+
+                        (Ok(vec![]), broadcast_msgs)
+                    }
                     _ => return Ok(vec![cr::err_needmoreparams("QUIT".to_string())])
-                };
-                
-                let mut sv = server
-                .lock()
-                .map_err(|err| -> BE { BE::new(err, "Poisoned Server") })?;
-                
-                let result = sv.quit_user(nickname, quit_message.clone())?;
-                
-                (Ok(vec![result]),
-                    bnfgenerator::quit_msg(&self.prefix.clone().unwrap(), &quit_message))
+                }
             }
             ConnectionType::User => {
                 let nickname = connection.con_name.clone().unwrap();
@@ -81,13 +99,13 @@ impl CommandType for Quit {
                 connection_r_lock.remove_by_name(nickname)?;
                 drop(connection_r_lock);
                 
-                (Ok(vec![result]),
-                    bnfgenerator::quit_msg(&connection.con_name.clone().unwrap(), &quit_message))
+                let broadcast_msgs = vec![bnfgenerator::quit_msg(&connection.con_name.clone().unwrap(), &quit_message)];
+                (Ok(vec![result]),broadcast_msgs)
             }
         };
 
         //Broadcast to other servers
-        let server_r_lock = _server_repository
+        let server_r_lock = server_repository
         .read()
         .map_err(|err| -> BE{BE::new(err, "Poisoned Server Repository")})?;
         
@@ -97,10 +115,11 @@ impl CommandType for Quit {
                 && matches!(connection.con_type, ConnectionType::Server){
                 continue;
             }
-            
             let sender = server.sender_client.lock()
-            .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
-            sender.send(ServerResponse::Message(broadcast_msg.clone())).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
+                .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
+            for broadcast_msg in &broadcast_msgs{
+                sender.send(ServerResponse::Message(broadcast_msg.clone())).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
+            }
         }
         result
         

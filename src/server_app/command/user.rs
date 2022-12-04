@@ -132,12 +132,10 @@ impl CommandType for User {
             //Dont send it back to the same server
             if server.server_name == connection.con_name.clone().unwrap(){
                 continue;
-            }
-            
+            }            
             let sender = server.sender_client.lock()
             .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
             sender.send(ServerResponse::Message(broadcast_msg.clone())).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
-
         }
         //println!("result: {:?}", result);
         result

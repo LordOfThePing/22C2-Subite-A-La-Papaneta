@@ -1,6 +1,6 @@
 use super::CommandType;
 use crate::command_result::{self as cr, CommandResult};
-use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
+use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError, CustomError};
 use crate::server_app::connection_info::ConnectionType;
 use crate::server_app::server_lib::{
     Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
@@ -91,7 +91,7 @@ impl Names {
     fn list_channelless_nicknames(
         &self,
         client_repository: SharedClientRepo,
-        _channel_repository: SharedChannelRepo,
+        channel_repository: SharedChannelRepo,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
         let mut channellesnicknames = vec![];
         for client in client_repository
@@ -99,8 +99,26 @@ impl Names {
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?
             .as_iter()
         {
-            if client.channels_joined == 0 {
-                channellesnicknames.push(client.nickname.as_ref().unwrap().clone());
+            let nickname = match client.get_nickname() {
+                None => {
+                    let comment = format!("No nickname for client {:?}", client);
+                    return Err(BE::new(CustomError {}, &comment));
+                }
+
+                Some(nickname) => nickname,
+            };
+            let mut is_channelless = true;
+            for channel in channel_repository
+                .read()
+                .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?
+                .as_iter()
+            {
+                if channel.user_in_channel(nickname.clone()) {
+                    is_channelless = false;
+                }
+            }
+            if is_channelless {
+                channellesnicknames.push(nickname.clone())
             }
         }
         Ok(vec![
