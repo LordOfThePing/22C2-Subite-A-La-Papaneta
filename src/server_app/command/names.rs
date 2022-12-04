@@ -99,27 +99,8 @@ impl Names {
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?
             .as_iter()
         {
-
-            let nickname = match client.get_nickname() {
-                None => {
-                    let comment = format!("No nickname for client {:?}", client);
-                    return Err(BE::new(CustomError {}, &comment));
-                }
-
-                Some(nickname) => nickname,
-            };
-            let mut is_channelless = true;
-            for channel in channel_repository
-                .read()
-                .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?
-                .as_iter()
-            {
-                if channel.user_in_channel(nickname.clone()) {
-                    is_channelless = false;
-                }
-            }
-            if is_channelless {
-                channellesnicknames.push(nickname.clone())
+            if client.channels_joined == 0 {
+                channellesnicknames.push(client.nickname.as_ref().unwrap().clone());
             }
         }
         Ok(vec![
