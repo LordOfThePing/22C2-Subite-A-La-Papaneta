@@ -36,6 +36,14 @@ pub fn away_msg(prefix: &str, message: &str) -> String {
     ret
 }
 
+pub fn invite_msg(prefix: &str, nickname: &str, channel:&str) -> String {
+    let mut ret = match prefix.len() {
+        0 => format!(":{prefix} INVITE {nickname} {channel}"),
+        _ => format!("INVITE {nickname} {channel}")
+    };
+    ret
+}
+
 pub fn join_msg(prefix: &str, channels: Vec<String>, keys: Vec<String>) -> String {
     let mut ret = match prefix.len() {
         0 => format!("JOIN"),

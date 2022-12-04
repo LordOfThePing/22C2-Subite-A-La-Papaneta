@@ -342,6 +342,10 @@ impl Channel {
         vec![cr::rpl_channelmodeis(self.name.clone(), modes)] 
     }
 
+    pub fn invite(&mut self, nick: String) {
+        self.invitations.push(nick);
+    }
+
     pub fn is_oper(&self, nick: String) -> bool {
         self.oper.iter().position(|x| x.clone() == nick.clone()).is_some()
     }

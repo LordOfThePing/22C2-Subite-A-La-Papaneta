@@ -76,6 +76,20 @@ pub fn err_bannedfromchan(channel_name: String) -> CommandResult {
         description: format!("{channel_name} :Cannot join channel (+b)"),
     }
 }
+pub fn err_useronchannel(nick: String, channel: String) -> CommandResult {
+    CommandResult {
+        code: 443,
+        name: "ERR_USERONCHANNEL".to_string(),
+        description: format!("{nick} {channel} :is already on channel"),
+    }
+}
+pub fn rpl_inviting(nick: String, channel: String) -> CommandResult {
+    CommandResult {
+        code: 341,
+        name: "RPL_INVITING".to_string(),
+        description: format!("{channel} {nick}"),
+    }
+}
 pub fn err_cannotsendtochan(channel_name: String) -> CommandResult {
     CommandResult {
         code: 404,
