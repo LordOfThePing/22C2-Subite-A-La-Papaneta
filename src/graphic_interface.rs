@@ -8,6 +8,8 @@ use std::sync::{Arc, Mutex};
 use tp_papaneta::client_app::client;
 use tp_papaneta::client_app::client_view_controller::*;
 use tp_papaneta::client_app::events::Event;
+use tp_papaneta::server_app::utils::tokenizer;
+
 fn main() {
     let app = Application::builder().build();
 
@@ -244,11 +246,15 @@ fn on_activate(app: &Application) {
             }
             Event::NoTopicMessage(channel) => {
                 if !client.is_in_channel(channel.clone()) {
-                    //Si el nombre del channel es mayor a 8 letras acortamos y ponemos el completo en tooltip
-                    client.join_channel(channel.clone());
-                    let botoncanal = create_channel_button(channel, pipe_aux.clone());
-                    botoncanal.set_widget_name("msg-source-bnt");
-                    list_box_canales_clone.add(&botoncanal);
+                    if client.is_trying_to_join_channel(channel.clone()){
+                        //Si el nombre del channel es mayor a 8 letras acortamos y ponemos el completo en tooltip
+                        client.remove_trying_to_join_channel(channel.clone());
+                        client.join_channel(channel.clone());
+                        let botoncanal = create_channel_button(channel, pipe_aux.clone());
+                        botoncanal.set_widget_name("msg-source-bnt");
+                        list_box_canales_clone.add(&botoncanal);
+                    }
+
                 }
             }
             Event::UiPartChannelButtonClicked(channel) => {
@@ -262,6 +268,20 @@ fn on_activate(app: &Application) {
                 client.part_channel(idx as usize);
                 let message = format!("PART {}", channel);
                 client.write(message).unwrap();
+                match pipe_aux.send(Event::UiServerButtonClicked) {
+                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Err(_) => println!("Error al enviar al pipe"),
+                }
+            }
+            Event::KickMessageFromServer(channel) => {
+                let idx = client.index_of_channel(channel.clone()).unwrap();
+                for (idx2, widgent) in list_box_canales_clone.children().into_iter().enumerate() {
+                    if idx == (idx2 as i32) {
+                        list_box_canales_clone.remove(&widgent);
+                        break;
+                    }
+                }
+                client.part_channel(idx as usize);
                 match pipe_aux.send(Event::UiServerButtonClicked) {
                     Ok(()) => println!("Mensaje enviado al pipe"),
                     Err(_) => println!("Error al enviar al pipe"),
@@ -369,6 +389,32 @@ fn on_activate(app: &Application) {
                         client.write(message).unwrap();
                         window_clone.close();
                     }
+                    "JOIN" => {
+                        let message = match message_command.len() {
+                            1 => message_command[0].clone(),
+                            _ => {
+                                let channels_to_join = tokenizer(message_command[1].clone(), ',');
+                                for channel in channels_to_join {
+                                    client.add_trying_to_join_channel(channel);
+                                }
+                                format!("{} {}", message_command[0], message_command[1])
+                            }
+                        };
+                        match client.write(message.clone()) {
+                            Ok(()) => {
+                                println!("Mensaje enviado");
+                                let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                                let (_start, mut end) = buf.bounds();
+                                let st = format!("\n --> {}", message);
+                                buf.insert(&mut end, &st);
+                            }
+                            Err(_e) => {
+                                println!("Error al enviar mensaje");
+                            }
+                        }
+
+
+                    }
                     "PART" => {
                         let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                         let (_start, mut end) = buf.bounds();
@@ -413,6 +459,17 @@ fn on_activate(app: &Application) {
                 label_usuarios_clone.set_label("Usuarios");
                 for widget in list_box_usuarios_clone.children() {
                     list_box_usuarios_clone.remove(&widget);
+                }
+            },
+            Event::CoudlntJoinChannelMessage(channel, reason) => {
+                client.remove_trying_to_join_channel(channel);
+                if currchannel == String::new() {
+                    let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                    let (_start, mut end) = buf.bounds();
+                    let st = format!("\n{}", reason);
+                    buf.insert(&mut end, &st);
+                } else {
+                    //Podria guardarse en un log.
                 }
             }
         }

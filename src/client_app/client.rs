@@ -19,6 +19,7 @@ pub struct Client {
     pub sv_hostname: Option<String>,
     pub socket: Option<TcpStream>,
     pub channels: Vec<Channel>,
+    pub channels_trying_to_join: Vec<String>
 }
 
 impl Default for Client {
@@ -33,6 +34,7 @@ impl Client {
             sv_hostname: None,
             socket: None,
             channels: vec![],
+            channels_trying_to_join: vec![]
         }
     }
     pub fn connect(&mut self, server_ip: String) -> Result<(), Error> {
@@ -120,6 +122,17 @@ impl Client {
             }
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
+    }
+    pub fn add_trying_to_join_channel(&mut self, channel: String) {
+        self.channels_trying_to_join.push(channel);
+
+    }
+    pub fn remove_trying_to_join_channel(&mut self, channel: String) {
+        let index = self.channels_trying_to_join.iter().position(|ch| *ch == channel).unwrap();
+        self.channels_trying_to_join.remove(index);
+    }
+    pub fn is_trying_to_join_channel(&self, channel: String) -> bool{
+        self.channels_trying_to_join.iter().any(|ch| *ch == channel)
     }
 
     pub fn join_channel(&mut self, channel: String) {

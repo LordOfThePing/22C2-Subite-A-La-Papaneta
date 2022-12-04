@@ -345,7 +345,13 @@ pub fn rpl_liststart() -> CommandResult {
         description: "Channel :Users Name".to_string(),
     }
 }
-
+pub fn rpl_youwerekicked(channel: String, message: String) -> CommandResult {
+    CommandResult {
+        code: 930,
+        name: "RPL_YOUWEREKICKED".to_string(),
+        description: format!("{channel}: {message}"),
+    }
+}
 pub fn rpl_list(channel_name: String, visibility: String, topic: String) -> CommandResult {
     CommandResult {
         code: 322,

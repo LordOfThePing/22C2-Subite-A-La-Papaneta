@@ -22,6 +22,7 @@ impl ClientViewController {
         //Siempre va a tener x lo menos 1 ':'
         let indice_msg = event.find(':').unwrap();
         let mut vec: Vec<String> = vec![];
+
         if let Some(indice_parentesis) = event.find('(') {
             //Ya que el mensaje podria tener un parentesis, si el mensaje es de un canal
             //El indice del primer parentesis es menor al indice del msg
@@ -81,6 +82,14 @@ impl Observer for ClientViewController {
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
+            "332" => {
+                let indice_desc = event_parsed[1].clone().find(':').unwrap();
+                let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
+                match self.pipe.send(Event::NoTopicMessage(channel)) {
+                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Err(_) => println!("Error al enviar al pipe"),
+                }
+            }
             "353" => {
                 let indice_desc = event_parsed[1].clone().find(':').unwrap();
                 let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
@@ -101,8 +110,60 @@ impl Observer for ClientViewController {
                 Ok(()) => println!("Mensaje enviado al pipe"),
                 Err(_) => println!("Error al enviar al pipe"),
             },
+            "473" => {
+                let indice_desc = event_parsed[1].clone().find(':').unwrap();
+                let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
+                match self.pipe.send(Event::CoudlntJoinChannelMessage(channel, event)) {
+                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Err(_) => println!("Error al enviar al pipe"),
+                }
+            },
+            "471" => {
+                let indice_desc = event_parsed[1].clone().find(':').unwrap();
+                let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
+                match self.pipe.send(Event::CoudlntJoinChannelMessage(channel, event)) {
+                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Err(_) => println!("Error al enviar al pipe"),
+                }
+            },
+            "474" => {
+                let indice_desc = event_parsed[1].clone().find(':').unwrap();
+                let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
+                match self.pipe.send(Event::CoudlntJoinChannelMessage(channel, event)) {
+                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Err(_) => println!("Error al enviar al pipe"),
+                }
+            },
+            "475" => {
+                let indice_desc = event_parsed[1].clone().find(':').unwrap();
+                let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
+                match self.pipe.send(Event::CoudlntJoinChannelMessage(channel, event)) {
+                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Err(_) => println!("Error al enviar al pipe"),
+                }
+            },
+            "405" => {
+                let indice_desc = event_parsed[1].clone().find(':').unwrap();
+                let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
+                match self.pipe.send(Event::CoudlntJoinChannelMessage(channel, event)) {
+                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Err(_) => println!("Error al enviar al pipe"),
+                }
+            }
             "100" => {}
-
+            "930" => {
+                let indice_desc = event_parsed[1].clone().find(':').unwrap();
+                let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc]);
+                println!("{:?}", channel);
+                match self.pipe.send(Event::MessageFromServer(event)) {
+                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Err(_) => println!("Error al enviar al pipe"),
+                }
+                match self.pipe.send(Event::KickMessageFromServer(channel)) {
+                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Err(_) => println!("Error al enviar al pipe"),
+                }
+            }
             _ => {
                 //Si estoy aca significa q llego un mensaje privado, puedo parsear de nuevo para ver de quien es.
                 let privmsg_parse = self.parse_privmsg(event.clone());

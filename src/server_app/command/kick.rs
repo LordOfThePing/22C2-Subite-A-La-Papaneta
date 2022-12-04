@@ -115,13 +115,13 @@ impl Kick {
                         
                         if let Some(sender) = &client.sender_client{
                             let com = match self.comment.clone() {
-                                Some(c) => format!("Kicked from: <{}> Message: {c}\n", chan.name), 
-                                None => format!("Kicked from: <{}> Message: <none>\n", chan.name),
+                                Some(c) => cr::rpl_youwerekicked(chan.name.clone(), c),
+                                None => cr::rpl_youwerekicked(chan.name.clone(), String::from("")),
                             };
                             sender
                             .lock()
                             .map_err(|err| -> BE { BE::new(err, "Poisoned Sender Client") })?
-                            .send(ServerResponse::Message(com))
+                            .send(ServerResponse::Message(com.to_string()))
                             .map_err(|err| -> BE { BE::new(err, "") })?;
                         }
 

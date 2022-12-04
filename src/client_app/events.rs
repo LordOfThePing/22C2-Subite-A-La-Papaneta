@@ -17,4 +17,6 @@ pub enum Event {
     UiSendMessageToChannel(String, String),
     UiSendMessageToServer(String),
     UiServerButtonClicked,
+    CoudlntJoinChannelMessage(String, String),
+    KickMessageFromServer(String)
 }
