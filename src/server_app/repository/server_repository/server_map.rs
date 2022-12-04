@@ -76,6 +76,26 @@ impl ServerRepository for ServerMap {
         Box::new(vec.into_iter())
     }
 
+    fn get_server_by_name(&self, name: String) -> Result<&ServerInfo, BiblicalError> {
+        for (_k, v) in self.servers.iter() {
+            if v.server_name == name {
+                return Ok(v);
+            }
+        }
+        let comment = format!("No server with name {name} in repository");
+        Err(BE::new(CustomError {}, &comment))
+    }
+
+    fn get_server_mut_by_name(&mut self, name: String) -> Result<&mut ServerInfo, BiblicalError> {
+        for (_k, v) in self.servers.iter_mut() {
+            if v.server_name == name {
+                return Ok(v);
+            }
+        }
+        let comment = format!("No server with name {name} in repository");
+        Err(BE::new(CustomError {}, &comment))
+    }
+
 
     fn remove_by_name(&mut self, name: String) -> Result<(), BiblicalError> {
         let mut id = 0;

@@ -363,6 +363,9 @@ impl ClientInfo {
     pub fn get_servername(&self) -> Option<String> {
         self.servername.clone()
     }
+    pub fn get_ady_servername(&self) -> Option<String> {
+        self.adyacent_servername.as_ref().map(|p| p.to_string())
+    }
     pub fn get_realname(&self) -> Option<String> {
         self.realname.clone()
     }
