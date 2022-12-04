@@ -2,11 +2,13 @@ use std::{
     io::{BufRead, BufReader, Error, Write},
     net::TcpStream,
     sync::{
-        mpsc::{Receiver, Sender},
+        mpsc::{Receiver, Sender, SendError},
         Arc,
     },
     thread,
 };
+
+use crate::server_app::biblical_error::BiblicalError;
 
 use super::{ClientHandler, ServerResponse};
 
@@ -24,21 +26,26 @@ impl ClientHandler for DefaultClientHandler {
         let stream_clone = stream.try_clone().unwrap();
         let arc_self_aux = Arc::clone(&arc_self);
 
-        let listen = thread::spawn(move || {
+        let listen = thread::spawn(move || -> Result<(), BiblicalError> {
             arc_self_aux
                 .client_to_server(stream_clone, send_to_server, client_id)
-                .unwrap();
+                
         });
 
-        let respond = thread::spawn(move || {
+        let respond = thread::spawn(move || -> Result<(), BiblicalError> {
             arc_self
                 .server_to_client(stream, read_from_server, client_id)
-                .unwrap();
         });
 
-        listen.join().unwrap();
-        respond.join().unwrap();
+        match listen.join(){
+            Ok(_) => {},
+            Err(err) => println!("{:?}", err),
+        }
 
+        match respond.join(){
+            Ok(_) => {},
+            Err(err) => println!("{:?}", err),
+        }
         Ok(())
     }
 }
@@ -49,7 +56,7 @@ impl DefaultClientHandler {
         stream: TcpStream,
         send_to_server: Sender<(usize, String)>,
         client_id: usize,
-    ) -> Result<(), ()> {
+    ) -> Result<(), BiblicalError> {
         let mut reader = BufReader::new(&stream);
         let mut read: String;
         loop {
@@ -71,13 +78,14 @@ impl DefaultClientHandler {
             println!("[IN: {client_id}]: {read}");
             send_to_server
                 .send((client_id as usize, read.clone()))
-                .unwrap();
+                .map_err(|err| -> BiblicalError{BiblicalError::new(err, "Error sending through channel")})?;
 
             //If the command was QUIT, exit
-            if read.split(' ').next().unwrap() == "QUIT" {
+            if read.split(' ').next() == Some("QUIT"){
                 //println!("[ClientToServer {client_id}] «Quitting»");
                 return Ok(());
             }
+
         }
     }
 
@@ -86,15 +94,14 @@ impl DefaultClientHandler {
         mut stream: TcpStream,
         read_from_server: Receiver<ServerResponse>,
         client_id: usize,
-    ) -> Result<(), ()> {
+    ) -> Result<(), BiblicalError> {
         //Otherwise the command results are read
         loop {
             match read_from_server.recv() {
                 Err(e) => {
                     println!("[OUT {client_id}] Server Error: {:?}", e);
-                    stream
-                        .write_all("Internal Error".to_string().as_bytes())
-                        .unwrap();
+                    stream.write_all("Internal Error".to_string().as_bytes())
+                        .map_err(|err| -> BiblicalError{BiblicalError::new(err, "Error writing on TcpStream (1)")})?;
                 }
 
                 Ok(received) => {
@@ -107,16 +114,16 @@ impl DefaultClientHandler {
                                     //println!("[ServerToClient {client_id}] «Quitting»");
                                     return Ok(());
                                 }
-                                if let Err(_e) = stream.write_all(result.to_string().as_bytes()) {
-                                    
-                                    println!("[OUT {client_id}] Connection Error: Cannot Send Result");
-                                }
+                                stream.write_all(result.to_string().as_bytes())
+                                    .map_err(|err| -> BiblicalError{BiblicalError::new(err, "Error writing on TcpStream (2)")})?;
+                                
                             }
                         }
                         ServerResponse::Message(message) => {
                             //Debug
                             println!("[OUT {client_id} (MSG)]: {:?}", message);
-                            stream.write_all(message.as_bytes()).unwrap();
+                            stream.write_all(message.as_bytes())
+                                .map_err(|err| -> BiblicalError{BiblicalError::new(err, "Error writing MSGon TcpStream (3)")})?;
                         }
                     }
                 }
