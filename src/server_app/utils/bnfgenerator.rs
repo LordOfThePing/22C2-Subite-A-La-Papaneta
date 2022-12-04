@@ -36,6 +36,22 @@ pub fn away_msg(prefix: &str, message: &str) -> String {
     ret
 }
 
+pub fn quit_msg(prefix: &str, message: &str) -> String {
+    let mut ret = match prefix.len() {
+        0 => format!("QUIT"),
+        _ => format!(":{prefix} QUIT"),
+    };
+
+    ret = match message.len(){
+        0 => ret + "\n",
+        _ => ret + " :" + &message + "\n",
+    };
+
+    //println!("{:?}",ret);
+    ret
+}
+
+
 pub fn join_msg(prefix: &str, channels: Vec<String>, keys: Vec<String>) -> String {
     let mut ret = match prefix.len() {
         0 => format!("JOIN"),

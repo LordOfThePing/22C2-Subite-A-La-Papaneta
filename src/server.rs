@@ -3,7 +3,7 @@ use std::sync::{Arc, RwLock};
 use tp_papaneta::server_app::repository::channel_repository::ChannelRepository;
 use tp_papaneta::server_app::repository::client_repository::ClientRepository;
 use tp_papaneta::server_app::repository::connection_repository::{
-    connection_vector, ConnectionRepository,
+    ConnectionRepository, connection_map,
 };
 use tp_papaneta::server_app::repository::server_repository::{server_map, ServerRepository};
 use tp_papaneta::server_app::repository::{
@@ -27,7 +27,7 @@ fn main() -> Result<(), ()> {
     let channel_repository: Arc<RwLock<Box<dyn ChannelRepository + Send + Sync>>> =
         Arc::new(RwLock::new(Box::new(channel_map::new())));
     let connection_repository: Arc<RwLock<Box<dyn ConnectionRepository + Send + Sync>>> =
-        Arc::new(RwLock::new(Box::new(connection_vector::new())));
+        Arc::new(RwLock::new(Box::new(connection_map::new())));
     let server_repository: Arc<RwLock<Box<dyn ServerRepository + Send + Sync>>> =
         Arc::new(RwLock::new(Box::new(server_map::new())));
     let factory = DefaultServerFactory {};

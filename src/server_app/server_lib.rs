@@ -272,30 +272,37 @@ impl Server {
         nickname: String,
         reason: String,
     ) -> Result<CommandResult, BiblicalError> {
-        let mut channel_names = vec![];
-
         let channel_repository = self
             .channels
             .read()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
-
-        for channel in channel_repository.as_iter() {
-            channel_names.push(channel.name.clone());
-        }
+        
+        let mut channel_names: Vec<String> = channel_repository
+            .as_iter()
+            .map(|channel| channel.name.clone())
+            .collect();
 
         drop(channel_repository);
-
+        
         for channel_name in channel_names {
             self.remove_client_from_channel(channel_name, nickname.clone())?;
         }
-
+        
         let mut client_repository = self
-            .clients
+        .clients
+        .write()
+        .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+        
+        client_repository.remove_by_nickname(nickname.clone(), reason.clone())?;
+        drop(client_repository);
+        
+        let mut connection_repository = self
+            .connections
             .write()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-
-        client_repository.remove_by_nickname(nickname, reason)?;
-
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
+        
+        connection_repository.remove_by_name(nickname)?;
+        
         Ok(cr::end_connection())
     }
     
@@ -565,7 +572,7 @@ fn forge_mode_combination(channel: &Channel) -> Option<String>{
 fn get_records_for_client_works(){
     let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
     let mut channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
-    let connection_repository = crate::server_app::repository::connection_repository::connection_vector::new();
+    let connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
     let server_repository = crate::server_app::repository::server_repository::server_map::new();
     
     let client1 = ClientInfo{
