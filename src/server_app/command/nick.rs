@@ -9,6 +9,9 @@ use std::{
     any::Any,
     sync::{Arc, Mutex},
 };
+use crate::server_app::client_handler::ServerResponse;
+use crate::server_app::client_info::ClientInfo;
+use crate::server_app::utils::bnfgenerator;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Nick {
@@ -22,8 +25,8 @@ impl CommandType for Nick {
         &self,
         _server: Arc<Mutex<Server>>,
         connection_repository: SharedConnectionRepo,
-        _client_repository: SharedClientRepo,
-        _channel_repository: SharedChannelRepo,
+        client_repository: SharedClientRepo,
+        channel_repository: SharedChannelRepo,
         _server_repository: SharedServerRepo,
         connection_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
@@ -31,7 +34,7 @@ impl CommandType for Nick {
             .write()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
         let connection = connections.get_connection_mut_by_id(connection_id)?;
-        match connection.con_type {
+        let (result, broadcast_msg) = match connection.con_type {
             ConnectionType::NotLogged => {
                 //Si no esta logeado
                 let mut result = vec![];
@@ -44,16 +47,70 @@ impl CommandType for Nick {
                         result.push(cr::ok());
                     }
                 }
-                Ok(result)
+                return Ok(result);
             }
             ConnectionType::Server => {
-                Ok(vec![cr::err_alreadyregistred()])
+                let mut clients = client_repository
+                    .write()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+                let client = clients.get_client_mut_by_nickname(self.prefix.clone().unwrap()).unwrap();
+                client.set_nickname(Some(self.nickname.clone()));
+                let mut channels = channel_repository.write().map_err(|err| -> BE{BE::new(err, "Poisoned Channel Repository")})?;
+
+                for channel in channels.as_iter_mut(){
+                    channel.update_client_name(self.prefix.clone().unwrap(), self.nickname.clone());
+                }
+
+                (Ok(vec![cr::ok()]), bnfgenerator::nick_msg(&self.prefix.clone().unwrap(), &self.nickname))
             }
             ConnectionType::User => {
                 //Ya esta logeado el usuario, quiere cambiar el nick.
-                Ok(vec![cr::err_nopassword()])
+                //Buscar si ya existe, si no existe guardar en login.csv y mandar
+                let old_nickname = connection.con_name.clone().unwrap();
+                let mut clients = client_repository
+                    .write()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+                match clients.get_client_by_nickname(self.nickname.clone()){
+                    Ok(_) => {
+                        return Ok(vec![cr::err_nicknameinuse(self.nickname.clone())]);
+                    }
+                    Err(_) => {
+                        let client = clients.get_client_mut_by_nickname(connection.con_name.clone().unwrap()).unwrap();
+                        let result = client.change_nickname(self.nickname.clone());
+                        if result.to_string() == cr::ok().to_string(){
+                            connection.set_con_name(self.nickname.clone());
+                        }else{
+                            return Ok(vec![result])
+                        }
+                    }
+                }
+                let mut channels = channel_repository.write().map_err(|err| -> BE{BE::new(err, "Poisoned Channel Repository")})?;
+
+                for channel in channels.as_iter_mut(){
+                    channel.update_client_name(old_nickname.clone(), self.nickname.clone());
+                }
+                (Ok(vec![cr::ok()]), bnfgenerator::nick_msg(&old_nickname, &self.nickname))
             }
+        };
+
+
+        //Broadcast to other servers
+        let server_r_lock = _server_repository
+            .read()
+            .map_err(|err| -> BE{BE::new(err, "Poisoned Server Repository")})?;
+
+        for server in server_r_lock.as_iter(){
+            //Dont send it back to the same server
+            if server.server_name == connection.con_name.clone().unwrap(){
+                continue;
+            }
+            let sender = server.sender_client.lock()
+                .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
+            sender.send(ServerResponse::Message(broadcast_msg.clone())).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
         }
+        result
+
+
     }
 
     fn as_any(&self) -> &dyn Any {

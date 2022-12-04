@@ -5,6 +5,7 @@ use super::utils::tokenizer;
 use fmt::Write;
 use std::fmt;
 use std::fs;
+use std::fs::{OpenOptions, read_to_string};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
@@ -128,6 +129,32 @@ impl ClientInfo {
                 cr::ok()
             }
             Err(e) => cr::err_writeerror(format!("Error en escritura: {}", e)),
+        }
+    }
+    pub fn change_nickname(&mut self, new_nick: String) -> CommandResult{
+        //Es seguro hacer unwraps() ya que si un usuario quiere cambiar su nickname ya logeo.
+        let file_content = read_to_string(self.filepath.clone())
+            .expect("Error de lectura")
+            .replace('\r', "");
+        let tokens = tokenizer(file_content, '\n');
+        let mut new_file_content: String = String::new();
+        for token in tokens{
+            let mut token_aux = tokenizer(token, ';');
+            if token_aux[0] == new_nick{
+                //Ya existia el nick
+                return cr::err_nicknameinuse(new_nick);
+            }else if token_aux[0] == self.nickname.clone().unwrap(){
+                token_aux[0] = new_nick.clone();
+            }
+            new_file_content.push_str(&format!{"{};{};{};{};{};{};\n",token_aux[0],token_aux[1],token_aux[2],token_aux[3],token_aux[4],token_aux[5]});
+        }
+
+        match fs::write(self.filepath.clone(), new_file_content){
+            Ok(()) => {
+                self.nickname = Some(new_nick);
+                cr::ok()
+            }
+            Err(e) => cr::err_writeerror(format!("Error en escritura: {}", e))
         }
     }
 
