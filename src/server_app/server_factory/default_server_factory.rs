@@ -20,7 +20,7 @@ impl ServerFactory for DefaultServerFactory {
         connection_repository: Arc<RwLock<Box<dyn ConnectionRepository + Send + Sync>>>,
         server_repository: Arc<RwLock<Box<dyn ServerRepository + Send + Sync>>>,
     ) -> Server {
-        let (addresses, thread_pool_workers, sv_principal, servername, passwordsp, max_channels_per_user) = Self::server_setup(file_path).unwrap();
+        let (addresses, thread_pool_workers, sv_principal, servername, passwordsp, max_channels_per_user, name_server_principal) = Self::server_setup(file_path).unwrap();
         client_repository.write().unwrap().set_max_channels_per_user(max_channels_per_user);
         Server {
             addresses,
@@ -30,6 +30,7 @@ impl ServerFactory for DefaultServerFactory {
             connections: connection_repository,
             servers_connected: server_repository,
             server_principal: sv_principal,
+            name_server_principal,
             servername,
             password_to_connect: passwordsp
         }
@@ -37,7 +38,7 @@ impl ServerFactory for DefaultServerFactory {
 }
 
 impl DefaultServerFactory {
-    fn server_setup(filepath: String) -> Result<(Vec<String>, usize, Option<String>, String, Option<String>, u32), ()> {
+    fn server_setup(filepath: String) -> Result<(Vec<String>, usize, Option<String>, String, Option<String>, u32, Option<String>), ()> {
         let config_file_name = filepath;
 
         let file_content = read_to_string(config_file_name)
@@ -48,6 +49,7 @@ impl DefaultServerFactory {
         let mut ip = "127.0.0.1".to_string();
         let mut ports: Vec<String> = vec!["7878".to_string()];
         let mut sv_principal: Option<String> = None;
+        let mut nombre_sv_principal: Option<String> = None;
         let mut servername: String = "default".to_string();
         let mut passwordsv: Option<String> = None;
         let mut workers: usize = 4; //number of thread pool workers set to 4 by default
@@ -72,6 +74,9 @@ impl DefaultServerFactory {
                 "SERVER_PRINCIPAL" => {
                     sv_principal = Some(token_aux[1].clone());
                 }
+                "NAME_SERVER_PRINCIPAL" => {
+                    nombre_sv_principal = Some(token_aux[1].clone());
+                }
                 "SERVERNAME" => {
                     servername = token_aux[1].clone();
                 }
@@ -86,6 +91,10 @@ impl DefaultServerFactory {
             let address = format!("{}:{}", ip, port);
             addresses.push(address);
         }
-        Ok((addresses, workers, sv_principal, servername, passwordsv, max_channels_per_user))
+
+        if sv_principal.is_some() && nombre_sv_principal.is_none(){
+            nombre_sv_principal = Some("PRINCIPAL".to_string())
+        }
+        Ok((addresses, workers, sv_principal, servername, passwordsv, max_channels_per_user, nombre_sv_principal))
     }
 }

@@ -34,6 +34,7 @@ pub struct Server {
     pub connections: Arc<RwLock<Box<dyn ConnectionRepository + Send + Sync>>>,
     pub servers_connected: Arc<RwLock<Box<dyn ServerRepository + Send + Sync>>>,
     pub server_principal: Option<String>, //Address del server principal o None
+    pub name_server_principal: Option<String>, //Nombre del server principal o None
     pub password_to_connect: Option<String>,
     pub servername: String
 }
@@ -155,7 +156,7 @@ impl Server {
                         sender_client: Arc::new(Mutex::new(sender_sv.clone())),
                         con_type: ConnectionType::Server,
                         con_pass: None,
-                        con_name: Some("Principal".to_string())
+                        con_name: self.name_server_principal.clone()
                     };
                     let mut connection_repository_lock = connection_repository
                         .write()
@@ -164,8 +165,8 @@ impl Server {
                     drop(connection_repository_lock);
                     let new_sv = ServerInfo{
                         sender_client: Arc::new(Mutex::new(sender_sv)),
-                        server_name: "Principal".to_string(),
-                        adyacent_server_name: "Principal".to_string(),
+                        server_name: self.name_server_principal.clone().unwrap(),
+                        adyacent_server_name: self.name_server_principal.clone().unwrap(),
                     };
                     let mut server = server_repository
                         .write()
