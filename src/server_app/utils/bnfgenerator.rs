@@ -61,7 +61,7 @@ pub fn kick_msg(prefix: Option<String>, channels: Vec<String>, nicknames: Vec<St
     }
 
     if let Some(c) = comment {
-        ret = ret + " :" + c.as_str(); 
+        ret = ret + " :" + c.as_str();
     }
 
     ret += "\n";
@@ -83,6 +83,14 @@ pub fn quit_msg(prefix: &str, message: &str) -> String {
     ret
 }
 
+
+pub fn invite_msg(prefix: &str, nickname: &str, channel:&str) -> String {
+    let mut ret = match prefix.len() {
+        0 => format!(":{prefix} INVITE {nickname} {channel}"),
+        _ => format!("INVITE {nickname} {channel}")
+    };
+    ret
+}
 
 pub fn join_msg(prefix: &str, channels: Vec<String>, keys: Vec<String>) -> String {
     let mut ret = match prefix.len() {

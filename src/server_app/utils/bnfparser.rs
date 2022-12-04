@@ -20,6 +20,7 @@ use quit::Quit;
 use user::User;
 use who::Who;
 use whois::WhoIs;
+use invite::Invite;
 
 use super::tokenizer;
 
@@ -327,6 +328,19 @@ fn parse_aux(
 
             }
         }
+
+        "INVITE" => {
+            if num_of_tokens >= 3 {
+                Ok(Box::new(Invite {
+                    prefix,
+                    nickname: tokens[1].clone(),
+                    channel: tokens[2].clone()
+                }))
+            } else {
+                Err(cr::err_unknowncommand())
+            }
+        }
+
         _ => Err(cr::err_unknowncommand()),
     }
 }

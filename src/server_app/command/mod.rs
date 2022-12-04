@@ -14,6 +14,7 @@ use core::fmt::Debug;
 
 pub mod away;
 pub mod join;
+pub mod invite;
 pub mod list;
 pub mod mode;
 pub mod names;
