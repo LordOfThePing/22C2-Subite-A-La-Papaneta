@@ -377,6 +377,14 @@ pub fn rpl_namreply(channel_name: String, nicknames: Vec<String>) -> CommandResu
     }
 }
 
+pub fn rpl_youwereinvited(channel_name: String, inviter: String) -> CommandResult{
+    CommandResult {
+        code: 929,
+        name: "RPL_YOUWEREINVITED".to_string(),
+        description: format!("{inviter} has invited you to channel {channel_name}"),
+    }
+}
+
 pub fn rpl_endofnames(channel_name: String) -> CommandResult {
     CommandResult {
         code: 366,

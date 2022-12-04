@@ -57,7 +57,7 @@ impl CommandType for Invite {
                     sender
                         .lock()
                         .map_err(|err| -> BE { BE::new(err, "Poisoned Sender Client") })?
-                        .send(ServerResponse::Message(format!("{inviter_nickname}: has invited you to channel {channel_name}\n")))
+                        .send(ServerResponse::Result(vec![cr::rpl_youwereinvited(channel_name, inviter_nickname)]))
                         .map_err(|err| -> BE { BE::new(err, "") })?;
                 }
                 (Ok(vec![cr::rpl_inviting(self.nickname.clone(), self.channel.clone())]),
@@ -98,7 +98,7 @@ impl CommandType for Invite {
                     sender
                         .lock()
                         .map_err(|err| -> BE { BE::new(err, "Poisoned Sender Client") })?
-                        .send(ServerResponse::Message(format!("You received an invitation to channel {channel_name} by {inviter_nickname}!" )))
+                        .send(ServerResponse::Result(vec![cr::rpl_youwereinvited(channel_name, inviter_nickname)]))
                         .map_err(|err| -> BE { BE::new(err, "") })?;
                 }
 
