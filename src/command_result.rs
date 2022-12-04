@@ -431,6 +431,41 @@ pub fn rpl_whoisreply(uinfo: String) -> CommandResult {
         description: uinfo,
     }
 }
+pub fn rpl_whoisuser(nick: String, user:String, hostn:String, realn:String) -> CommandResult {
+    CommandResult {
+        code: 311,
+        name: "RPL_WHOISUSER".to_string(),
+        description: format!("<{nick}> <{user}> <{hostn}> * :<{realn}>"),
+    }
+}
+pub fn rpl_whoisserver(nick: String, server:String, sinfo:String) -> CommandResult {
+    CommandResult {
+        code: 312,
+        name: "RPL_WHOISSERVER".to_string(),
+        description: format!("<{nick}> <{server}>  :<{sinfo}>"),
+    }
+}
+pub fn rpl_whoisoperator(nick: String) -> CommandResult {
+    CommandResult {
+        code: 313,
+        name: "RPL_WHOISOPERATOR".to_string(),
+        description: format!("<{nick}> :is an IRC operator"),
+    }
+}
+pub fn rpl_whoisidle(nick: String, integer:i32) -> CommandResult {
+    CommandResult {
+        code: 317,
+        name: "RPL_WHOISIDLE".to_string(),
+        description: format!("<{nick}> <{integer}>  :seconds idle")
+    }
+}
+pub fn rpl_whoischannels(nick: String, chan:String, ) -> CommandResult {
+    CommandResult {
+        code: 319,
+        name: "RPL_WHOISCHANNELS".to_string(),
+        description: format!("<{nick}> :<{chan}> "),
+    }
+}
 
 pub fn rpl_endofwhois() -> CommandResult {
     CommandResult {

@@ -355,24 +355,24 @@ impl ClientInfo {
     }
 
     pub fn get_password(&self) -> Option<String> {
-        self.password.as_ref().map(|p| p.to_string())
+        self.password.clone()
     }
     pub fn get_hostname(&self) -> Option<String> {
-        self.hostname.as_ref().map(|p| p.to_string())
+        self.hostname.clone()
     }
     pub fn get_servername(&self) -> Option<String> {
-        self.servername.as_ref().map(|p| p.to_string())
+        self.servername.clone()
     }
     pub fn get_realname(&self) -> Option<String> {
-        self.realname.as_ref().map(|p| p.to_string())
+        self.realname.clone()
     }
 
     pub fn get_nickname(&self) -> Option<String> {
-        self.nickname.as_ref().map(|n| n.to_string())
+        self.nickname.clone()
     }
 
     pub fn get_username(&self) -> Option<String> {
-        self.username.as_ref().map(|n| n.to_string())
+        self.username.clone()
     }
 
     pub fn set_operator(&mut self) -> CommandResult {
@@ -391,6 +391,9 @@ impl ClientInfo {
 
     pub fn is_valid(&self) -> bool {
         self.password.is_some() && self.nickname.is_some() && self.active
+    }
+    pub fn is_invisible(&self) -> bool {
+        self.invisible
     }
 
     pub fn has_info(&self) -> bool {
@@ -466,5 +469,36 @@ impl ClientInfo {
             modes = format!("{modes}o"); 
         }
         cr::rpl_umodeis(modes)
+    }
+    pub fn whois(&mut self) -> Vec<CommandResult>{ 
+        let mut ret: Vec<CommandResult> = vec![];
+
+        let nick = match self.nickname.clone() {
+            Some(n) => n, 
+            None => {
+                return ret; 
+            }
+        }; 
+
+        match (self.nickname.clone(), self.username.clone(), self.hostname.clone(), self.realname.clone()) {
+            (Some(a), Some(b), Some(c), Some(d)) => {
+                ret.push(cr::rpl_whoisuser(a,b,c,d));
+            }, 
+            (_,_,_,_) => {}
+        }
+
+        if let Some(s) = self.servername.clone() {
+            ret.push(cr::rpl_whoisserver(nick.clone(), s, "".to_string()));
+        }
+
+        if self.oper {
+            ret.push(cr::rpl_whoisoperator(nick.clone()));
+        }
+
+        if let Some(a) = self.away_msg.clone() {
+            ret.push(cr::rpl_away(nick.clone(), a));
+        }
+
+        ret
     }
 }

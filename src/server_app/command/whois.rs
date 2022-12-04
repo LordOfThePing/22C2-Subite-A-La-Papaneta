@@ -22,7 +22,7 @@ impl CommandType for WhoIs {
         _server: Arc<Mutex<Server>>,
         connection_repository: SharedConnectionRepo,
         client_repository: SharedClientRepo,
-        _channel_repository: SharedChannelRepo,
+        channel_repository: SharedChannelRepo,
         _server_repository: SharedServerRepo,
         connection_id: usize,
     ) -> Result<Vec<CommandResult>, BiblicalError> {
@@ -40,38 +40,48 @@ impl CommandType for WhoIs {
                 Ok(vec![cr::err_notlogged()])
             }
             ConnectionType::User => {
-                let client_repository = client_repository
+                let mut client_repository = client_repository
+                    .write()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+                let channel_repository = channel_repository
                     .read()
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-
-                let mut userinfo: Vec<String> = Vec::new();
+                
+                let mut matched: Vec<String> = Vec::new();
                 //Es seguro hacer unwrap
                 let sender_nick = connection.con_name.clone().unwrap();
+                let mut vec = vec![];
                 for matchname in &self.nickmask {
-                    for client in client_repository.as_iter() {
+                    for client in client_repository.as_iter_mut() {
                         let cur_nickname = match client.get_nickname() {
                             Some(nick) => nick,
                             None => {
                                 continue;
                             }
                         };
-
-                        if !client.is_valid() || sender_nick == cur_nickname || !client.has_info() {
+                        let server_matched = match (self.server.clone(), client.get_servername()){
+                            (Some(a), Some(b)) => a==b, 
+                            (Some(_),None) => false, 
+                            (None, _) => true, 
+                        };
+                        if !client.is_valid() || sender_nick == cur_nickname || !client.has_info() || client.is_invisible() {
                             continue;
                         }
-                        let uinfo = client.get_username_info().clone();
-                        if cur_nickname.contains(matchname) && !userinfo.contains(&uinfo) {
-                            userinfo.push(uinfo);
+                        // let uinfo = client.get_username_info().clone();
+                        if cur_nickname.to_lowercase().contains(&matchname.to_lowercase()) && !matched.contains(&cur_nickname) && server_matched{
+                            matched.push(cur_nickname.clone());
+                            vec.append(&mut ((client.whois())));
+                            for ch in channel_repository.as_iter() {
+                                if ch.user_in_channel(cur_nickname.clone()) {
+                                    vec.push(cr::rpl_whoischannels(cur_nickname.clone(), ch.name.clone()))
+                                }
+                            }
                         }
                     }
                 }
 
-                let mut vec = vec![];
-                if userinfo.is_empty() {
-                    vec.push(cr::rpl_whoisreply("No matches found".to_string()));
-                }
-                for uinfo in userinfo {
-                    vec.push(cr::rpl_whoisreply(uinfo))
+                if matched.is_empty() {
+                    vec.push(cr::err_nosuchnick(self.nickmask.join(" ").to_string()));
                 }
                 vec.push(cr::rpl_endofwhois());
                 Ok(vec)

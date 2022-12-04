@@ -217,7 +217,7 @@ fn parse_aux(
                 }))
             } else if num_of_tokens >= 3 {
                 Ok(Box::new(WhoIs {
-                    nickmask: tokenizer(tokens[1].clone(), ','),
+                    nickmask: tokenizer(tokens[2].clone(), ','),
                     server: Some(tokens[1].clone()),
                 }))
             } else {

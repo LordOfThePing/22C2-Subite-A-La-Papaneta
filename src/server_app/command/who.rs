@@ -51,7 +51,7 @@ impl CommandType for Who {
 
                 match &self.query {
                     Some(query) => {
-                        let filter = !(query == "*" || query == "0");
+                        let no_filter = query == "*" || query == "0";
                         for client in client_repository.as_iter() {
                             let cur_nickname = match client.get_nickname() {
                                 None => {
@@ -59,11 +59,16 @@ impl CommandType for Who {
                                 }
                                 Some(cur_nickname) => cur_nickname,
                             };
-                            if !client.is_valid() || sender_nick == cur_nickname {
+
+                            
+                            if !client.is_valid() || sender_nick == cur_nickname || client.is_invisible() {
                                 continue;
                             }
+
+                            // busca solo operadores
                             let oper_filter = client.is_operator() || !self.oper;
-                            if (cur_nickname.contains(query) || !filter) && oper_filter {
+
+                            if (cur_nickname.contains(query) || no_filter) && oper_filter {
                                 nicknames.push(cur_nickname);
                             }
                         }

@@ -85,7 +85,7 @@ pub fn quit_msg(prefix: &str, message: &str) -> String {
 
 
 pub fn invite_msg(prefix: &str, nickname: &str, channel:&str) -> String {
-    let mut ret = match prefix.len() {
+    let ret = match prefix.len() {
         0 => format!(":{prefix} INVITE {nickname} {channel}"),
         _ => format!("INVITE {nickname} {channel}")
     };
