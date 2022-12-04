@@ -233,34 +233,22 @@ impl Server {
                 
                 let connection_repository = connect_repo_aux.read()
                     .map_err(|err| -> BE {BE::new(err, "Couldn't read from connection repository")})?;
-                let connection = connection_repository.get_connection_by_id(connection_id)?;
-
-                if  matches!(connection.con_type, ConnectionType::Server) && !sv_expects_response{
-                    // println!("[START OF OMMITED RESPONSE]");
-                    // for r in results{
-                        // println!("{:?}", r);
-                    // }
-                    // println!("[END]");
-                    return Ok(());
-                }
-                let sender_client = connect_repo_aux
-                    .read()
-                    .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repo") })?
-                    .get_connection_by_id(connection_id)?
-                    .sender_client
-                    .lock()
-                    .map_err(|err| -> BE { BE::new(err, "Poisoned Sender Client") })?
-                    .clone();
-
-                if sender_client
-                    .send(ServerResponse::Result(results?))
-                    .is_err()
-                {
-                    println!("[SERVER] Connection error with Client {connection_id}");
-                    server_aux
-                        .lock()
-                        .map_err(|err| -> BE { BE::new(err, "Poisoned Server") })?
-                        .quit_user(connection.con_name.clone().unwrap(), "Connection Error".to_string())?;
+                
+                if let Ok(connection) = connection_repository.get_connection_by_id(connection_id){
+                    if  matches!(connection.con_type, ConnectionType::Server) && !sv_expects_response{
+                        // println!("[START OF OMMITED RESPONSE]");
+                        // for r in results{
+                            // println!("{:?}", r);
+                        // }
+                        // println!("[END]");
+                        return Ok(());
+                    }
+                    
+                    let sender = connection.sender_client.lock()
+                        .map_err(|err| -> BE { BE::new(err, "Poisoned Sender Client") })?;
+                
+                    sender.send(ServerResponse::Result(results?))
+                        .map_err(|err| -> BE { BE::new(err, "Error sending via channel") })?;
                 }
 
                 Ok(())
