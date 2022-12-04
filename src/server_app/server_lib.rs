@@ -505,7 +505,7 @@ fn get_records_for_channel(channel: &Channel, servername: &str) -> Vec<String>{
 
     //Topic
     if let Some(topic) = channel.get_topic(){
-        let topic_msg = bnfgenerator::topic_msg(&nick_from_oper, &channel.name, &topic);
+        let topic_msg = bnfgenerator::topic_msg(&nick_from_oper, &channel.name, Some(topic));
         records.push(topic_msg);
     }
     

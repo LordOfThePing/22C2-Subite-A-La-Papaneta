@@ -247,10 +247,14 @@ impl Channel {
     pub fn get_whitelist(&self) -> Vec<String> {
         self.whitelist.clone()
     }
-    pub fn show_topic(&mut self) -> CommandResult {
-        match &self.topic {
-            None => cr::rpl_notopic(self.name.clone()),
-            Some(t) => cr::rpl_topic(self.name.clone(), t.clone()),
+    pub fn show_topic(&self, requester: String) -> CommandResult {
+        if !self.user_in_channel(requester) && (self.secret || self.private) {
+            cr::err_notonchannel(self.name.clone())
+        } else {
+            match &self.topic {
+                None => cr::rpl_notopic(self.name.clone()),
+                Some(t) => cr::rpl_topic(self.name.clone(), t.clone()),
+            }
         }
     }
 

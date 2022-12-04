@@ -100,7 +100,7 @@ impl CommandType for Join {
     
         for server in server_r_lock.as_iter(){
             //Dont send it back to the same server
-            if server.server_name == connection.con_name.clone().unwrap(){
+            if server.server_name == connection.con_name.clone().unwrap() && connection.con_type == ConnectionType::Server{
                 continue;
             }
             let sender = server.sender_client.lock()
@@ -155,7 +155,7 @@ impl Join {
                 let aux = channel.join_client(client, key);
                 if aux == cr::ok() {
                     client.channels_joined += 1;
-                    results.push(channel.show_topic());
+                    results.push(channel.show_topic(client.get_nickname().unwrap()));
                     results.push(channel.list_nicknames());
                 } else {
                     results.push(aux);
@@ -163,7 +163,7 @@ impl Join {
             }
             Err(_) => {
                 let mut new_channel = Channel::new(channel_name, client, key);
-                results.push(new_channel.show_topic());
+                results.push(new_channel.show_topic(client.get_nickname().unwrap()));
                 results.push(new_channel.list_nicknames());
                 channels.add_channel(new_channel);
                 client.channels_joined += 1;
