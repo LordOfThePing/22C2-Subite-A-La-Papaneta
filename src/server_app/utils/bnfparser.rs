@@ -357,7 +357,7 @@ fn parse_aux(
                     channel: tokens[2].clone()
                 }))
             } else {
-                Err(cr::err_unknowncommand())
+                Err(cr::err_needmoreparams("INVITE".to_string()))
             }
         }
 

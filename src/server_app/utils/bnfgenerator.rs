@@ -110,8 +110,8 @@ pub fn squit_msg(prefix: Option<String>, quitting_server: &str ,comment: Option<
 pub fn invite_msg(prefix: &str, nickname: &str, channel:&str) -> String {
     
     match prefix.len() {
-        0 => format!(":{prefix} INVITE {nickname} {channel}"),
-        _ => format!("INVITE {nickname} {channel}")
+        0 => format!("INVITE {nickname} {channel}\n"),
+        _ => format!(":{prefix} INVITE {nickname} {channel}\n")
     }
 }
 

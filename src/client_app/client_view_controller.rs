@@ -164,6 +164,17 @@ impl Observer for ClientViewController {
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
+            "341" => match self.pipe.send(Event::MessageFromServer(event)) {
+                Ok(()) => println!("Mensaje enviado al pipe"),
+                Err(_) => println!("Error al enviar al pipe"),
+            },
+            "929" => match self.pipe.send(Event::MessageFromServer(event)) {
+                Ok(()) => println!("Mensaje enviado al pipe"),
+                Err(_) => println!("Error al enviar al pipe"),
+            },
+            "100" => {},
+
+
             _ => {
                 //Si estoy aca significa q llego un mensaje privado, puedo parsear de nuevo para ver de quien es.
                 let privmsg_parse = self.parse_privmsg(event.clone());
