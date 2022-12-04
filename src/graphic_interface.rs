@@ -1,4 +1,4 @@
-use gtk::prelude::*;
+use gtk::{prelude::*, gdk};
 use gtk::{
     glib, Application, ApplicationWindow, Builder, Button, ButtonsType, DialogFlags, Entry,
     InputPurpose, Label, ListBox, Menu, MenuItem, MessageDialog, MessageType, Orientation,
@@ -11,8 +11,21 @@ use tp_papaneta::client_app::events::Event;
 fn main() {
     let app = Application::builder().build();
 
+    app.connect_startup(|_| load_css());
     app.connect_activate(on_activate);
     app.run();
+}
+
+fn load_css(){
+    let provider = gtk::CssProvider::new();
+    provider.load_from_data(include_bytes!("client_app/style.css"))
+        .expect("Failed to load CSS");
+    
+    gtk::StyleContext::add_provider_for_screen(
+        &gdk::Screen::default().expect("Error initializing gtk css provider."),
+        &provider,
+        gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+    );
 }
 
 fn on_activate(app: &Application) {
@@ -61,6 +74,7 @@ fn on_activate(app: &Application) {
     let login_box: gtk::Box = builder_sv
         .object("loginbox")
         .expect("Couldn't get server_box");
+
     let login_button: Button = builder_sv
         .object("loginentrarbutton")
         .expect("Couldn't get button");
@@ -74,6 +88,7 @@ fn on_activate(app: &Application) {
         .object("realnameentry1")
         .expect("Couldn't get entry");
     pass_entry.set_input_purpose(InputPurpose::Password);
+    //login_box.set_widget_(name)
     login_box.hide();
     main_box.add(&login_box);
 
@@ -232,6 +247,7 @@ fn on_activate(app: &Application) {
                     //Si el nombre del channel es mayor a 8 letras acortamos y ponemos el completo en tooltip
                     client.join_channel(channel.clone());
                     let botoncanal = create_channel_button(channel, pipe_aux.clone());
+                    botoncanal.set_widget_name("msg-source-bnt");
                     list_box_canales_clone.add(&botoncanal);
                 }
             }

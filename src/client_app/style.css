@@ -1,0 +1,186 @@
+*{
+    background: #241020;   
+    color: white;
+}
+
+#chat-view-box{
+    /* padding: 20px 20px 0px 20px; */
+    color: white;
+    background:#2D142C;
+}
+
+#left-sidebar{
+    background-color:#2D142C;
+}
+#right-sidebar{
+    background-color:#2D142C;
+}
+
+#right-sidebar *{
+    background-color: #510A32;
+}
+
+* button{
+    background: #C72C41;
+    color: white;
+    border: none;
+    border-radius: 0px;
+    text-shadow: none;
+    margin: 1.5px 0 1.5px 0;
+    box-shadow: none;
+}
+button *{
+    background: none;
+}
+button:hover{
+    background: #801336;
+}
+
+label{
+    font-family:sans-serif;
+}
+#connect-button{
+    background: #C72C41;
+    color: white;
+    border: none;
+    border-radius: 0px;
+    text-shadow: none;
+    margin-top: 30px;
+    box-shadow: none;
+}
+#connect-button:hover{
+    background: #801336;
+}
+
+#connect-box{
+    /* padding: 20px 20px 0px 20px; */
+    color: white;
+    background: #2D142C;
+}
+
+#input-label{
+    /* border: rgb(0, 174, 255) 2px solid; */
+    padding: 0;
+    background:#2D142C;
+    padding-right: 20px;
+}
+#login-input{
+    color: white;
+    background: #2D142C;
+    caret-color: white;
+    /* background: orange; */
+}
+#login-input:focus{
+    border: #EE4540 solid 1.5px;
+    background:#510A32  ;
+    /* background: orange; */
+}
+
+#input-container{
+    padding: 0px;
+    /* border: yellow 2px solid; */
+    margin: 5px 120px 5px 70px;
+
+}
+#title{
+    background:#2D142C;
+    font-size: medium;
+    padding: 0;
+    margin: 0;
+}
+
+#msg-source-container{
+    padding: 0px;
+    margin-bottom: 10px;
+    /* border: 2px yellow solid; */
+}
+#msg-source-btn{
+    margin: 0;
+    background: #801336;
+    color: white;
+    border: 0.5px solid #510A32;
+    border-radius: 0px;
+    text-shadow: none;
+    box-shadow: none;
+}
+#msg-source-btn *{
+    background:  none;
+}
+
+#msg-source-btn:hover{
+    background: #510A32;
+}
+
+#send-button{
+    margin: 0;
+    background: #C72C41;
+    color: white;
+    border: 0.5px solid #510A32;
+    border-radius: 0px;
+    text-shadow: none;
+    box-shadow: none;
+}
+
+#send-button *{
+    background: none;
+}
+#send-button:hover{
+    background: #801336;
+}
+
+#my-channels{
+    padding: 5px;
+    background-color: #2D142C;
+}
+
+#channels-container{
+    background: #510A32;
+    border: none;
+    background-color: #510A32;
+    margin: 4px;
+}
+
+#channels-container button *{
+    background: none;
+    border: none;
+    margin: 1px;
+}
+
+#channels-container *{
+    border: none;
+    box-shadow: None;
+
+}
+
+#message-input{
+    background: #510A32;
+    border-radius: 0px;
+    box-shadow: none;
+    border: none;
+    color: white;
+    font-size: 14px;
+    caret-color: white;
+}
+
+#message-input:focus{
+    background: #660c3f;
+    border-radius: 3px;
+    box-shadow: none;
+    border: 1.5px solid #801336;
+}   
+
+#chat-container{
+    /* color: green;*/
+    border: none;
+    box-shadow: none;
+    /* background: orange; */
+    /* background-color: aquamarine; */
+}
+
+#chat1{
+    /* color: green; */
+    box-shadow: none;
+    border: solid 3px yellow;
+    /* background: orange; */
+    /* background-color: aquamarine; */
+}
