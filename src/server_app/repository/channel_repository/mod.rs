@@ -5,6 +5,7 @@ use std::vec::IntoIter;
 pub type ThreadSafeChanRepo = dyn ChannelRepository + Send + Sync;
 
 pub mod channel_map;
+
 pub trait ChannelRepository {
     fn add_channel(&mut self, new_channel: Channel) -> usize;
     fn get_channel_by_id(&self, id: usize) -> Result<&Channel, BiblicalError>;
