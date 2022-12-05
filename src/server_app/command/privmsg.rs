@@ -105,7 +105,7 @@ impl PrivMsg {
         match channels.get_channel_by_name(channel_name.clone()) {
             Err(_) => Ok(cr::err_nosuchnick(channel_name)),
             Ok(channel) => {
-                if !channel.user_in_channel(sender_nick.clone()) {
+                if !channel.user_can_talk(&sender_nick) {
                     return Ok(cr::err_cannotsendtochan(channel_name));
                 }
                 let mut servers_w_users_in_channel:Vec<String> = vec![];
@@ -559,6 +559,7 @@ mod test{
         channel1.add_client(&client2);
         channel1.add_client(&client3);
         channel1.add_oper("user2".to_string());
+        channel1.update_mode('-', 'n', None);
         channel_repository.add_channel(channel1);
         let client_repository: SharedClientRepo = Arc::new(RwLock::new(Box::new(client_repository)));
         let channel_repository: SharedChannelRepo = Arc::new(RwLock::new(Box::new(channel_repository)));

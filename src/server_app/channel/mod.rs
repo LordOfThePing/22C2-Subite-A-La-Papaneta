@@ -180,6 +180,12 @@ impl Channel {
         }
     }
 
+    pub fn user_can_talk(&self, nickname: &str) -> bool{
+        
+        (self.user_in_channel(nickname.to_string()) || self.receive_outside_messages)  &&
+            !self.is_moderated() || (self.is_oper(nickname.to_string()) || self.is_in_whitelist(nickname.to_string()))
+    }
+
     pub fn visible_to(&self, nickname: String) -> bool{
         self.user_in_channel(nickname.clone()) || self.invitations.contains(&nickname)
            || !self.secret
@@ -318,7 +324,8 @@ impl Channel {
                 self.set_topic_change_oper_only(value);
             }
             ('n', _) => {
-                // // //
+                let value = operation == '+';
+                self.set_outside_msg(value);
             }
             ('m', _) => {
                 let value = operation == '+';
@@ -397,7 +404,7 @@ impl Channel {
     fn is_client(&self, nick: String) -> bool {
         self.clients.iter().any(|x| x.get_nickname() == Some(nick.clone()))
     }
-    fn is_in_whitelist(&mut self, nick: String) -> bool {
+    fn is_in_whitelist(&self, nick: String) -> bool {
         self.whitelist.iter().any(|x| x.clone() == nick.clone())
     }
     pub fn add_oper(&mut self, nick: String) -> CommandResult {
@@ -495,7 +502,7 @@ impl Channel {
         cr::ok()
     }
 
-    fn _set_outside_msg(&mut self, value: bool){
+    fn set_outside_msg(&mut self, value: bool){
         self.receive_outside_messages = value; 
     }
 
@@ -516,292 +523,413 @@ pub fn is_channel(name: String) -> bool {
 }
 
 
-#[test]
-fn banned_client_wont_be_validated(){
-    let client1 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("USER1".to_string()),
-        hostname: Some("123.456.789.100".to_string()),
-        servername: Some("server".to_string()),
-        realname: Some("John Backus".to_string()),
-        nickname: Some("user1".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: true,
-        active: true,
-        channels_joined: 1,
-        away_msg: None,
-        quit_msg: None,
-        invisible: false,
-        adyacent_servername: None,
-    };
+#[cfg(test)]
+mod test{
+    use crate::{server_app::client_info::ClientInfo, server_app::channel::Channel};
+    use crate::command_result as cr;
 
-    let mut channel = Channel::new(
-        "#channel1".to_string(),
-        &client1,
-        None);
+
+    #[test]
+    fn banned_client_wont_be_validated(){
+        let client1 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER1".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Backus".to_string()),
+            nickname: Some("user1".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
     
-    channel.set_banmask("user".to_string());
-
-    assert_eq!(
-        channel.validate_join("user1".to_string(), None),
-        Some(cr::err_bannedfromchan("#channel1".to_string()))
-    );
-}
-
-#[test]
-fn wrong_key_wont_be_validated(){
-    let client1 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("JOHN".to_string()),
-        hostname: Some("123.456.789.100".to_string()),
-        servername: Some("server".to_string()),
-        realname: Some("John Backus".to_string()),
-        nickname: Some("john".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: true,
-        active: true,
-        channels_joined: 1,
-        away_msg: None,
-        quit_msg: None,
-        invisible: false,
-        adyacent_servername: None,
-    };
-
-    let channel = Channel::new(
-        "#channel1".to_string(),
-        &client1,
-        Some("Japan".to_string()));
-
-    assert_eq!(
-        channel.validate_join("user2".to_string(), Some("pinguino".to_string())),
-        Some(cr::err_badchannelkey("#channel1".to_string()))
-    );
-}
-
-#[test]
-fn topic_only_changable_by_opers_in_mode_t(){
-    let client1 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("USER1".to_string()),
-        hostname: Some("123.456.789.100".to_string()),
-        servername: Some("server".to_string()),
-        realname: Some("John Backus".to_string()),
-        nickname: Some("user1".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: true,
-        active: true,
-        channels_joined: 1,
-        away_msg: None,
-        quit_msg: None,
-        invisible: false,
-        adyacent_servername: None,
-    };
-
-
-    let client2 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("USER2".to_string()),
-        hostname: Some("123.456.789.100".to_string()),
-        servername: Some("server".to_string()),
-        realname: Some("John Peters".to_string()),
-        nickname: Some("user2".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: true,
-        active: true,
-        channels_joined: 0,
-        away_msg: None,
-        quit_msg: None,
-        invisible: false,
-        adyacent_servername: None,
-    };
-
-
-    let mut channel = Channel::new(
-        "#channel1".to_string(),
-        &client1,
-        None);
+        let mut channel = Channel::new(
+            "#channel1".to_string(),
+            &client1,
+            None);
+        
+        channel.set_banmask("user".to_string());
     
-    channel.join_client(&client2, None);
-    channel.update_mode('+', 't', None);
+        assert_eq!(
+            channel.validate_join("user1".to_string(), None),
+            Some(cr::err_bannedfromchan("#channel1".to_string()))
+        );
+    }
     
-    channel.set_topic(Some("new_topic".to_string()), "user2".to_string());
+    #[test]
+    fn wrong_key_wont_be_validated(){
+        let client1 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("JOHN".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Backus".to_string()),
+            nickname: Some("john".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
     
-    assert!(!channel.is_oper("user2".to_string()));
+        let channel = Channel::new(
+            "#channel1".to_string(),
+            &client1,
+            Some("Japan".to_string()));
     
-    assert_eq!(
-        channel.get_topic(),
-        None
-    );
+        assert_eq!(
+            channel.validate_join("user2".to_string(), Some("pinguino".to_string())),
+            Some(cr::err_badchannelkey("#channel1".to_string()))
+        );
+    }
     
-    assert!(channel.is_oper("user1".to_string()));
-    channel.set_topic(Some("new_topic".to_string()), "user1".to_string());
+    #[test]
+    fn topic_only_changable_by_opers_in_mode_t(){
+        let client1 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER1".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Backus".to_string()),
+            nickname: Some("user1".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
     
-    assert_eq!(
-        channel.get_topic(),
-        Some("new_topic".to_string())
-    );
-}
-
-#[test]
-fn if_last_oper_leaves_random_client_is_set_as_oper(){
-    let client1 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("USER1".to_string()),
-        hostname: Some("123.456.789.100".to_string()),
-        servername: Some("server".to_string()),
-        realname: Some("John Backus".to_string()),
-        nickname: Some("user1".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: true,
-        active: true,
-        channels_joined: 1,
-        away_msg: None,
-        quit_msg: None,
-        invisible: false,
-        adyacent_servername: None,
-    };
-
-
-    let client2 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("USER2".to_string()),
-        hostname: Some("123.456.789.100".to_string()),
-        servername: Some("server".to_string()),
-        realname: Some("John Peters".to_string()),
-        nickname: Some("user2".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: true,
-        active: true,
-        channels_joined: 0,
-        away_msg: None,
-        quit_msg: None,
-        invisible: false,
-        adyacent_servername: None,
-    };
-
-
-    let mut channel = Channel::new(
-        "#channel1".to_string(),
-        &client1,
-        None);
     
-    channel.join_client(&client2, None);
+        let client2 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER2".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Peters".to_string()),
+            nickname: Some("user2".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 0,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
     
-    assert!(!channel.is_oper("user2".to_string()));
     
-    channel.part_client(&client1);
+        let mut channel = Channel::new(
+            "#channel1".to_string(),
+            &client1,
+            None);
+        
+        channel.join_client(&client2, None);
+        channel.update_mode('+', 't', None);
+        
+        channel.set_topic(Some("new_topic".to_string()), "user2".to_string());
+        
+        assert!(!channel.is_oper("user2".to_string()));
+        
+        assert_eq!(
+            channel.get_topic(),
+            None
+        );
+        
+        assert!(channel.is_oper("user1".to_string()));
+        channel.set_topic(Some("new_topic".to_string()), "user1".to_string());
+        
+        assert_eq!(
+            channel.get_topic(),
+            Some("new_topic".to_string())
+        );
+    }
     
-    assert!(channel.is_oper("user2".to_string()));
-}
-
-
-#[test]
-fn last_oper_cant_quit_oper_priv(){
-    let client1 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("USER1".to_string()),
-        hostname: Some("123.456.789.100".to_string()),
-        servername: Some("server".to_string()),
-        realname: Some("John Backus".to_string()),
-        nickname: Some("user1".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: true,
-        active: true,
-        channels_joined: 1,
-        away_msg: None,
-        quit_msg: None,
-        invisible: false,
-        adyacent_servername: None,
-    };
-
-    let mut channel = Channel::new(
-        "#channel1".to_string(),
-        &client1,
-        None);
-
+    #[test]
+    fn if_last_oper_leaves_random_client_is_set_as_oper(){
+        let client1 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER1".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Backus".to_string()),
+            nickname: Some("user1".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
     
-    assert!(channel.is_oper("user1".to_string()));
     
-    channel.remove_oper("user1".to_string());
+        let client2 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER2".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Peters".to_string()),
+            nickname: Some("user2".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 0,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
     
-    assert!(channel.is_oper("user1".to_string()));
-}
-
-
-
-#[test]
-fn cant_join_to_full_channel(){
-    let client1 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("USER1".to_string()),
-        hostname: Some("123.456.789.100".to_string()),
-        servername: Some("server".to_string()),
-        realname: Some("John Backus".to_string()),
-        nickname: Some("user1".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: true,
-        active: true,
-        channels_joined: 1,
-        away_msg: None,
-        quit_msg: None,
-        invisible: false,
-        adyacent_servername: None,
-    };
-
-
-    let client2 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("USER2".to_string()),
-        hostname: Some("123.456.789.100".to_string()),
-        servername: Some("server".to_string()),
-        realname: Some("John Peters".to_string()),
-        nickname: Some("user2".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: true,
-        active: true,
-        channels_joined: 0,
-        away_msg: None,
-        quit_msg: None,
-        invisible: false,
-        adyacent_servername: None,
-    };
-
-
-    let mut channel = Channel::new(
-        "#channel1".to_string(),
-        &client1,
-        None);
     
-    assert_eq!(1,channel.clients.len());
-    channel.update_mode('+', 'l', Some(1.to_string()));
-    channel.join_client(&client2, None);
-    assert_eq!(1,channel.clients.len());
+        let mut channel = Channel::new(
+            "#channel1".to_string(),
+            &client1,
+            None);
+        
+        channel.join_client(&client2, None);
+        
+        assert!(!channel.is_oper("user2".to_string()));
+        
+        channel.part_client(&client1);
+        
+        assert!(channel.is_oper("user2".to_string()));
+    }
     
+    
+    #[test]
+    fn last_oper_cant_quit_oper_priv(){
+        let client1 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER1".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Backus".to_string()),
+            nickname: Some("user1".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
+    
+        let mut channel = Channel::new(
+            "#channel1".to_string(),
+            &client1,
+            None);
+    
+        
+        assert!(channel.is_oper("user1".to_string()));
+        
+        channel.remove_oper("user1".to_string());
+        
+        assert!(channel.is_oper("user1".to_string()));
+    }
+    
+    
+    
+    #[test]
+    fn cant_join_to_full_channel(){
+        let client1 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER1".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Backus".to_string()),
+            nickname: Some("user1".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
+    
+    
+        let client2 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER2".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Peters".to_string()),
+            nickname: Some("user2".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 0,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
+    
+    
+        let mut channel = Channel::new(
+            "#channel1".to_string(),
+            &client1,
+            None);
+        
+        assert_eq!(1,channel.clients.len());
+        channel.update_mode('+', 'l', Some(1.to_string()));
+        channel.join_client(&client2, None);
+        assert_eq!(1,channel.clients.len());
+        
+    }
+
+    #[test]
+    fn can_speak_works_on_moderated_channel(){
+        let client1 = ClientInfo {
+            filepath: "".to_string(),
+            username: Some("USER1".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Backus".to_string()),
+            nickname: Some("user1".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
+
+        let client2 = ClientInfo {
+            filepath: "".to_string(),
+            username: Some("USER1".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Backus".to_string()),
+            nickname: Some("user2".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
+
+        let mut channel = Channel::new(
+            "#channel1".to_string(),
+            &client1,
+            None);
+        channel.add_client(&client2);
+        channel.set_moderated(true);
+
+        assert!(channel.user_can_talk("user1"));
+        assert!(!channel.user_can_talk("user2"));
+
+        channel.add_nick_to_whitelist("user2".to_string());
+        assert!(channel.user_can_talk("user2"));
+                    
+    }
+
+    #[test]
+    fn can_speak_works_on_closed_channel(){
+        let client1 = ClientInfo {
+            filepath: "".to_string(),
+            username: Some("USER1".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Backus".to_string()),
+            nickname: Some("user1".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
+
+        let client2 = ClientInfo {
+            filepath: "".to_string(),
+            username: Some("USER2".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Backus".to_string()),
+            nickname: Some("user2".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
+
+        let mut channel = Channel::new(
+            "#channel1".to_string(),
+            &client1,
+            None);
+            channel.set_outside_msg(false);
+            
+        assert!(!channel.user_can_talk("user2"));
+        
+        channel.add_client(&client2);
+        
+        println!("{} {} {}",channel.moderated, channel.receive_outside_messages, channel.user_in_channel("user2".to_string()));
+        assert!(channel.user_can_talk("user2"));
+                    
+    }
 }
