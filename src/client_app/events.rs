@@ -18,5 +18,6 @@ pub enum Event {
     UiSendMessageToServer(String),
     UiServerButtonClicked,
     CoudlntJoinChannelMessage(String, String),
-    KickMessageFromServer(String)
+    KickMessageFromServer(String),
+    ConnectionError,
 }

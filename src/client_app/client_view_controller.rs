@@ -54,6 +54,12 @@ impl ClientViewController {
 impl Observer for ClientViewController {
     fn on_notify(&mut self, event: String) {
         //Parsear el STRING
+        if event == "ERROR EN LA CONEXION".to_string(){
+            match self.pipe.send(Event::ConnectionError()) {
+                Ok(()) => println!("Mensaje enviado al pipe"),
+                Err(_) => println!("Error al enviar al pipe"),
+            }
+        }
         let event_parsed = ClientViewController::parse(event.clone());
         //println!("SIU: {:?}", event_parsed);
         match event_parsed[0].as_str() {

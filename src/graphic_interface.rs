@@ -471,6 +471,9 @@ fn on_activate(app: &Application) {
                 } else {
                     //Podria guardarse en un log.
                 }
+            },
+            Event::ConnectionError => {
+                window_clone.close();
             }
         }
         // Returning false here would close the receiver

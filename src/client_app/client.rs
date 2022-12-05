@@ -184,6 +184,8 @@ impl Client {
                             }
                             Err(e) => {
                                 println!("Se corto la conexion: {:?}", e);
+                                let mut observer = wrapped_observer.lock().unwrap();
+                                observer.on_notify("ERROR EN LA CONEXION".to_string());
                                 break;
                             }
                         }
