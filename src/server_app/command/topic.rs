@@ -23,7 +23,7 @@ impl CommandType for Topic {
         &self,
         _server: Arc<Mutex<Server>>,
         connection_repository: SharedConnectionRepo,
-        client_repository: SharedClientRepo,
+        _client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
         _server_repository: SharedServerRepo,
         connection_id: usize,

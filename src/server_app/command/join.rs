@@ -12,10 +12,7 @@ use std::{
     any::Any,
     sync::{Arc, Mutex},
 };
-use std::sync::{RwLockReadGuard, RwLockWriteGuard};
-use crate::server_app::client_info::ClientInfo;
-use crate::server_app::repository::channel_repository::ThreadSafeChanRepo;
-use crate::server_app::repository::client_repository::ThreadSafeClientRepo;
+
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Join {
@@ -174,7 +171,7 @@ impl Join {
                         if client.channels_joined >= channel_limit {
                             return (Ok(vec![cr::err_toomanychannels(channel_name)]),None)
                         }
-                        let mut channels = channel_repository
+                        let channels = channel_repository
                             .write()
                             .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") });
                         match channels{

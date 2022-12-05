@@ -2,7 +2,7 @@ use std::{
     io::{BufRead, BufReader, Error, Write},
     net::TcpStream,
     sync::{
-        mpsc::{Receiver, Sender, SendError},
+        mpsc::{Receiver, Sender},
         Arc,
     },
     thread,
