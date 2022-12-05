@@ -210,13 +210,13 @@ pub fn topic_msg(prefix: &str, channel_name: &str, topic: Option<String>) -> Str
 
     match prefix.len(){
         0 => {
-            format!("TOPIC {} {}\n",
+            format!("TOPIC {} :{}\n",
             channel_name,
             top)
 
         }
         _ => {
-            format!(":{} TOPIC {} {}\n",
+            format!(":{} TOPIC {} :{}\n",
                 prefix,
                 channel_name,
                 top)

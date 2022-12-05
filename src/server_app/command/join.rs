@@ -253,6 +253,125 @@ fn join_msg_joins_client_to_channel(){
 
 }
 
+#[test]
+fn join_msg_joins_channel_to_channel(){
+    use crate::server_app::client_info::ClientInfo;
+    use crate::server_app::connection_info::ConnectionInfo;
+    use crate::server_app::repository::client_repository::ClientRepository;
+    use crate::server_app::repository::connection_repository::ConnectionRepository;
+    use std::sync::RwLock;
+    use crate::server_app::utils::bnfparser;
+    use std::sync::mpsc::{Receiver, Sender};
+    use crate::server_app::server_info::ServerInfo;
+    use crate::server_app::repository::server_repository::ServerRepository;
+
+    let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
+    let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
+    let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
+    let mut server_repository = crate::server_app::repository::server_repository::server_map::new();
+
+    let client1 = ClientInfo{
+        filepath: "".to_string(),
+        username: Some("USER1".to_string()),
+        hostname: Some("123.456.789.100".to_string()),
+        servername: Some("server".to_string()),
+        realname: Some("John Backus".to_string()),
+        nickname: Some("user1".to_string()),
+        receives_notices: false,
+        receives_wallops: false,
+        password: Some("pass".to_string()),
+        sender_client: None,
+        oper: true,
+        active: true,
+        channels_joined: 1,
+        away_msg: None,
+        quit_msg: None,
+        invisible: false,
+        adyacent_servername: None,
+    };
+
+    client_repository.add_client(client1);
+
+    let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
+        = std::sync::mpsc::channel();
+
+    let (ss_send2, _ss_recv2): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
+    let ss_send2 = Arc::new(Mutex::new(ss_send2));
+    
+    let (ss_send3, _ss_recv3): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
+    let ss_send3 = Arc::new(Mutex::new(ss_send3));
+
+    let _connection_id = connection_repository.add_connection(ConnectionInfo{
+        sender_client: Arc::new(Mutex::new(sc_sender)),
+        con_type: ConnectionType::User,
+        con_name: Some("user1".to_string()),
+        con_pass: None,
+    });
+
+    let server_2 = ServerInfo{
+        sender_client: ss_send2.clone(),
+        server_name: "server2".to_string(),
+        adyacent_server_name: "server2".to_string(),   
+    };
+    server_repository.add_server(server_2);
+    
+    let server_3 = ServerInfo{
+        sender_client: ss_send3.clone(),
+        server_name: "server3".to_string(),
+        adyacent_server_name: "server3".to_string(),   
+    };
+    server_repository.add_server(server_3);
+
+    let connection_sv2 = ConnectionInfo{
+        sender_client: ss_send2,
+        con_type: ConnectionType::Server,
+        con_name: Some("server2".to_string()),
+        con_pass: None,
+    };
+    let sv2_id = connection_repository.add_connection(connection_sv2);
+
+    let connection_sv3 = ConnectionInfo{
+        sender_client: ss_send3,
+        con_type: ConnectionType::Server,
+        con_name: Some("server3".to_string()),
+        con_pass: None,
+    };
+    let _sv3_id = connection_repository.add_connection(connection_sv3);
+
+    let client_repository: SharedClientRepo = Arc::new(RwLock::new(Box::new(client_repository)));
+    let channel_repository: SharedChannelRepo = Arc::new(RwLock::new(Box::new(channel_repository)));
+    let connection_repository: SharedConnectionRepo = Arc::new(RwLock::new(Box::new(connection_repository)));
+    let server_repository: SharedServerRepo = Arc::new(RwLock::new(Box::new(server_repository)));
+
+    let server = Server{
+        addresses: vec![String::from("0.0.0.0")],
+        clients: client_repository.clone(),
+        channels: channel_repository.clone(),
+        connections: connection_repository.clone(),
+        servers_connected: server_repository.clone(),
+        num_of_workers: 4,
+        password_to_connect: None,
+        server_principal: None,
+        servername: String::from("server"),
+        name_server_principal: None,
+    };
+   
+    assert_eq!(
+        None,
+        client_repository.clone().read().unwrap().get_client_by_nickname("user1".to_string()).unwrap().get_away_msg()
+    );  
+    
+    let mut join_msg = bnfparser::parse(":user1 JOIN &channel1".to_string()).unwrap();    
+    assert_eq!(
+        join_msg.set_connection(sv2_id)
+            .execute(Arc::new(Mutex::new(server)), connection_repository, client_repository.clone(), channel_repository, server_repository).unwrap(),
+            vec![cr::rpl_notopic("&channel1".to_string()), cr::rpl_namreply("&channel1".to_string(), vec!["user1".to_string()])]
+    ); 
+
+    
+
+}
+
 
 #[test]
 fn join_msg_broadcasts_to_adyacent_svs(){
@@ -350,5 +469,4 @@ fn join_msg_broadcasts_to_adyacent_svs(){
         broadcast_msg
     );  
     
-
 }

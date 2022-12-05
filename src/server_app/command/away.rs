@@ -269,7 +269,7 @@ fn away_msg_sets_client_as_present_is_away(){
 }
 
 #[test]
-fn away_works_when_sent_by_sever(){
+fn away_works_when_sent_by_server(){
     use crate::server_app::client_info::ClientInfo;
     use crate::server_app::connection_info::ConnectionInfo;
     use crate::server_app::repository::client_repository::ClientRepository;
