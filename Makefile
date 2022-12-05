@@ -1,13 +1,13 @@
 cargo: 
-	cargo build
-	cargo clippy
+	cargo build --release
+	cargo clippy --release
 
 clippy: 
 	clear
 	cargo clippy
 
 serv:
-	cargo run --bin server $(PAR)
+	cargo run --bin server --release $(PAR)
 
 int:
 	cargo run --bin interface

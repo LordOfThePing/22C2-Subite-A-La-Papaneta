@@ -107,7 +107,7 @@ impl Kick {
                     Ok(chan) => {
                         let client = clients.get_client_by_nickname((*ni).clone())?; 
                         let cr = chan.kick_user(
-                            &client, 
+                            client, 
                             name.clone(),
                             self.comment.clone()
                         );
