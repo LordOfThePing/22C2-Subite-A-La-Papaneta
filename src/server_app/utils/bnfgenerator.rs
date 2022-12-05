@@ -180,7 +180,7 @@ pub fn user_msg(prefix: &str, username: &str, hostname: &str,servername: &str,re
     }
 }
 
-pub fn channel_mode_msg(prefix: &str, channel_name: &str, flag: &str, arg: &str) -> String {
+pub fn channel_mode_msg(prefix: String, channel_name: &str, flag: &str, arg: &str) -> String {
     let mut ret = match prefix.len() {
         0 => format!("MODE {channel_name} {flag}"),
         _ => format!(":{prefix} MODE {channel_name} {flag}")

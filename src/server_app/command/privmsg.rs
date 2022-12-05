@@ -213,7 +213,7 @@ impl PrivMsg {
             let sender = server.sender_client.lock()
                 .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
             let msg = format!(":{} PRIVMSG {} :{}\n", sender_nick, client.nickname.clone().unwrap(), msg);
-            sender.send(ServerResponse::Message(msg.clone())).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
+            sender.send(ServerResponse::Message(msg)).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
         }
         
         Ok(())
@@ -252,7 +252,7 @@ mod test{
     #[test]
     fn privmsg_to_another_user_gets_message(){
         let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
-        let mut channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
+        let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
         let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
         let server_repository = crate::server_app::repository::server_repository::server_map::new();
 
@@ -276,7 +276,7 @@ mod test{
             receives_notices: false,
             receives_wallops: false,
             password: Some("pass".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -297,7 +297,7 @@ mod test{
             receives_notices: false,
             receives_wallops: false,
             password: Some("password".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender2.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender2))),
             oper: true,
             active: true,
             channels_joined: 1,
