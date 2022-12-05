@@ -138,20 +138,27 @@ impl CommandType for Quit {
 mod test{
     use std::sync::{mpsc::{Receiver, Sender}, Arc, Mutex, RwLock};
 
-    use crate::server_app::{server_lib::{Server, SharedClientRepo, SharedChannelRepo, SharedServerRepo, SharedConnectionRepo}, client_handler::ServerResponse, repository::{client_repository::ClientRepository, server_repository::ServerRepository, connection_repository::ConnectionRepository}, client_info::ClientInfo, connection_info::{ConnectionType, ConnectionInfo}, server_info::ServerInfo};
+    use crate::server_app::{server_lib::{Server, SharedClientRepo, SharedChannelRepo, SharedServerRepo, SharedConnectionRepo}, client_handler::ServerResponse, repository::{client_repository::ClientRepository, server_repository::ServerRepository, connection_repository::ConnectionRepository}, client_info::ClientInfo, connection_info::{ConnectionType, ConnectionInfo}, server_info::ServerInfo, utils::{bnfgenerator, bnfparser}};
 /*                    
                                 serverD
-                                /
+                                /  4
 serverA --- serverB --- serverC 
-                                \
-                                serverE
+    1           |           3   \
+                2              serverE
+                                   5
 */
     struct MockServer{
         name: String,
         receiver: Receiver<ServerResponse>,
-        con_id: u32,
+        con_id: usize,
     }
-   fn init() -> (Arc<Mutex<Server>>, MockServer, MockServer, ClientInfo,
+    struct MockClient{
+        client_info: ClientInfo,
+        receiver: Receiver<ServerResponse>,
+        con_id: usize,
+    }
+
+   fn init() -> (Arc<Mutex<Server>>, MockServer, MockServer, MockClient,
     SharedClientRepo,SharedChannelRepo, SharedServerRepo, SharedConnectionRepo){
     
     let mut client_repository_b = crate::server_app::repository::client_repository::client_vector::new();
@@ -159,14 +166,13 @@ serverA --- serverB --- serverC
     let mut connection_repository_b = crate::server_app::repository::connection_repository::connection_map::new();
     let mut server_repository_b = crate::server_app::repository::server_repository::server_map::new();
     
-
-    //Client from serverC
+    //Client1 from serverA
     let client1 = ClientInfo{
         filepath: "".to_string(),
         username: Some("USER1".to_string()),
         hostname: Some("123.456.789.100".to_string()),
-        servername: Some("serverC".to_string()),
-        adyacent_servername: Some("serverC".to_string()),
+        servername: Some("serverA".to_string()),
+        adyacent_servername: Some("serverA".to_string()),
         realname: Some("John Backus".to_string()),
         nickname: Some("user1".to_string()),
         receives_notices: false,
@@ -175,13 +181,111 @@ serverA --- serverB --- serverC
         sender_client: None,
         oper: true,
         active: true,
-        channels_joined: 1,
+        channels_joined: 0,
         away_msg: None,
         quit_msg: None,
         invisible: false,
     };
     client_repository_b.add_client(client1.clone());
+             
+    //Senders for Client2
+    let (sc2_send, sc2_recv): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
+    let sc2_send = Arc::new(Mutex::new(sc2_send));
+
+    //Client2 from serverB
+    let client2 = ClientInfo{
+        filepath: "".to_string(),
+        username: Some("USER2".to_string()),
+        hostname: Some("123.123.789.100".to_string()),
+        servername: Some("serverB".to_string()),
+        adyacent_servername: Some("serverB".to_string()),
+        realname: Some("Meryl Parker".to_string()),
+        nickname: Some("user2".to_string()),
+        receives_notices: false,
+        receives_wallops: false,
+        password: Some("pass".to_string()),
+        sender_client: Some(sc2_send.clone()),
+        oper: true,
+        active: true,
+        channels_joined: 0,
+        away_msg: None,
+        quit_msg: None,
+        invisible: false,
+    };
+    client_repository_b.add_client(client2.clone());
+   
+    let connection_id_client2 = connection_repository_b.add_connection(ConnectionInfo {
+         sender_client: sc2_send.clone(), 
+         con_type: ConnectionType::User, 
+         con_name: Some("user2".to_string()), 
+         con_pass: Some("pass".to_string()) });
+
+    //Client3 from serverC
+    let client3 = ClientInfo{
+        filepath: "".to_string(),
+        username: Some("USER3".to_string()),
+        hostname: Some("444.123.789.100".to_string()),
+        servername: Some("serverC".to_string()),
+        adyacent_servername: Some("serverC".to_string()),
+        realname: Some("Alice Backus".to_string()),
+        nickname: Some("user3".to_string()),
+        receives_notices: false,
+        receives_wallops: false,
+        password: Some("pass".to_string()),
+        sender_client: None,
+        oper: true,
+        active: true,
+        channels_joined: 0,
+        away_msg: None,
+        quit_msg: None,
+        invisible: false,
+    };
+    client_repository_b.add_client(client3.clone());
+
+    //Client4 from serverD
+    let client4 = ClientInfo{
+        filepath: "".to_string(),
+        username: Some("USER4".to_string()),
+        hostname: Some("123.456.223.100".to_string()),
+        servername: Some("serverD".to_string()),
+        adyacent_servername: Some("serverC".to_string()),
+        realname: Some("Peter Axe".to_string()),
+        nickname: Some("user4".to_string()),
+        receives_notices: false,
+        receives_wallops: false,
+        password: Some("pass".to_string()),
+        sender_client: None,
+        oper: true,
+        active: true,
+        channels_joined: 0,
+        away_msg: None,
+        quit_msg: None,
+        invisible: false,
+    };
+    client_repository_b.add_client(client4.clone());
     
+    //Client5 from serverE
+    let client5 = ClientInfo{
+        filepath: "".to_string(),
+        username: Some("USER5".to_string()),
+        hostname: Some("562.456.223.100".to_string()),
+        servername: Some("serverE".to_string()),
+        adyacent_servername: Some("serverC".to_string()),
+        realname: Some("Peter Jones".to_string()),
+        nickname: Some("user5".to_string()),
+        receives_notices: false,
+        receives_wallops: false,
+        password: Some("pass".to_string()),
+        sender_client: None,
+        oper: true,
+        active: true,
+        channels_joined: 0,
+        away_msg: None,
+        quit_msg: None,
+        invisible: false,
+    };
+    client_repository_b.add_client(client5.clone());
+
     //Senders for Mocks (serverA and serverC)
     let (bc_send, bc_recv): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
     let (ba_send, ba_recv): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
@@ -242,16 +346,23 @@ serverA --- serverB --- serverC
     let mock_sv_a = MockServer{
         name: "serverA".to_string(),
         receiver: ba_recv,
-        con_id: connection_a_id as u32,
+        con_id: connection_a_id,
     };
     let mock_sv_c = MockServer{
         name: "serverC".to_string(),
         receiver: bc_recv,
-        con_id: connection_c_id as u32,
+        con_id: connection_c_id,
     };
 
-    (server_b, mock_sv_a, mock_sv_c, client1, client_repository_b.clone(),
-    channel_repository_b.clone(), server_repository_b.clone(), connection_repository_b.clone())
+    let mock_c2 = MockClient{
+        client_info: client2,
+        receiver: sc2_recv,
+        con_id: connection_id_client2,
+    };
+
+    (server_b, mock_sv_a, mock_sv_c, mock_c2,
+        client_repository_b.clone(), channel_repository_b.clone(),
+        server_repository_b.clone(), connection_repository_b.clone())
 
    }
 
