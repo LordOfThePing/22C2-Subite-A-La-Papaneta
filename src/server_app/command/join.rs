@@ -12,6 +12,11 @@ use std::{
     any::Any,
     sync::{Arc, Mutex},
 };
+use std::sync::{RwLockReadGuard, RwLockWriteGuard};
+use crate::server_app::client_info::ClientInfo;
+use crate::server_app::repository::channel_repository::ThreadSafeChanRepo;
+use crate::server_app::repository::client_repository::ThreadSafeClientRepo;
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct Join {
     pub prefix: Option<String>,
@@ -46,6 +51,13 @@ impl CommandType for Join {
                 println!("###########################################################");
                 println!("{} has joined {:?}", user_nickname, self.channels);
                 println!("###########################################################");
+                let mut channels = channel_repository
+                    .write()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
+                let mut clients = client_repository
+                    .write()
+                    .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
+                let mut client = clients.get_client_mut_by_nickname(self.prefix.clone().unwrap())?;
 
                 for i in 0..self.channels.len() {
                     let key = if self.keys.is_empty() || self.keys.len() <= i {
@@ -53,41 +65,61 @@ impl CommandType for Join {
                     } else {
                         Some(self.keys[i].clone())
                     };
-                    results.extend(self.add_client_to_channel(
-                        client_repository.clone(),
-                        channel_repository.clone(),
-                        self.channels[i].clone(),
-                        key.clone(),
-                        user_nickname.clone(),
-                    )?);
+                    let c = channels.get_channel_mut_by_name(self.channels[i].clone());
+                    match c{
+                        Ok(channel) => {
+                            client.channels_joined += 1;
+                            channel.add_client(client);
+                        }
+                        Err(_) => {
+                            client.channels_joined += 1;
+                            let new_channel = Channel::new(self.channels[i].clone(), client, key);
+                            channels.add_channel(new_channel);
+                        }
+                    }
                 }
-
+                results.push(cr::ok());
                 (Ok(results),
                     bnfgenerator::join_msg(&user_nickname, self.channels.clone(), self.keys.clone())
                 )
             }
             ConnectionType::User => {
                 let mut results = vec![];
-
+                let mut could_join_channel = vec![];
+                let mut keys_of_succesful_joins = self.keys.clone();
                 for i in 0..self.channels.len() {
                     let key = if self.keys.is_empty() || self.keys.len() <= i {
                         None
                     } else {
                         Some(self.keys[i].clone())
                     };
-                    results.extend(self.add_client_to_channel(
+                    let (new_result, channel) = self.add_client_to_channel(
                         client_repository.clone(),
                         channel_repository.clone(),
                         self.channels[i].clone(),
                         key.clone(),
                         connection.con_name.clone().unwrap(),
-                    )?);
+                    );
+                    let nr = new_result?;
+                    results.extend(nr);
+                    match channel {
+                        Some(c) => {
+                            could_join_channel.push(c);
+                        }
+                        None => {
+                            if key.is_some(){
+                                keys_of_succesful_joins.remove(i);
+                            }
+                        }
+                    }
+
                 }
 
                 let user_nickname = connection.con_name.clone().unwrap();
-                
+                //Only broadcast when its a success
+                println!("COULD JOIN {:?} KEYS {:?}", could_join_channel.clone(), keys_of_succesful_joins.clone());
                 (Ok(results),
-                    bnfgenerator::join_msg(&user_nickname, self.channels.clone(), self.keys.clone()))
+                    bnfgenerator::join_msg(&user_nickname, could_join_channel, keys_of_succesful_joins))
                 
             }
         };
@@ -126,50 +158,66 @@ impl Join {
         channel_name: String,
         key: Option<String>,
         con_nick: String,
-    ) -> Result<Vec<CommandResult>, BiblicalError> {
+    ) -> (Result<Vec<CommandResult>, BiblicalError>, Option<String>) {
         let clients = client_repository
-            .read()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-        
-        let channel_limit = clients.get_max_channels_per_user();
-        
-        drop(clients);
-        
-        let mut clients = client_repository
             .write()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-        let client = clients.get_client_mut_by_nickname(con_nick)?;
-        
-        if client.channels_joined >= channel_limit {
-            return Ok(vec![cr::err_toomanychannels(channel_name)])
-        }
-
-
-        let mut channels = channel_repository
-            .write()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
-        let mut results = vec![];
-        match channels.get_channel_mut_by_name(channel_name.clone()) {
-            Ok(channel) => {
-                let aux = channel.join_client(client, key);
-                if aux == cr::ok() {
-                    client.channels_joined += 1;
-                    results.push(channel.show_topic(client.get_nickname().unwrap()));
-                    results.push(channel.list_nicknames());
-                } else {
-                    results.push(aux);
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") });
+        match clients {
+            Ok(mut client_lock) => {
+                let channel_limit = client_lock.get_max_channels_per_user();
+                let client = client_lock.get_client_mut_by_nickname(con_nick);
+                match client {
+                    Ok(client) => {
+                        if client.channels_joined >= channel_limit {
+                            return (Ok(vec![cr::err_toomanychannels(channel_name)]),None)
+                        }
+                        let mut channels = channel_repository
+                            .write()
+                            .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") });
+                        match channels{
+                            Ok(mut channels_lock) => {
+                                let mut results = vec![];
+                                let mut could_join = None;
+                                match channels_lock.get_channel_mut_by_name(channel_name.clone()) {
+                                    Ok(channel) => {
+                                        let aux = channel.join_client(client, key);
+                                        if aux == cr::ok() {
+                                            client.channels_joined += 1;
+                                            results.push(channel.show_topic(client.get_nickname().unwrap()));
+                                            results.push(channel.list_nicknames());
+                                            could_join = Some(channel.name.clone());
+                                        } else {
+                                            results.push(aux);
+                                        }
+                                    }
+                                    Err(_) => {
+                                        let new_channel = Channel::new(channel_name.clone(), client, key);
+                                        results.push(new_channel.show_topic(client.get_nickname().unwrap()));
+                                        results.push(new_channel.list_nicknames());
+                                        channels_lock.add_channel(new_channel);
+                                        could_join = Some(channel_name.clone());
+                                        client.channels_joined += 1;
+                                    }
+                                }
+                                (Ok(results), could_join)
+                            }
+                            Err(e) => {
+                                return (Err(e),None);
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        return (Err(e),None);
+                    }
                 }
+
             }
-            Err(_) => {
-                let new_channel = Channel::new(channel_name, client, key);
-                results.push(new_channel.show_topic(client.get_nickname().unwrap()));
-                results.push(new_channel.list_nicknames());
-                channels.add_channel(new_channel);
-                client.channels_joined += 1;
+            Err(e) => {
+                return (Err(e),None);
             }
         }
 
-        Ok(results)
+
     }
 }
 
@@ -364,12 +412,12 @@ fn join_msg_joins_channel_to_channel(){
     let mut join_msg = bnfparser::parse(":user1 JOIN &channel1".to_string()).unwrap();    
     assert_eq!(
         join_msg.set_connection(sv2_id)
-            .execute(Arc::new(Mutex::new(server)), connection_repository, client_repository.clone(), channel_repository, server_repository).unwrap(),
-            vec![cr::rpl_notopic("&channel1".to_string()), cr::rpl_namreply("&channel1".to_string(), vec!["user1".to_string()])]
-    ); 
-
-    
-
+            .execute(Arc::new(Mutex::new(server)), connection_repository, client_repository.clone(), channel_repository.clone(), server_repository).unwrap(),
+            vec![cr::ok()]
+    );
+    let binding = channel_repository.read().unwrap();
+    let chan = binding.get_channel_by_name("&channel1".to_string()).unwrap();;
+    assert!(chan.user_in_channel("user1".to_string()))
 }
 
 

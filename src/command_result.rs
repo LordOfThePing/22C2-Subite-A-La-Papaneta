@@ -533,4 +533,9 @@ impl CommandResult {
     pub fn is_ok(&self) -> bool {
         self.code == ok().code 
     }
+    pub fn is_err(&self) -> bool {
+        let error_codes:Vec<u32> = vec![800,900,901,902,903,904,475,407,474,443,404,413,473,491,464,476,403,461,495,496,412,
+        401,499,498,436,432,462,472,482,501,411,442,481,467,414,405,433,471,431,421,800];
+        error_codes.contains(&self.code)
+    }
 }
