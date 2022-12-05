@@ -174,6 +174,8 @@ fn invite_msg_user_receives_invitation(){
         invisible: false,
         adyacent_servername: None,
     };
+    let (sc_sender_2, sc_receiver_2): (Sender<ServerResponse>, Receiver<ServerResponse>)
+        = std::sync::mpsc::channel();
     let client2 = ClientInfo{
         filepath: "".to_string(),
         username: Some("USER2".to_string()),
@@ -184,7 +186,7 @@ fn invite_msg_user_receives_invitation(){
         receives_notices: false,
         receives_wallops: false,
         password: Some("password".to_string()),
-        sender_client: None,
+        sender_client: Some(Arc::new(Mutex::new(sc_sender_2.clone()))),
         oper: true,
         active: true,
         channels_joined: 1,
@@ -209,10 +211,19 @@ fn invite_msg_user_receives_invitation(){
     let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
         = std::sync::mpsc::channel();
 
+
+
     let connection_id = connection_repository.add_connection(ConnectionInfo{
         sender_client: Arc::new(Mutex::new(sc_sender)),
         con_type: ConnectionType::User,
         con_name: Some("user1".to_string()),
+        con_pass: None,
+    });
+
+    let connection_id_2 = connection_repository.add_connection(ConnectionInfo{
+        sender_client: Arc::new(Mutex::new(sc_sender_2)),
+        con_type: ConnectionType::User,
+        con_name: Some("user2".to_string()),
         con_pass: None,
     });
 
@@ -234,9 +245,9 @@ fn invite_msg_user_receives_invitation(){
         name_server_principal: None,
     }; 
     
-    let mut away_msg = bnfparser::parse("INVITE user2 #channel1".to_string()).unwrap();    
+    let mut inv_msg = bnfparser::parse("INVITE user2 #channel1".to_string()).unwrap();
     assert_eq!(
-        away_msg.set_connection(connection_id)
+        inv_msg.set_connection(connection_id)
             .execute(Arc::new(Mutex::new(server)), 
                                 connection_repository,  
                                 client_repository.clone(),  
@@ -249,6 +260,8 @@ fn invite_msg_user_receives_invitation(){
         channel_repository.write().unwrap().get_channel_mut_by_name("#channel1".to_string()).unwrap()
             .join_client(&client2, Some("testKey".to_string()))
     );
-    
+
+    assert_eq!(sc_receiver_2.recv().unwrap(),
+                ServerResponse::Result(vec![cr::rpl_youwereinvited("#channel1".to_string(), "user1".to_string())]));
 
 }
