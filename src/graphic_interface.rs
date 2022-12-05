@@ -393,10 +393,26 @@ fn on_activate(app: &Application) {
                         let message = match message_command.len() {
                             1 => message_command[0].clone(),
                             _ => {
-                                let channels_to_join = tokenizer(message_command[1].clone(), ',');
-                                for channel in channels_to_join {
-                                    client.add_trying_to_join_channel(channel);
+                                let idx = message_command[1].find(' ');
+                                println!("{:?}",&message_command[1]);
+                                match idx{
+                                    Some(i) => {
+                                        let desc = &message_command[1].as_str()[..i];
+                                        println!("{:?}",desc);
+                                        let channels_to_join = tokenizer(desc.to_string(), ',');
+                                        for channel in channels_to_join {
+                                            client.add_trying_to_join_channel(channel);
+                                        }
+                                    }
+                                    None => {
+                                        let channels_to_join = tokenizer(message_command[1].clone(), ',');
+                                        for channel in channels_to_join {
+                                            client.add_trying_to_join_channel(channel);
+                                        }
+
+                                    }
                                 }
+                                println!("{} {}", &message_command[0], &message_command[1]);
                                 format!("{} {}", message_command[0], message_command[1])
                             }
                         };

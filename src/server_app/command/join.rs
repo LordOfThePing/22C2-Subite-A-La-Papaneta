@@ -118,6 +118,9 @@ impl CommandType for Join {
                 let user_nickname = connection.con_name.clone().unwrap();
                 //Only broadcast when its a success
                 println!("COULD JOIN {:?} KEYS {:?}", could_join_channel.clone(), keys_of_succesful_joins.clone());
+                if could_join_channel.is_empty(){
+                    return Ok(results);
+                }
                 (Ok(results),
                     bnfgenerator::join_msg(&user_nickname, could_join_channel, keys_of_succesful_joins))
                 

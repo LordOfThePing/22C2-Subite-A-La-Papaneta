@@ -408,13 +408,13 @@ fn get_records_for_client(client: &ClientInfo) -> Vec<String>{
 
     //Oper Priv
     if client.oper{
-        let oper_msg = bnfgenerator::user_mode_msg("", &client.get_nickname().unwrap(), "+o");
+        let oper_msg = bnfgenerator::user_mode_msg(&client.get_nickname().unwrap(), &client.get_nickname().unwrap(), "+o");
         records.push(oper_msg);
     }
 
     //Visibility
     if client.invisible{
-        let invis_msg = bnfgenerator::user_mode_msg("", &client.get_nickname().unwrap(), "+i");
+        let invis_msg = bnfgenerator::user_mode_msg(&client.get_nickname().unwrap(), &client.get_nickname().unwrap(), "+i");
         records.push(invis_msg);
     }
     

@@ -118,14 +118,14 @@ pub fn invite_msg(prefix: &str, nickname: &str, channel:&str) -> String {
 pub fn join_msg(prefix: &str, channels: Vec<String>, keys: Vec<String>) -> String {
     let mut ret = match prefix.len() {
         0 => "JOIN".to_string(),
-        _ => format!(":{prefix} JOIN"),
+        _ => format!(":{prefix} JOIN "),
     };
 
     for (i, str) in channels.iter().enumerate(){
         if i != 0 {
             ret += ","
         }
-        ret = ret + " " + str.as_str()
+        ret = ret + str.as_str()
     }
 
     for (i, str) in keys.iter().enumerate(){
