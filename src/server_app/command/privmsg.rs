@@ -53,7 +53,7 @@ impl CommandType for PrivMsg {
         let mut results = vec![];
         for receiver in &self.receivers {
             if channel::is_channel(receiver.clone()) {
-                let result = self.handle_message_to_channel(
+                let result = PrivMsg::handle_message_to_channel(
                     client_repository.clone(),
                     channel_repository.clone(),
                     server_repository.clone(),
@@ -64,7 +64,7 @@ impl CommandType for PrivMsg {
                 )?;
                 results.push(result);
             } else {
-                let result = self.handle_message_to_client(
+                let result = PrivMsg::handle_message_to_client(
                     client_repository.clone(),
                     server_repository.clone(),
                     receiver.clone(),
@@ -89,7 +89,6 @@ impl CommandType for PrivMsg {
 
 impl PrivMsg {
     fn handle_message_to_channel(
-        &self,
         client_repository: SharedClientRepo,
         channel_repository: SharedChannelRepo,
         server_repo:SharedServerRepo,
@@ -125,7 +124,7 @@ impl PrivMsg {
                     }else{
                         //Si entro aca significa que el usuario del channel esta en nuestro server
                         if nickname != sender_nick {
-                            self.handle_message_to_client(
+                            PrivMsg::handle_message_to_client(
                                 client_repository.clone(),
                                 server_repo.clone(),
                                 nickname.clone(),
@@ -160,7 +159,6 @@ impl PrivMsg {
     }
 
     fn handle_message_to_client(
-        &self,
         client_repository: SharedClientRepo,
         server_repo: SharedServerRepo,
         addressee_nick: String,
@@ -176,10 +174,10 @@ impl PrivMsg {
             Err(_) => Ok(cr::err_nosuchnick(addressee_nick)),
             Ok(client) => {
                 if client.get_away_msg().is_none() {
-                    self.send_message_to_client(client, message, sender_nick, channel_name, server_repo)?;
+                    PrivMsg::send_message_to_client(client, message, sender_nick, channel_name, server_repo)?;
                     Ok(cr::ok())
                 } else {
-                    self.send_message_to_client(client, message, sender_nick, channel_name, server_repo)?;
+                    PrivMsg::send_message_to_client(client, message, sender_nick, channel_name, server_repo)?;
                     Ok(cr::rpl_away(addressee_nick, client.get_away_msg().unwrap()))
                 }
             }
@@ -187,7 +185,6 @@ impl PrivMsg {
     }
 
     fn send_message_to_client(
-        &self,
         client: &ClientInfo,
         msg: String,
         sender_nick: String,
