@@ -1,3 +1,4 @@
+//! Handling of the client's message-sending and response-receiving
 use crate::command_result::CommandResult;
 use std::{
     io::Error,

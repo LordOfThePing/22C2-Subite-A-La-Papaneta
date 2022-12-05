@@ -1,3 +1,6 @@
+//! By default the handling of the client is done concurrently by two threads.
+//! One thread handles the input of a client and sends it through the pipe that leads to the server said client is connected to,
+//! and the other interprets the response send by the server as a consequence of a command request.
 use std::{
     io::{BufRead, BufReader, Error, Write},
     net::TcpStream,

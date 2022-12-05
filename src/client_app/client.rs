@@ -1,5 +1,3 @@
-//! Se conecta mediante TCP a la dirección asignada por argv.
-//! Lee lineas desde stdin y las manda mediante el socket.
 use super::client_view_controller::ClientViewController;
 use super::observer::Observer;
 use crate::client_app::channel::Channel;
