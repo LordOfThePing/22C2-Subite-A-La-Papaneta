@@ -1,3 +1,4 @@
+//! Events that happen during the execution of the ClientApp; the GUI has to handle them.
 pub enum Event {
     UiConnectButtonClicked(String),
     UiSendMessageButtonClicked(String),

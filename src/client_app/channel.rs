@@ -1,3 +1,4 @@
+//! Models the channel from an user's perspective
 pub struct Channel {
     pub name: String,
     pub log: Vec<String>, //Podria cambiar en el futuro
