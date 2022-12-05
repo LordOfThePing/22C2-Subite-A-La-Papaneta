@@ -389,6 +389,7 @@ serverA --- serverB --- serverC
 
     }
 
+    #[test]
     fn quit_works_if_sent_by_sv(){
         let (mut server_b, mut mock_sv_a, mut mock_sv_c, 
             mut mock_c2, mut client_r, mut channel_r, 
@@ -396,14 +397,29 @@ serverA --- serverB --- serverC
         
         assert!(&client_r.read().unwrap().get_client_by_nickname("user2".to_string()).unwrap().active);
 
-        let mut quit_msg = bnfparser::parse("QUIT :playing badmington".to_string()).unwrap();
+        let mut quit_msg = bnfparser::parse(":user2 QUIT :playing badmington".to_string()).unwrap();
         quit_msg.set_connection(mock_sv_c.con_id).execute(server_b,
-            conn_r, client_r.clone(), channel_r, server_r).unwrap();
+            conn_r.clone(), client_r.clone(), channel_r, server_r).unwrap();
         
         assert!(!client_r.read().unwrap().get_client_by_nickname("user2".to_string()).unwrap().active);
-
+    }
+    
+    #[test]
+    fn quit_works_if_sent_by_failing_sv(){
+        let (mut server_b, mut mock_sv_a, mut mock_sv_c, 
+            mut mock_c2, mut client_r, mut channel_r, 
+            mut server_r, mut conn_r) = init();
+        
+        assert!(&conn_r.read().unwrap().get_connection_by_id(mock_sv_c.con_id).is_ok());
+        
+        let mut quit_msg = bnfparser::parse("QUIT :Connection Error".to_string()).unwrap();
+        quit_msg.set_connection(mock_sv_c.con_id).execute(server_b,
+            conn_r.clone(), client_r, channel_r, server_r).unwrap();
+            
+        assert!(conn_r.read().unwrap().get_connection_by_id(mock_sv_c.con_id).is_err());
     }
 
+    #[test]
     fn quit_broadcasts_message(){
         let (mut server_b, mut mock_sv_a, mut mock_sv_c, 
             mut mock_c2, mut client_r, mut channel_r, 
@@ -411,19 +427,19 @@ serverA --- serverB --- serverC
         
         assert!(&client_r.read().unwrap().get_client_by_nickname("user2".to_string()).unwrap().active);
 
-        let mut quit_msg = bnfparser::parse("QUIT :playing badmington".to_string()).unwrap();
+        let mut quit_msg = bnfparser::parse(":user2 QUIT :playing badmington".to_string()).unwrap();
         quit_msg.set_connection(mock_sv_c.con_id).execute(server_b,
             conn_r, client_r.clone(), channel_r, server_r).unwrap();
         
         let recv_by_a = mock_sv_a.receiver.recv().unwrap();
         assert_eq!(
             recv_by_a,
-            ServerResponse::Message(":user2 QUIT :playing badmington".to_string())
+            ServerResponse::Message(":user2 QUIT :playing badmington\n".to_string())
         );
         let recv_by_c = mock_sv_c.receiver.recv().unwrap();
         assert_eq!(
             recv_by_c,
-            ServerResponse::Message(":user2 QUIT :playing badmington".to_string())
+            ServerResponse::Message(":user2 QUIT :playing badmington\n".to_string())
         );
         
         
