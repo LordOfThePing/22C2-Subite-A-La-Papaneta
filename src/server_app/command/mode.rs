@@ -72,7 +72,11 @@ impl CommandType for ChannelMode {
                     Some(a) => a,
                     None => "",
                 };
-                (Ok(results), bnfgenerator::channel_mode_msg(self.prefix.clone().unwrap(), &self.channel_name, &flag_arg, arg))
+                let pref = match &self.prefix{
+                    None=> "".to_string(),
+                    Some(p) => p.clone(),
+                };
+                (Ok(results), bnfgenerator::channel_mode_msg(pref, &self.channel_name, &flag_arg, arg))
             }
             ConnectionType::User => {
                 let mut channel_repository = channel_repository
