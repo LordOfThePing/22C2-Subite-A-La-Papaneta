@@ -129,7 +129,7 @@ impl Server {
         let client_repository = self.clients.clone();
         let connection_repository = self.connections.clone();
         let connection_repository_aux = Arc::clone(&connection_repository);
-        let pool = ThreadPool::new(self.num_of_workers)?;
+        let mut pool = ThreadPool::new(self.num_of_workers)?;
         let channel_repository = self.channels.clone();
         let server_repository = self.servers_connected.clone();
         let address = self.addresses[0].clone();
@@ -228,7 +228,7 @@ impl Server {
             let client_repo_aux = Arc::clone(&client_repository);
             let channel_repo_aux = Arc::clone(&channel_repository);
             let server_repo_aux = Arc::clone(&server_repository);
-            pool.execute(move || -> Result<(), BiblicalError> {
+            if let Err(err) = pool.execute(move || -> Result<(), BiblicalError> {
                 let mut sv_expects_response = false;
                 let command_obj = bnfparser::parse(cmd.clone());
                 let results = match command_obj {
@@ -241,9 +241,9 @@ impl Server {
                             client_repo_aux.clone(),
                             channel_repo_aux.clone(),
                             server_repo_aux.clone(),
-                        )
+                        )?
                     }
-                    Err(parsing_error) => Ok(vec![parsing_error]),
+                    Err(parsing_error) => vec![parsing_error],
                 };
                 
                 let connection_repository = connect_repo_aux.read()
@@ -262,12 +262,15 @@ impl Server {
                     let sender = connection.sender_client.lock()
                         .map_err(|err| -> BE { BE::new(err, "Poisoned Sender Client") })?;
                 
-                    sender.send(ServerResponse::Result(results?))
+                    sender.send(ServerResponse::Result(results))
                         .map_err(|err| -> BE { BE::new(err, "Error sending via channel") })?;
                 }
 
                 Ok(())
-            })?;
+            }){
+                pool.shutdown();
+                return Err(err);
+            }
         }
         Ok(())
     }
