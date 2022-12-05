@@ -1,4 +1,4 @@
-
+    //! Mocks and Setups for testing
     use std::sync::{mpsc::{Receiver, Sender}, Arc, Mutex, RwLock};
 
     use crate::server_app::{server_lib::{Server, SharedClientRepo, SharedChannelRepo, SharedServerRepo, SharedConnectionRepo}, client_handler::ServerResponse, repository::{client_repository::ClientRepository, server_repository::ServerRepository, connection_repository::ConnectionRepository}, client_info::ClientInfo, connection_info::{ConnectionType, ConnectionInfo}, server_info::ServerInfo};
