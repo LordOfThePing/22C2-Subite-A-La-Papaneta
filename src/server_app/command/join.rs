@@ -3,21 +3,11 @@ use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
 use crate::server_app::channel::Channel;
 use crate::server_app::client_handler::ServerResponse;
-
-use crate::server_app::client_info::ClientInfo;
-use crate::server_app::command::server;
-use crate::server_app::connection_info::{ConnectionType, ConnectionInfo};
-use crate::server_app::repository::channel_repository::ChannelRepository;
-use crate::server_app::repository::client_repository::ClientRepository;
-use crate::server_app::repository::connection_repository::ConnectionRepository;
-use crate::server_app::repository::server_repository::ServerRepository;
-use crate::server_app::server_info::ServerInfo;
+use crate::server_app::connection_info::{ConnectionType};
 use crate::server_app::server_lib::{
     Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
 };
-use crate::server_app::utils::{bnfgenerator, bnfparser};
-use std::sync::RwLock;
-use std::sync::mpsc::{Sender, Receiver};
+use crate::server_app::utils::{bnfgenerator};
 use std::{
     any::Any,
     sync::{Arc, Mutex},
@@ -186,6 +176,13 @@ impl Join {
 
 #[test]
 fn join_msg_joins_client_to_channel(){
+    use crate::server_app::client_info::ClientInfo;
+    use crate::server_app::connection_info::ConnectionInfo;
+    use crate::server_app::repository::client_repository::ClientRepository;
+    use crate::server_app::repository::connection_repository::ConnectionRepository;
+    use std::sync::RwLock;
+    use crate::server_app::utils::bnfparser;
+    use std::sync::mpsc::{Receiver, Sender};
     let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
     let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
     let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
@@ -259,6 +256,16 @@ fn join_msg_joins_client_to_channel(){
 
 #[test]
 fn join_msg_broadcasts_to_adyacent_svs(){
+    use crate::server_app::client_info::ClientInfo;
+    use crate::server_app::connection_info::ConnectionInfo;
+    use crate::server_app::repository::client_repository::ClientRepository;
+    use crate::server_app::repository::connection_repository::ConnectionRepository;
+    use std::sync::RwLock;
+    use crate::server_app::utils::bnfparser;
+    use std::sync::mpsc::{Receiver, Sender};
+    use crate::server_app::repository::server_repository::ServerRepository;
+    use crate::server_app::server_info::ServerInfo;
+    
     let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
     let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
     let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
