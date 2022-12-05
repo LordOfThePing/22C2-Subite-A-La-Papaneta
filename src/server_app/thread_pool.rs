@@ -1,7 +1,6 @@
 use crate::server_app::biblical_error::{BiblicalError, BiblicalError as BE, CustomError};
-use std::any::Any;
 use std::sync::{mpsc, Arc, Mutex};
-use std::thread::{self, JoinHandle};
+use std::thread::{self};
 
 pub struct ThreadPool {
     workers: Vec<Worker>,
@@ -30,7 +29,7 @@ impl ThreadPool {
         }
 
         Ok(ThreadPool {
-            workers: workers,
+            workers,
             sender,
         })
     }
@@ -63,7 +62,7 @@ impl ThreadPool {
             if self.sender.send(Msg::Halt).is_err(){};
         }
         for worker in self.workers{
-            worker.thread.join();
+            if worker.thread.join().is_err() {}
         }
     }
 }
@@ -98,7 +97,7 @@ impl Worker {
 
         Worker {
             _id: id,
-            thread: thread,
+            thread,
         }
     }
 }

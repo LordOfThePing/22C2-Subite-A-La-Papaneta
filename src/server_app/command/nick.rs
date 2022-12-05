@@ -43,7 +43,7 @@ impl CommandType for Nick {
                     }
                     Some(_) => {
                         //Fijarme si en client info no existe ya el nickname
-                        let mut clients = client_repository
+                        let clients = client_repository
                             .read()
                             .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
                         if clients.get_client_by_nickname(self.nickname.clone()).is_ok(){
