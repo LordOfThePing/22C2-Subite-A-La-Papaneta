@@ -1,5 +1,4 @@
-//! Se conecta mediante TCP a la dirección asignada por argv.
-//! Lee lineas desde stdin y las manda mediante el socket.
+//! Models the connection of a server to a client.
 use super::client_view_controller::ClientViewController;
 use super::observer::Observer;
 use crate::client_app::channel::Channel;
@@ -13,6 +12,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{env, thread};
 
+///Its main methods are connection and listen
 pub struct Client {
     // username: String,
     // nickname: String,
@@ -37,6 +37,7 @@ impl Client {
             channels_trying_to_join: vec![]
         }
     }
+    /// Connects the client to a socket in the ip received
     pub fn connect(&mut self, server_ip: String) -> Result<(), Error> {
         let socket = TcpStream::connect(&server_ip)?;
         self.socket = Some(socket);
@@ -164,6 +165,8 @@ impl Client {
             Some(c) => Some(c.get_log()),
         }
     }
+    /// Listens for messages in the connection to the server. When a message is received from the server,
+    /// it is sent to the client view controller to be handled.
     pub fn listen(
         &self,
         wrapped_observer: Arc<Mutex<ClientViewController>>,

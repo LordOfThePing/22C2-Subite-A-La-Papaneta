@@ -1,3 +1,4 @@
+//! Structure to load and later validate a connection to a server
 use crate::server_app::client_handler::ServerResponse;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
@@ -19,6 +20,13 @@ pub enum ConnectionType {
 //O rebrodcastear mensajes en caso de que sea un server.
 
 impl ConnectionInfo {
+    /// To create a connection you need the sender side of the pipe of the server it connects to.
+    ///
+    /// This will eventually be used by the server to sender ServerResponses through it.
+    ///
+    /// A connection is created with the NotLogged type
+    ///
+    /// which will be changed when a server or user registers
     pub fn new(sender_client: Sender<ServerResponse>) -> ConnectionInfo {
         ConnectionInfo {
             sender_client: Arc::new(Mutex::new(sender_client)),

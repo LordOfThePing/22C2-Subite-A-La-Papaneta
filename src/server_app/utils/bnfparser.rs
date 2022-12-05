@@ -1,3 +1,4 @@
+//! parser for IRC commands in BNF format
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::channel::is_channel;
 use crate::server_app::command::away::Away;
@@ -25,6 +26,11 @@ use invite::Invite;
 
 use super::tokenizer;
 
+/// Receives a String and tries to parse it as an IRC command
+///
+/// If its a valid command, the corresponding Command structure is returned, wrapped by Ok()
+///
+/// If not, an error indicating what makes it invalid is returned, wrapped by Err()
 pub fn parse(line: String) -> Result<Command, CommandResult> {
     let mut tokens = tokenizer(line, ' ');
 

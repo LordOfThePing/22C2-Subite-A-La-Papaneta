@@ -1,8 +1,11 @@
+//! Middle man between the GUI and the client
 use super::observer::Observer;
 
 use super::events::Event;
 use gtk::glib;
 
+/// It receives messages from the client that it re-sent from the server. Then it parses them and sends
+/// an event to the GUI to be handled.
 pub struct ClientViewController {
     pipe: glib::Sender<Event>,
 }

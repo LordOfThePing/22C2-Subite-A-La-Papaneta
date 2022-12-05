@@ -1,3 +1,4 @@
+//! Necessary elements and structures for the execution of a server
 pub mod biblical_error;
 pub mod channel;
 pub mod client_handler;

@@ -1,3 +1,4 @@
+//! Default implementation of the ServerFactory Trait
 use std::sync::RwLock;
 use std::{fs::read_to_string, sync::Arc};
 
@@ -12,6 +13,7 @@ use crate::server_app::{
 pub struct DefaultServerFactory {}
 
 impl ServerFactory for DefaultServerFactory {
+    ///Requirements specified in the function create_server() for Trait ServerFactory
     fn create_server(
         &self,
         file_path: String,

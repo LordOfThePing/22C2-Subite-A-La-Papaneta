@@ -1,3 +1,4 @@
+//! Factory to create and setup a server from the needed repositories and its config-file
 use crate::server_app::repository::server_repository::ServerRepository;
 use std::sync::{Arc, RwLock};
 
@@ -11,7 +12,13 @@ use super::{
 
 pub mod default_server_factory;
 
+/// Generic Trait
 pub trait ServerFactory {
+    ///To properly create a server u need:
+    ///
+    /// -The path of the desired config file
+    ///
+    /// -The repositories of the structures the server needs to keep track of
     fn create_server(
         &self,
         filepath: String,

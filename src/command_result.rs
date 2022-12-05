@@ -1,3 +1,4 @@
+//! Command Results according to the IRC protocol
 use std::fmt::Display;
 
 pub fn ok() -> CommandResult {
