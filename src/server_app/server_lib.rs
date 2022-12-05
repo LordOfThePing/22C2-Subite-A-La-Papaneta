@@ -288,33 +288,6 @@ impl Server {
                 
         Ok(cr::end_connection())
     }
-    
-    pub fn quit_server(
-        &mut self,
-        servername: String,
-        reason: String,
-    ) -> Result<CommandResult, BiblicalError> {
-        let client_r_lock = self.clients.read()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-        
-        let clients_from_peer_sv  = client_r_lock.get_clients_by_servername(servername.clone());
-        let nicknames_from_clients: Vec<String> = clients_from_peer_sv
-                                                    .filter_map(|c| c.get_nickname())
-                                                    .collect();
-        drop(client_r_lock);
-
-        for nickname in nicknames_from_clients{
-            println!("S");
-            self.quit_user(nickname, "Server Disconnected: ".to_string() + &reason)?;
-        }
-
-        let mut server_r_lock = self.servers_connected.write()
-            .map_err(|err| -> BE { BE::new(err, "Poisoned Server Repository") })?;
-        
-        server_r_lock.remove_by_name(servername)?;
-        
-        Ok(cr::end_connection())
-    }
 
     pub fn remove_client_from_channel(
         &mut self,
@@ -546,163 +519,167 @@ fn forge_mode_combination(channel: &Channel) -> Option<String>{
     }
 
 }
-/* 
-#[test]
-fn get_records_for_client_works(){
-    let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
-    let mut channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
-    let connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
-    let server_repository = crate::server_app::repository::server_repository::server_map::new();
-    
-    let client1 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("USER1".to_string()),
-        hostname: Some("123.456.789.100".to_string()),
-        servername: Some("TestServer".to_string()),
-        adyacent_servername: None,
-        realname: Some("John Backus".to_string()),
-        nickname: Some("user1".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: false,
-        active: true,
-        channels_joined: 1,
-        away_msg: None,
-        quit_msg: None,
-        invisible: false,
-    };
+#[cfg(test)]
+mod test{
+    use std::sync::{Arc, RwLock};
+    use crate::{server_app::{client_info::{ ClientInfo}, server_lib::{SharedClientRepo, SharedChannelRepo, SharedConnectionRepo, SharedServerRepo, Server}, channel::Channel, repository::{channel_repository::ChannelRepository, client_repository::ClientRepository}}};
 
-    let client2 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("USER2".to_string()),
-        hostname: Some("123.456.789.102".to_string()),
-        servername: Some("TestServer".to_string()),
-        adyacent_servername: None,
-        realname: Some("John Travolta".to_string()),
-        nickname: Some("user2".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: false,
-        active: true,
-        channels_joined: 1,
-        away_msg: None,
-        quit_msg: None,
-        invisible: true,
-    };
-
-    let client3 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("USER3".to_string()),
-        hostname: Some("123.456.400.100".to_string()),
-        servername: Some("TestServer2".to_string()),
-        adyacent_servername: None,
-        realname: Some("Peter Pan".to_string()),
-        nickname: Some("user3".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: false,
-        active: true,
-        channels_joined: 1,
-        away_msg: Some("Out for lunch".to_string()),
-        quit_msg: None,
-        invisible: false,
-    };
-
-    let client4 = ClientInfo{
-        filepath: "".to_string(),
-        username: Some("USER4".to_string()),
-        hostname: Some("123.456.333.100".to_string()),
-        servername: Some("TestServer".to_string()),
-        adyacent_servername: None,
-        realname: Some("Mary Hill".to_string()),
-        nickname: Some("user4".to_string()),
-        receives_notices: false,
-        receives_wallops: false,
-        password: Some("pass".to_string()),
-        sender_client: None,
-        oper: true,
-        active: true,
-        channels_joined: 1,
-        away_msg: None,
-        quit_msg: None,
-        invisible: false,
-    };
-
-    client_repository.add_client(client1.clone());
-    client_repository.add_client(client2.clone());
-    client_repository.add_client(client3.clone());
-    client_repository.add_client(client4);
-
-    let mut channel1 = Channel::new("#channel1".to_string(), &client1, Some("testKey".to_string()));
-    channel1.add_client(&client2);
-    channel1.add_client(&client3);
-    channel1.add_oper("user2".to_string());
-    channel1.update_mode('+', 'l', Some("20".to_string())); //20 people limit
-    channel1.update_mode('+', 't', Some("20".to_string())); //20 people limit
-    channel1.update_mode('+', 'p', None);   //private
-    channel1.update_mode('+', 'b', Some("peter".to_string())); //bankmask
-    channel1.update_mode('+', 'v', Some("user3".to_string())); //talking permission
-    channel1.set_topic(Some("test-topic".to_string()), "user1".to_string());  //topic
-
-    channel_repository.add_channel(channel1);
-
-    let client_repository: SharedClientRepo = Arc::new(RwLock::new(Box::new(client_repository)));
-    let channel_repository: SharedChannelRepo = Arc::new(RwLock::new(Box::new(channel_repository)));
-    let connection_repository: SharedConnectionRepo = Arc::new(RwLock::new(Box::new(connection_repository)));
-    let server_repository: SharedServerRepo = Arc::new(RwLock::new(Box::new(server_repository)));
-
-    let server = Server {
-        addresses: vec![String::from("0.0.0.0")],
-        clients: client_repository,
-        channels: channel_repository,
-        connections: connection_repository,
-        servers_connected: server_repository,
-        num_of_workers: 4,
-        password_to_connect: None,
-        server_principal: None,
-        servername: String::from("TestServer"),
-        name_server_principal: None,
-    };
-
-    let records = server.get_all_records();
-    
-    println!("RECORDS");
-    for r in records.clone(){
-        println!("{r}");
-    }
-    println!("END OF RECORDS");
-
-    //User Online
-    assert!(records.contains(&":user1 USER USER1 123.456.789.100 TestServer :John Backus\n".to_string()));
-    assert!(records.contains(&":user3 USER USER3 123.456.400.100 TestServer2 :Peter Pan\n".to_string()));
-    assert!(records.contains(&":user4 USER USER4 123.456.333.100 TestServer :Mary Hill\n".to_string()));
-    assert!(records.contains(&":user2 USER USER2 123.456.789.102 TestServer :John Travolta\n".to_string()));
+    #[test]
+    fn get_records_for_client_works(){
+        let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
+        let mut channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
+        let connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
+        let server_repository = crate::server_app::repository::server_repository::server_map::new();
         
-    //Channels
-    assert!(records.contains(&":user1 JOIN #channel1 testKey\n".to_string()));
-    assert!(records.contains(&":user2 JOIN #channel1 testKey\n".to_string()));
-    assert!(records.contains(&":user3 JOIN #channel1 testKey\n".to_string()));
-    
-    //User Modes
-    assert!(records.contains(&":user3 AWAY :Out for lunch\n".to_string()));
-    assert!(records.contains(&"MODE user2 +i\n".to_string()));
-    assert!(records.contains(&"MODE user4 +o\n".to_string()));
+        let client1 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER1".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("TestServer".to_string()),
+            adyacent_servername: None,
+            realname: Some("John Backus".to_string()),
+            nickname: Some("user1".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: false,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+        };
 
-    //Channel Topic
-    assert!(records.contains(&":user1 TOPIC #channel1 test-topic\n".to_string()));
-    
-    //Channels Modes
-    assert!(records.contains(&"MODE #channel1 +o user1\n".to_string()));
-    assert!(records.contains(&"MODE #channel1 +o user2\n".to_string()));
-    assert!(records.contains(&"MODE #channel1 +pt\n".to_string()));
-    assert!(records.contains(&"MODE #channel1 +l 20\n".to_string()));
-    assert!(records.contains(&"MODE #channel1 +b peter\n".to_string()));
-    assert!(records.contains(&"MODE #channel1 +v user3\n".to_string()));
+        let client2 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER2".to_string()),
+            hostname: Some("123.456.789.102".to_string()),
+            servername: Some("TestServer".to_string()),
+            adyacent_servername: None,
+            realname: Some("John Travolta".to_string()),
+            nickname: Some("user2".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: false,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: true,
+        };
+
+        let client3 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER3".to_string()),
+            hostname: Some("123.456.400.100".to_string()),
+            servername: Some("TestServer2".to_string()),
+            adyacent_servername: None,
+            realname: Some("Peter Pan".to_string()),
+            nickname: Some("user3".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: false,
+            active: true,
+            channels_joined: 1,
+            away_msg: Some("Out for lunch".to_string()),
+            quit_msg: None,
+            invisible: false,
+        };
+
+        let client4 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER4".to_string()),
+            hostname: Some("123.456.333.100".to_string()),
+            servername: Some("TestServer".to_string()),
+            adyacent_servername: None,
+            realname: Some("Mary Hill".to_string()),
+            nickname: Some("user4".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+        };
+
+        client_repository.add_client(client1.clone());
+        client_repository.add_client(client2.clone());
+        client_repository.add_client(client3.clone());
+        client_repository.add_client(client4);
+
+        let mut channel1 = Channel::new("#channel1".to_string(), &client1, Some("testKey".to_string()));
+        channel1.add_client(&client2);
+        channel1.add_client(&client3);
+        channel1.add_oper("user2".to_string());
+        channel1.update_mode('+', 'l', Some("20".to_string())); //20 people limit
+        channel1.update_mode('+', 't', Some("20".to_string())); //20 people limit
+        channel1.update_mode('+', 'p', None);   //private
+        channel1.update_mode('+', 'b', Some("peter".to_string())); //bankmask
+        channel1.update_mode('+', 'v', Some("user3".to_string())); //talking permission
+        channel1.set_topic(Some("test-topic".to_string()), "user1".to_string());  //topic
+
+        channel_repository.add_channel(channel1);
+
+        let client_repository: SharedClientRepo = Arc::new(RwLock::new(Box::new(client_repository)));
+        let channel_repository: SharedChannelRepo = Arc::new(RwLock::new(Box::new(channel_repository)));
+        let connection_repository: SharedConnectionRepo = Arc::new(RwLock::new(Box::new(connection_repository)));
+        let server_repository: SharedServerRepo = Arc::new(RwLock::new(Box::new(server_repository)));
+
+        let server = Server {
+            addresses: vec![String::from("0.0.0.0")],
+            clients: client_repository,
+            channels: channel_repository,
+            connections: connection_repository,
+            servers_connected: server_repository,
+            num_of_workers: 4,
+            password_to_connect: None,
+            server_principal: None,
+            servername: String::from("TestServer"),
+            name_server_principal: None,
+        };
+
+        let records = server.get_all_records();
+        
+        println!("RECORDS");
+        for r in records.clone(){
+            println!("{r}");
+        }
+        println!("END OF RECORDS");
+
+        //User Online
+        assert!(records.contains(&":user1 USER USER1 123.456.789.100 TestServer :John Backus\n".to_string()));
+        assert!(records.contains(&":user3 USER USER3 123.456.400.100 TestServer2 :Peter Pan\n".to_string()));
+        assert!(records.contains(&":user4 USER USER4 123.456.333.100 TestServer :Mary Hill\n".to_string()));
+        assert!(records.contains(&":user2 USER USER2 123.456.789.102 TestServer :John Travolta\n".to_string()));
+            
+        //Channels
+        assert!(records.contains(&":user1 JOIN #channel1 testKey\n".to_string()));
+        assert!(records.contains(&":user2 JOIN #channel1 testKey\n".to_string()));
+        assert!(records.contains(&":user3 JOIN #channel1 testKey\n".to_string()));
+        
+        //User Modes
+        assert!(records.contains(&":user3 AWAY :Out for lunch\n".to_string()));
+        assert!(records.contains(&"MODE user2 +i\n".to_string()));
+        assert!(records.contains(&"MODE user4 +o\n".to_string()));
+
+        //Channel Topic
+        assert!(records.contains(&":user1 TOPIC #channel1 :test-topic\n".to_string()));
+        
+        //Channels Modes
+        assert!(records.contains(&"MODE #channel1 +o user1\n".to_string()));
+        assert!(records.contains(&"MODE #channel1 +o user2\n".to_string()));
+        assert!(records.contains(&"MODE #channel1 +pt\n".to_string()));
+        assert!(records.contains(&"MODE #channel1 +l 20\n".to_string()));
+        assert!(records.contains(&"MODE #channel1 +b peter\n".to_string()));
+        assert!(records.contains(&"MODE #channel1 +v user3\n".to_string()));
+    }
 }
- */

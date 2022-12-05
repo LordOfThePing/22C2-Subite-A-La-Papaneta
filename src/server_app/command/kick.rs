@@ -141,3 +141,81 @@ impl Kick {
         Ok(results)
     }    
 }
+
+
+#[cfg(test)]
+mod test{
+    use crate::server_app::{test_utils::*, channel::Channel, utils::bnfparser, client_handler::ServerResponse};
+
+    #[test]
+    fn kick_works_when_sent_by_oper(){
+        let (server_b, _mock_sv_a, _mock_sv_c, 
+            mock_c2, mock_c6, client_r, channel_r, 
+            server_r, conn_r) = init2();
+        
+        let mut new_channel = Channel::new("#chan".to_string(), &mock_c2.client_info, None);
+        new_channel.add_client(&mock_c6.client_info);
+        
+        channel_r.write().unwrap().add_channel(new_channel);
+
+        assert!(channel_r.read().unwrap().get_channel_by_name("#chan".to_string()).unwrap().user_in_channel("user6".to_string()));
+        
+        let mut kick_cmd = bnfparser::parse("KICK #chan user6".to_string()).unwrap();
+        kick_cmd.set_connection(mock_c2.con_id).execute(
+            server_b, conn_r, client_r, channel_r.clone(), server_r).unwrap();
+
+        assert!(!channel_r.read().unwrap().get_channel_by_name("#chan".to_string()).unwrap().user_in_channel("user6".to_string()));
+
+    }
+
+    #[test]
+    fn kick_works_when_sent_by_sv(){
+        let (server_b, _mock_sv_a, mock_sv_c, 
+            mock_c2, mock_c6, client_r, channel_r, 
+            server_r, conn_r) = init2();
+        
+        let mut new_channel = Channel::new("#chan".to_string(), &mock_c2.client_info, None);
+        new_channel.add_client(&mock_c6.client_info);
+        
+        channel_r.write().unwrap().add_channel(new_channel);
+
+        assert!(channel_r.read().unwrap().get_channel_by_name("#chan".to_string()).unwrap().user_in_channel("user6".to_string()));
+        
+        let mut kick_cmd = bnfparser::parse(":user2 KICK #chan user6".to_string()).unwrap();
+        kick_cmd.set_connection(mock_sv_c.con_id).execute(
+            server_b, conn_r, client_r, channel_r.clone(), server_r).unwrap();
+
+        assert!(!channel_r.read().unwrap().get_channel_by_name("#chan".to_string()).unwrap().user_in_channel("user6".to_string()));
+    }
+
+    #[test]
+    fn kick_broadcasts_to_adj_servers(){
+        let (server_b, mock_sv_a, mock_sv_c, 
+            mock_c2, mock_c6, client_r, channel_r, 
+            server_r, conn_r) = init2();
+        
+        let mut new_channel = Channel::new("#chan".to_string(), &mock_c2.client_info, None);
+        new_channel.add_client(&mock_c6.client_info);
+        
+        channel_r.write().unwrap().add_channel(new_channel);
+
+        let mut kick_cmd = bnfparser::parse("KICK #chan user6".to_string()).unwrap();
+        kick_cmd.set_connection(mock_c2.con_id).execute(
+            server_b, conn_r, client_r, channel_r.clone(), server_r).unwrap();
+
+            
+        let recv_by_a = mock_sv_a.receiver.recv().unwrap();
+        assert_eq!(
+            ServerResponse::Message(":user2 KICK #chan user6\n".to_string()),
+            recv_by_a
+        );
+
+        let recv_by_c = mock_sv_c.receiver.recv().unwrap();
+        assert_eq!(
+            ServerResponse::Message(":user2 KICK #chan user6\n".to_string()),
+            recv_by_c
+        );
+
+        assert!(!channel_r.read().unwrap().get_channel_by_name("#chan".to_string()).unwrap().user_in_channel("user6".to_string()));
+    }
+}
