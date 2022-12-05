@@ -1,6 +1,5 @@
-use std::{sync::{RwLock, Arc, mpsc::{Sender, Receiver}, Mutex}};
-use super::{CommandType, quit::Quit};
-use crate::server_app::{biblical_error::{BiblicalError as BE}, connection_info::{ConnectionType, ConnectionInfo}, utils::{bnfgenerator, bnfparser}, client_handler::ServerResponse, client_info::ClientInfo, repository::{client_repository::ClientRepository, server_repository::ServerRepository, connection_repository::ConnectionRepository}, server_lib::{Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo}, server_info::ServerInfo};
+use super::{CommandType};
+use crate::server_app::{biblical_error::{BiblicalError as BE}, connection_info::{ConnectionType}, utils::{bnfgenerator}, client_handler::ServerResponse}; 
 use crate::command_result::{self as cr};
 #[derive(Debug, PartialEq, Eq)]
 
@@ -121,7 +120,7 @@ impl CommandType for SQuit{
                     .map_err(|err| -> BE{BE::new(err, "Poisoned Client Repository")})?;
                 
                 //User must be oper to quit a server
-                match client_r_lock.get_client_by_nickname(connection.con_name.clone().unwrap()){
+                match client_r_lock.get_client_by_nickname(connection.con_name.unwrap()){
                     Ok(client) => {
                         if !client.is_operator(){
                             return Ok(vec![cr::err_noprivileges()])
@@ -138,7 +137,8 @@ impl CommandType for SQuit{
                 for server in server_r_lock.as_iter(){
                     let sender_lock = server.sender_client.lock()
                         .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
-                    sender_lock.send(ServerResponse::Message(broadcast_msg.clone()));
+                    sender_lock.send(ServerResponse::Message(broadcast_msg.clone()))
+                        .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
                 }
 
                 Ok(result)
@@ -154,9 +154,11 @@ impl CommandType for SQuit{
         todo!()
     }
 }
-
+#[allow(unused_imports)]
 #[test]
 fn server_b_tells_server_a_to_quit_all_clients_from_cde_when_server_c_quits_by_error(){
+    use std::{sync::{RwLock, Arc, mpsc::{Sender, Receiver}, Mutex}};
+use crate::server_app::{connection_info::{ConnectionType, ConnectionInfo}, utils::bnfparser, client_handler::ServerResponse, client_info::ClientInfo, repository::{client_repository::ClientRepository, server_repository::ServerRepository, connection_repository::ConnectionRepository}, server_lib::{Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo}, server_info::ServerInfo};
 
 /*                    
                                 serverD
@@ -318,7 +320,9 @@ serverA --- serverB --- serverC             QUIT :connecton failed
 
 #[test]
 fn server_b_tells_server_a_to_quit_all_clients_from_cde_when_server_c_quits(){
-
+    use std::{sync::{RwLock, Arc, mpsc::{Sender, Receiver}, Mutex}};
+    use crate::server_app::{connection_info::{ConnectionType, ConnectionInfo}, utils::{bnfparser}, client_handler::ServerResponse, client_info::ClientInfo, repository::{client_repository::ClientRepository, server_repository::ServerRepository, connection_repository::ConnectionRepository}, server_lib::{Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo}, server_info::ServerInfo};
+    
     /*                    
                                     serverD
                                     /
@@ -481,6 +485,8 @@ fn server_b_tells_server_a_to_quit_all_clients_from_cde_when_server_c_quits(){
     
 #[test]
 fn server_b_tells_server_a_and_server_c_he_quits_when_told_by_oper(){
+    use std::{sync::{RwLock, Arc, mpsc::{Sender, Receiver}, Mutex}};
+    use crate::server_app::{connection_info::{ConnectionType, ConnectionInfo}, utils::{bnfparser}, client_handler::ServerResponse, client_info::ClientInfo, repository::{client_repository::ClientRepository, server_repository::ServerRepository, connection_repository::ConnectionRepository}, server_lib::{Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo}, server_info::ServerInfo};
     
 /*                    
                                 serverD

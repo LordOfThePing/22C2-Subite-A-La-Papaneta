@@ -5,12 +5,14 @@ use crate::server_app::connection_info::ConnectionType;
 use crate::server_app::server_lib::{
     Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
 };
+
 use std::{
     any::Any,
     sync::{Arc, Mutex},
 };
+
 use crate::server_app::client_handler::ServerResponse;
-use crate::server_app::utils::bnfgenerator;
+use crate::server_app::utils::{bnfgenerator};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Invite {
@@ -129,5 +131,139 @@ impl CommandType for Invite {
 
     fn server_expects_response(&self) -> bool {
         false
+    }
+}
+
+
+#[cfg(test)]
+mod test {
+    use crate::command_result::{self as cr};
+    
+    use crate::server_app::connection_info::ConnectionType;
+    use crate::server_app::server_lib::{
+        Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
+    };
+    
+    use std::{
+        sync::{Arc, Mutex},
+    };
+    
+    use crate::server_app::client_handler::ServerResponse;
+    
+    use crate::server_app::repository::channel_repository::ChannelRepository;
+    use crate::server_app::repository::client_repository::ClientRepository;
+    use crate::server_app::repository::connection_repository::ConnectionRepository;
+    use std::sync::mpsc::{Receiver, Sender};
+    use crate::server_app::connection_info::ConnectionInfo;
+    use std::sync::RwLock;
+    use crate::server_app::utils::bnfparser;
+
+
+    use crate::server_app::channel::Channel;
+    use crate::server_app::client_info::ClientInfo;
+    #[test]
+    fn invite_msg_user_receives_invitation(){
+
+        let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
+        let mut channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
+        let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
+        let server_repository = crate::server_app::repository::server_repository::server_map::new();
+
+        let client1 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER1".to_string()),
+            hostname: Some("123.456.789.100".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("John Backus".to_string()),
+            nickname: Some("user1".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("pass".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
+        let client2 = ClientInfo{
+            filepath: "".to_string(),
+            username: Some("USER2".to_string()),
+            hostname: Some("222.222.222.222".to_string()),
+            servername: Some("server".to_string()),
+            realname: Some("Pedro javier".to_string()),
+            nickname: Some("user2".to_string()),
+            receives_notices: false,
+            receives_wallops: false,
+            password: Some("password".to_string()),
+            sender_client: None,
+            oper: true,
+            active: true,
+            channels_joined: 1,
+            away_msg: None,
+            quit_msg: None,
+            invisible: false,
+            adyacent_servername: None,
+        };
+        client_repository.add_client(client1.clone());
+        client_repository.add_client(client2.clone());
+        
+        let mut channel1 = Channel::new("#channel1".to_string(), &client1, Some("testKey".to_string()));
+        channel1.add_client(&client1);
+        channel1.add_oper("user1".to_string());
+        channel1.update_mode('+', 'l', Some("20".to_string())); //20 people limit
+        channel1.update_mode('+', 't', Some("20".to_string())); //topic change oper only
+        channel1.update_mode('+', 'i', None);   //invite only
+        channel1.set_topic(Some("test-topic".to_string()), "user1".to_string());  //topic
+        
+        channel_repository.add_channel(channel1);
+        
+        let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
+            = std::sync::mpsc::channel();
+
+        let connection_id = connection_repository.add_connection(ConnectionInfo{
+            sender_client: Arc::new(Mutex::new(sc_sender)),
+            con_type: ConnectionType::User,
+            con_name: Some("user1".to_string()),
+            con_pass: None,
+        });
+
+        let client_repository: SharedClientRepo = Arc::new(RwLock::new(Box::new(client_repository)));
+        let channel_repository: SharedChannelRepo = Arc::new(RwLock::new(Box::new(channel_repository)));
+        let connection_repository: SharedConnectionRepo = Arc::new(RwLock::new(Box::new(connection_repository)));
+        let server_repository: SharedServerRepo = Arc::new(RwLock::new(Box::new(server_repository)));
+
+        let server = Server{
+            addresses: vec![String::from("0.0.0.0")],
+            clients: client_repository.clone(),
+            channels: channel_repository.clone(),
+            connections: connection_repository.clone(),
+            servers_connected: server_repository.clone(),
+            num_of_workers: 4,
+            password_to_connect: None,
+            server_principal: None,
+            servername: String::from("server"),
+            name_server_principal: None,
+        }; 
+        
+        let mut away_msg = bnfparser::parse("INVITE user2 #channel1".to_string()).unwrap();    
+        assert_eq!(
+            away_msg.set_connection(connection_id)
+                .execute(Arc::new(Mutex::new(server)), 
+                                    connection_repository,  
+                                    client_repository.clone(),  
+                                    channel_repository.clone(), 
+                                    server_repository).unwrap(),
+            vec![cr::rpl_inviting("user2".to_string(), "#channel1".to_string())]
+        ); 
+        assert_eq!(
+            cr::ok(),
+            channel_repository.write().unwrap().get_channel_mut_by_name("#channel1".to_string()).unwrap()
+                .join_client(&client2, Some("testKey".to_string()))
+        );
+        
+
     }
 }

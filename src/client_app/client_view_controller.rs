@@ -170,8 +170,7 @@ impl Observer for ClientViewController {
             "929" => match self.pipe.send(Event::MessageFromServer(event)) {
                 Ok(()) => println!("Mensaje enviado al pipe"),
                 Err(_) => println!("Error al enviar al pipe"),
-            },
-            "100" => {},
+            }
 
 
             _ => {
