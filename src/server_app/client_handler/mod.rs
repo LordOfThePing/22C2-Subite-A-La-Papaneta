@@ -1,7 +1,6 @@
 use crate::command_result::CommandResult;
 use std::{
-    io::Error,
-    net::TcpStream,
+    io::{Error, Read, Write},
     sync::mpsc::{Receiver, Sender},
 };
 
@@ -14,11 +13,12 @@ pub enum ServerResponse {
 }
 
 pub trait ClientHandler {
-    fn handle_client(
+    fn handle_client<R,W>(
         self,
-        stream: TcpStream,
+        stream_in: R,
+        stream_out: W,
         write_command: Sender<(usize, String)>,
         read_result: Receiver<ServerResponse>,
         client_id: usize,
-    ) -> Result<(), Error>;
+    ) -> Result<(), Error> where R: Read + Send + Sync + 'static, W: Write + Send + Sync + 'static;
 }

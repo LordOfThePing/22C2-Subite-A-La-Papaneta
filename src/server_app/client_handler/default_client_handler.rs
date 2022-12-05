@@ -1,6 +1,5 @@
 use std::{
-    io::{BufRead, BufReader, Error, Write},
-    net::TcpStream,
+    io::{BufRead, BufReader, Error, Write, Read},
     sync::{
         mpsc::{Receiver, Sender},
         Arc,
@@ -15,26 +14,27 @@ use super::{ClientHandler, ServerResponse};
 pub struct DefaultClientHandler {}
 
 impl ClientHandler for DefaultClientHandler {
-    fn handle_client(
+    fn handle_client <R, W>(
         self,
-        stream: TcpStream,
+        stream_in: R,
+        stream_out: W,
         send_to_server: Sender<(usize, String)>,
         read_from_server: Receiver<ServerResponse>,
         client_id: usize,
-    ) -> Result<(), Error> {
+    ) -> Result<(), Error> where R: Read + Send + Sync + 'static, W: Write + Send + Sync + 'static
+        {
         let arc_self = Arc::new(self);
-        let stream_clone = stream.try_clone().unwrap();
         let arc_self_aux = Arc::clone(&arc_self);
 
         let listen = thread::spawn(move || -> Result<(), BiblicalError> {
             arc_self_aux
-                .client_to_server(stream_clone, send_to_server, client_id)
+                .client_to_server(stream_in, send_to_server, client_id)
                 
         });
 
         let respond = thread::spawn(move || -> Result<(), BiblicalError> {
             arc_self
-                .server_to_client(stream, read_from_server, client_id)
+                .server_to_client(stream_out, read_from_server, client_id)
         });
 
         match listen.join(){
@@ -51,13 +51,13 @@ impl ClientHandler for DefaultClientHandler {
 }
 
 impl DefaultClientHandler {
-    fn client_to_server(
+    fn client_to_server<R: Read>(
         &self,
-        stream: TcpStream,
+        stream_in: R,
         send_to_server: Sender<(usize, String)>,
         client_id: usize,
     ) -> Result<(), BiblicalError> {
-        let mut reader = BufReader::new(&stream);
+        let mut reader = BufReader::new(stream_in);
         let mut read: String;
         loop {
             read = String::new();
@@ -89,9 +89,9 @@ impl DefaultClientHandler {
         }
     }
 
-    fn server_to_client(
+    fn server_to_client<W: Write>(
         &self,
-        mut stream: TcpStream,
+        mut stream_out: W,
         read_from_server: Receiver<ServerResponse>,
         client_id: usize,
     ) -> Result<(), BiblicalError> {
@@ -100,7 +100,7 @@ impl DefaultClientHandler {
             match read_from_server.recv() {
                 Err(e) => {
                     println!("[OUT {client_id}] Server Error: {:?}", e);
-                    stream.write_all("Internal Error".to_string().as_bytes())
+                    stream_out.write_all("Internal Error".to_string().as_bytes())
                         .map_err(|err| -> BiblicalError{BiblicalError::new(err, "Error writing on TcpStream (1)")})?;
                 }
 
@@ -114,7 +114,7 @@ impl DefaultClientHandler {
                                     //println!("[ServerToClient {client_id}] «Quitting»");
                                     return Ok(());
                                 }
-                                stream.write_all(result.to_string().as_bytes())
+                                stream_out.write_all(result.to_string().as_bytes())
                                     .map_err(|err| -> BiblicalError{BiblicalError::new(err, "Error writing on TcpStream (2)")})?;
                                 
                             }
@@ -122,7 +122,7 @@ impl DefaultClientHandler {
                         ServerResponse::Message(message) => {
                             //Debug
                             println!("[OUT {client_id} (MSG)]: {:?}", message);
-                            stream.write_all(message.as_bytes())
+                            stream_out.write_all(message.as_bytes())
                                 .map_err(|err| -> BiblicalError{BiblicalError::new(err, "Error writing MSGon TcpStream (3)")})?;
                         }
                     }

@@ -84,16 +84,23 @@ impl Server {
                 println!("New client with id: {}", &connection_id);
                 let client_handler = DefaultClientHandler {};
                 let handler = thread::spawn(move || {
-                    match client_handler.handle_client(
+                    
+                    let stream_out = match new_stream.try_clone(){
+                        Ok(cloned_stream) => cloned_stream,
+                        Err(e) => {
+                            println!("Couldn't clone TCP Stream");
+                            return;
+                        }
+                    };
+
+                    if let Err(err) = client_handler.handle_client(
                         new_stream,
+                        stream_out,
                         sender_new_client,
                         receiver_client,
                         connection_id,
-                    ) {
-                        Ok(_) => {}
-                        Err(e) => {
-                            println!("Error in Client Handler: {:?}", e)
-                        }
+                    ){
+                        println!("Error in Client Handler: {:?}", err)
                     }
                 });
                 threads.push(handler);
@@ -176,8 +183,16 @@ impl Server {
                     //println!("Agregamos al server principal con connection id: {}", &connection_id);
                     let client_handler = DefaultClientHandler {};
                     thread::spawn(move || {
+                        let stream_out = match socket.try_clone(){
+                            Ok(cloned_stream) => cloned_stream,
+                            Err(_) => {
+                                println!("Couldn't clone Stream for Main Server");
+                                return;
+                            }
+                        };
                         match client_handler.handle_client(
                             socket,
+                            stream_out,
                             sender_new_client,
                             receiver_client,
                             connection_id,
