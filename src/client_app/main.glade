@@ -195,6 +195,7 @@
         <property name="can-focus">False</property>
         <property name="orientation">vertical</property>
         <property name="name">right-sidebar</property>
+        <property name="width-request">160</property>
         <child>
           <object class="GtkLabel" id="labelusuarioschannel">
             <property name="visible">True</property>
