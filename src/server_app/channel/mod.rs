@@ -3,7 +3,17 @@ use super::client_info::ClientInfo;
 use crate::{command_result::{self as cr, CommandResult}};
 //use crate::server_app::channel::mode::Mode;
 
-/// Structure that handles the requirements of a channel
+/// Structure that handles the functional requirements of a channel
+///
+/// All functions that return one or many CommandResults are called by their corresponding Command structure
+///
+/// to carry out the execution of that command.
+///
+/// e.g.:
+///
+/// The "List" structure in the command module, which contains the logic of the LIST command,
+///
+/// calls on every channel that it considers fit the function channel.list() and handles its result.
 pub struct Channel {
     pub name: String,
     pub clients: Vec<ClientInfo>,
@@ -22,8 +32,9 @@ pub struct Channel {
     receive_outside_messages: bool, 
 }
 
+
 impl Channel {
-    /// When a channel is created, the user that created it
+    /// When a channel is created, the user that created it becomes an operator in it
     pub fn new(name: String, first_user: &ClientInfo, key: Option<String>) -> Channel {
         let clients = vec![first_user.clone()];
         Channel {
@@ -46,6 +57,11 @@ impl Channel {
         }
     }
 
+    /// To change a channel's topic the user requesting the change must be in the channel.
+    ///
+    /// Aditionally, if the channel is in mode "topic settable by channel operator only",
+    ///
+    /// the user requesting the change must be an operator.
     pub fn set_topic(&mut self, topic: Option<String>, client_name: String) -> CommandResult{
         match self.topic_settable_by_op_only {
             true => {
@@ -67,7 +83,7 @@ impl Channel {
         }
     }
     
-
+    /// To join a user to the channel, it must be valid; this is done internally by calling validate_join()
     pub fn join_client(&mut self, user: &ClientInfo, key: Option<String>) -> CommandResult {
 
         let nickname = match user.get_nickname(){
@@ -87,7 +103,16 @@ impl Channel {
             self.add_client(user)
         }
     }
-    
+
+    /// a client requesting a JOIN cmd is valid if it meets all the requirements:
+    ///
+    /// -the key it provides matches the one set on the channel
+    ///
+    /// -was invited if channel is invite-only
+    ///
+    /// -was not previously banned from the channel
+    ///
+    /// -the channel hasn't reached its user limit yet
     pub fn validate_join(&self, nickname: String, key: Option<String>) -> Option<CommandResult> {
 
         for bm in self.banmask.clone() {
@@ -163,6 +188,7 @@ impl Channel {
         }
     }
 
+    /// only channel operators are allowed to kick users
     pub fn kick_user(&mut self, client: &ClientInfo, requestor_name: String, _comment: Option<String>) -> CommandResult {
         //self.clients.swap_remove(self.clients.iter().position(|&c| c == client).unwrap());
         if ! self.oper.contains(&requestor_name){
@@ -194,6 +220,7 @@ impl Channel {
         self.secret
     }
 
+    ///Called during the execution of a NAMES command
     pub fn list_nicknames(&self) -> CommandResult {
         let mut nicknames = vec![];
         for user in &self.clients {
@@ -204,6 +231,7 @@ impl Channel {
         cr::rpl_namreply(self.name.clone(), nicknames)
     }
 
+    ///Called during the execution of a LIST command
     pub fn list(&self, req_nickname: String) -> Option<CommandResult> {
         let topic = match &self.topic {
             Some(t) => t.clone(),
