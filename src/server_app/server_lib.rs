@@ -668,8 +668,8 @@ mod test{
         
         //User Modes
         assert!(records.contains(&":user3 AWAY :Out for lunch\n".to_string()));
-        assert!(records.contains(&"MODE user2 +i\n".to_string()));
-        assert!(records.contains(&"MODE user4 +o\n".to_string()));
+        assert!(records.contains(&":user2 MODE user2 +i\n".to_string()));
+        assert!(records.contains(&":user4 MODE user4 +o\n".to_string()));
 
         //Channel Topic
         assert!(records.contains(&":user1 TOPIC #channel1 :test-topic\n".to_string()));
