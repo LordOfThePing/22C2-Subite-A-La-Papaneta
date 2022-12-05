@@ -848,7 +848,7 @@ fn comando_invite_faltanparams_error() {
     let line = String::from("INVITE uno");
     let comm = parse(line.clone()).unwrap_err();
     assert_eq!(
-        cr::err_unknowncommand(),
+        cr::err_needmoreparams("INVITE".to_string()),
         comm
     );
 }
