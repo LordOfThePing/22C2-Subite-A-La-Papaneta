@@ -58,9 +58,8 @@ impl DefaultClientHandler {
         client_id: usize,
     ) -> Result<(), BiblicalError> {
         let mut reader = BufReader::new(stream_in);
-        let mut read: String;
         loop {
-            read = String::new();
+            let mut read = String::new();
             match reader.read_line(&mut read) {
                 Ok(_) => {
                     read.pop();
@@ -129,5 +128,150 @@ impl DefaultClientHandler {
                 }
             }
         }
+    }
+}
+
+
+#[cfg(test)]
+mod test{
+
+    struct StreamInMock{
+        messages: Vec<String>,
+    }
+    impl Read for StreamInMock{
+        fn read<'a>(&'a mut  self , buf: &'a mut [u8]) -> std::io::Result<usize> {
+            let message = self.messages.pop().unwrap();
+            //println!("Read {:?}", message);
+            //println!(" Bytes {:?}", message.as_bytes());     
+            let cursor = Cursor::new(message);
+            let mut reader = BufReader::new(cursor);
+            reader.read(buf)
+            // println!("buf: {:?}", buf);
+        }
+    }
+
+    struct StreamOutMock{
+        sender: Arc<Mutex<Sender<String>>>,
+    }
+    impl Write for StreamOutMock{
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            let vec: Vec<u8> = buf.to_owned();
+            let len = vec.len();
+            println!("Wrote: {:?}", String::from_utf8(vec.clone()).unwrap());
+            self.sender.lock().unwrap().send(String::from_utf8(vec).unwrap()).unwrap();
+            Ok(len)
+    }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            println!("Flush");
+            Ok(())
+    }
+    }
+    use std::{sync::{mpsc::{channel, Sender, Receiver}, Mutex, Arc}, thread, io::{BufReader, Read, Write, Cursor}};
+    use crate::command_result as cr;
+    use crate::server_app::client_handler::{ClientHandler, ServerResponse};
+
+    use super::DefaultClientHandler;
+
+    #[test]
+    fn handler_passes_msgs_toserver_and_halts_on_empty_msg(){
+        let handler = DefaultClientHandler{};
+        
+        let stream_in = StreamInMock{
+            messages: vec!["\n".to_string(),  "NICK juan\n".to_string(),  "PASS juan\n".to_string()],
+        };
+
+        let (stream_out_redirect_send, _stream_out_redirect_recv): (Sender<String>, Receiver<String>) = channel();
+
+        let stream_out = StreamOutMock{
+            sender: Arc::new(Mutex::new(stream_out_redirect_send)),
+        };
+
+        //Server to ClientHandler
+        let (sc_send, sc_recv): (Sender<ServerResponse>, Receiver<ServerResponse>) = channel();
+        
+        //Mock server responses for Handler
+        sc_send.send(ServerResponse::Result(vec![cr::ok()])).unwrap();
+        sc_send.send(ServerResponse::Result(vec![cr::ok()])).unwrap();
+        sc_send.send(ServerResponse::Result(vec![cr::end_connection()])).unwrap();
+
+        //ClientHandler to Server
+        type HandlerToServerChan = (Sender<(usize, String)>, Receiver<(usize, String)>);
+        let (cs_send, cs_recv): HandlerToServerChan = channel();
+
+        
+        let thread = thread::spawn(|| {
+             handler.handle_client(stream_in, stream_out, cs_send, sc_recv, 99).unwrap();
+        });
+
+        let received_by_sv = cs_recv.recv().unwrap();
+        assert_eq!(
+            received_by_sv,
+            (99, "PASS juan".to_string())
+        );
+        
+        let received_by_sv = cs_recv.recv().unwrap();
+        assert_eq!(
+            received_by_sv,
+            (99, "NICK juan".to_string())
+        );
+
+        let received_by_sv = cs_recv.recv().unwrap();
+        assert_eq!(
+            received_by_sv,
+            (99, "QUIT :Connection Failed".to_string())
+        );
+
+        let join = thread.join();
+        assert!(matches!(join, Ok(_)));
+                
+    }
+    
+    #[test]
+    fn handler_passes_server_reponse_to_client(){
+        let handler = DefaultClientHandler{};
+        
+        let stream_in = StreamInMock{
+            messages: vec!["\n".to_string(),  "KICK &no-chan peter\n".to_string(),  "PASS juan\n".to_string()],
+        };
+        
+        let (stream_out_redirect_send, stream_out_redirect_recv): (Sender<String>, Receiver<String>) = channel();
+
+        let stream_out = StreamOutMock{
+            sender: Arc::new(Mutex::new(stream_out_redirect_send)),
+        };
+
+        //Server to ClientHandler
+        let (sc_send, sc_recv): (Sender<ServerResponse>, Receiver<ServerResponse>) = channel();
+        
+        //Mock server responses for Handler
+        sc_send.send(ServerResponse::Result(vec![cr::ok()])).unwrap();
+        sc_send.send(ServerResponse::Result(vec![cr::err_nosuchchannel("#no-chan".to_string())])).unwrap();
+        sc_send.send(ServerResponse::Result(vec![cr::end_connection()])).unwrap();
+
+        //ClientHandler to Server
+        type HandlerToServerChan = (Sender<(usize, String)>, Receiver<(usize, String)>);
+        let (cs_send, _cs_recv): HandlerToServerChan = channel();
+        
+        let thread = thread::spawn(|| {
+             handler.handle_client(stream_in, stream_out, cs_send, sc_recv, 99).unwrap();
+        });
+
+        //Recv by client
+        let received = stream_out_redirect_recv.recv().unwrap();
+        assert_eq!(
+            received,
+            cr::ok().to_string()
+        );
+        
+        let received = stream_out_redirect_recv.recv().unwrap();
+        assert_eq!(
+            received,
+            cr::err_nosuchchannel("#no-chan".to_string()).to_string()
+        );
+
+        let join = thread.join();
+        assert!(matches!(join, Ok(_)));
+                
     }
 }
