@@ -155,24 +155,30 @@ impl Channel {
                 self.oper = vec![];
             }          
 
+            println!("{:?}", self.oper);
             cr::ok()
         } else {
+            self.remove_oper(client.get_nickname().unwrap());
+            println!("{:?}", self.oper);
             cr::err_notonchannel(self.name.clone())
         }
     }
 
     pub fn kick_user(&mut self, client: &ClientInfo, requestor_name: String, _comment: Option<String>) -> CommandResult {
         //self.clients.swap_remove(self.clients.iter().position(|&c| c == client).unwrap());
-        if ! self.oper.contains(&requestor_name){
+        if ! self.is_oper(requestor_name){
             
             cr::err_chanoprivsneeded(self.name.clone())
 
-        } else if let Some(pos) = self
+        }else if self.is_oper(client.get_nickname().unwrap()){
+            cr::err_nosuchnick(client.get_nickname().unwrap())
+        
+        }else if let Some(_pos) = self
             .clients
             .iter()
             .position(|c| c.nickname == client.nickname)
         {
-            self.clients.remove(pos);
+            self.part_client(client);
 
             cr::ok()
         } else {

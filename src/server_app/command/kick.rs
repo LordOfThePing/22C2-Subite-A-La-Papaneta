@@ -107,18 +107,19 @@ impl Kick {
                     Ok(chan) => {
                         let client = clients.get_client_by_nickname((*ni).clone())?; 
                         let cr = chan.kick_user(
-                            client, 
+                            &client, 
                             name.clone(),
                             self.comment.clone()
                         );
                         results.push(cr); 
                         
-                        if let Some(sender) = &client.sender_client{
+                        if client.sender_client.is_some() && chan.is_oper(name.clone())
+                            && !chan.is_oper(client.get_nickname().unwrap()){
                             let com = match self.comment.clone() {
                                 Some(c) => cr::rpl_youwerekicked(chan.name.clone(), c),
                                 None => cr::rpl_youwerekicked(chan.name.clone(), String::from("")),
                             };
-                            sender
+                            client.sender_client.clone().unwrap()
                             .lock()
                             .map_err(|err| -> BE { BE::new(err, "Poisoned Sender Client") })?
                             .send(ServerResponse::Message(com.to_string()))

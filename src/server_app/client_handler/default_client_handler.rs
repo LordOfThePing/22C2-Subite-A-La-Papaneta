@@ -7,7 +7,7 @@ use std::{
     thread,
 };
 
-use crate::server_app::biblical_error::BiblicalError;
+use crate::server_app::{biblical_error::BiblicalError};
 
 use super::{ClientHandler, ServerResponse};
 
@@ -41,7 +41,7 @@ impl ClientHandler for DefaultClientHandler {
             Ok(_) => {},
             Err(err) => println!("{:?}", err),
         }
-
+      
         match respond.join(){
             Ok(_) => {},
             Err(err) => println!("{:?}", err),
