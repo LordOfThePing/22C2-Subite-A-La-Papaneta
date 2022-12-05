@@ -152,7 +152,7 @@ mod test {
 
     #[test]
     fn sets_the_nickname_correctly() {
-        let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
+        let client_repository = crate::server_app::repository::client_repository::client_vector::new();
         let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
         let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
         let server_repository = crate::server_app::repository::server_repository::server_map::new();
@@ -161,7 +161,7 @@ mod test {
             = std::sync::mpsc::channel();
 
         let connection_id = connection_repository.add_connection(ConnectionInfo {
-            sender_client: Arc::new(Mutex::new(sc_sender.clone())),
+            sender_client: Arc::new(Mutex::new(sc_sender)),
             con_type: ConnectionType::NotLogged,
             con_name: None,
             con_pass: Some("mipass".to_string()),
@@ -206,7 +206,7 @@ mod test {
 
     #[test]
     fn without_pass_cant_change_nick() {
-        let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
+        let client_repository = crate::server_app::repository::client_repository::client_vector::new();
         let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
         let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
         let server_repository = crate::server_app::repository::server_repository::server_map::new();
@@ -215,7 +215,7 @@ mod test {
             = std::sync::mpsc::channel();
 
         let connection_id = connection_repository.add_connection(ConnectionInfo {
-            sender_client: Arc::new(Mutex::new(sc_sender.clone())),
+            sender_client: Arc::new(Mutex::new(sc_sender)),
             con_type: ConnectionType::NotLogged,
             con_name: None,
             con_pass: None,
@@ -260,14 +260,14 @@ mod test {
     #[test]
     fn nick_works_when_sent_by_servers() {
         let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
-        let mut channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
+        let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
         let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
         let mut server_repository = crate::server_app::repository::server_repository::server_map::new();
 
         let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
             = std::sync::mpsc::channel();
 
-        let connection_id = connection_repository.add_connection(ConnectionInfo {
+        let _connection_id = connection_repository.add_connection(ConnectionInfo {
             sender_client: Arc::new(Mutex::new(sc_sender.clone())),
             con_type: ConnectionType::User,
             con_name: Some("user1".to_string()),
@@ -284,7 +284,7 @@ mod test {
             receives_notices: false,
             receives_wallops: false,
             password: Some("pass".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -313,11 +313,11 @@ mod test {
             adyacent_servername: Some("server2".to_string()),
         };
 
-        client_repository.add_client(client1.clone());
-        client_repository.add_client(client2.clone());
+        client_repository.add_client(client1);
+        client_repository.add_client(client2);
 
 
-        let (ss_send2, ss_recv2): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
+        let (ss_send2, _ss_recv2): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
         let ss_send2 = Arc::new(Mutex::new(ss_send2));
 
         let server_2 = ServerInfo{
@@ -356,7 +356,7 @@ mod test {
         let mut topic = bnfparser::parse(":user2 NICK nuevo".to_string()).unwrap();
         assert_eq!(
             topic.set_connection(sv2_id)
-                .execute(svmutex.clone(),
+                .execute(svmutex,
                          connection_repository.clone(),
                          client_repository.clone(),
                          channel_repository.clone(),
@@ -403,7 +403,7 @@ mod test {
             receives_notices: false,
             receives_wallops: false,
             password: Some("pass".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -492,7 +492,7 @@ mod test {
             receives_notices: false,
             receives_wallops: false,
             password: Some("pass".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender))),
             oper: true,
             active: true,
             channels_joined: 1,

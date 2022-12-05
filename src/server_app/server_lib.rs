@@ -87,7 +87,7 @@ impl Server {
                     
                     let stream_out = match new_stream.try_clone(){
                         Ok(cloned_stream) => cloned_stream,
-                        Err(e) => {
+                        Err(_e) => {
                             println!("Couldn't clone TCP Stream");
                             return;
                         }

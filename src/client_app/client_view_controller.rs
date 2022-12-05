@@ -55,7 +55,7 @@ impl Observer for ClientViewController {
     fn on_notify(&mut self, event: String) {
         //Parsear el STRING
         println!("{:?}", event);
-        if event == "ERROR EN LA CONEXION".to_string(){
+        if event == *"ERROR EN LA CONEXION"{
             match self.pipe.send(Event::ConnectionError) {
                 Ok(()) => println!("Mensaje enviado al pipe"),
                 Err(_) => println!("Error al enviar al pipe"),
@@ -217,7 +217,6 @@ impl Observer for ClientViewController {
 mod tests {
     use super::*;
     use crate::command_result as cr;
-    use gtk::glib;
     #[test]
     fn parsea_correctamente(){
         let command = cr::rpl_liststart();

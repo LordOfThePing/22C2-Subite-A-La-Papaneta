@@ -303,8 +303,8 @@ mod test{
             invisible: false,
             adyacent_servername: None,
         };
-        client_repository.add_client(client1.clone());
-        client_repository.add_client(client2.clone());
+        client_repository.add_client(client1);
+        client_repository.add_client(client2);
 
 
 
@@ -371,7 +371,7 @@ mod test{
             receives_notices: false,
             receives_wallops: false,
             password: Some("pass".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -392,7 +392,7 @@ mod test{
             receives_notices: false,
             receives_wallops: false,
             password: Some("password".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender2.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender2))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -413,7 +413,7 @@ mod test{
             receives_notices: false,
             receives_wallops: false,
             password: Some("password3".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender3.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender3))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -500,7 +500,7 @@ mod test{
             receives_notices: false,
             receives_wallops: false,
             password: Some("pass".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender))),
             oper: true,
             active: true,
             channels_joined: 0,
@@ -509,7 +509,7 @@ mod test{
             invisible: false,
             adyacent_servername: None,
         };
-        let (sc_sender2, sc_receiver2): (Sender<ServerResponse>, Receiver<ServerResponse>)
+        let (sc_sender2, _sc_receiver2): (Sender<ServerResponse>, Receiver<ServerResponse>)
             = std::sync::mpsc::channel();
         let client2 = ClientInfo{
             filepath: "".to_string(),
@@ -521,7 +521,7 @@ mod test{
             receives_notices: false,
             receives_wallops: false,
             password: Some("password".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender2.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender2))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -530,7 +530,7 @@ mod test{
             invisible: false,
             adyacent_servername: None,
         };
-        let (sc_sender3, sc_receiver3): (Sender<ServerResponse>, Receiver<ServerResponse>)
+        let (sc_sender3, _sc_receiver3): (Sender<ServerResponse>, Receiver<ServerResponse>)
             = std::sync::mpsc::channel();
         let client3 = ClientInfo{
             filepath: "".to_string(),
@@ -542,7 +542,7 @@ mod test{
             receives_notices: false,
             receives_wallops: false,
             password: Some("password3".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender3.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender3))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -551,7 +551,7 @@ mod test{
             invisible: false,
             adyacent_servername: None,
         };
-        client_repository.add_client(client1.clone());
+        client_repository.add_client(client1);
         client_repository.add_client(client2.clone());
         client_repository.add_client(client3.clone());
 
@@ -594,7 +594,7 @@ mod test{
     #[test]
     fn privmsg_to_user_in_another_server_gets_message(){
         let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
-        let mut channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
+        let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
         let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
         let mut server_repository = crate::server_app::repository::server_repository::server_map::new();
 
@@ -618,7 +618,7 @@ mod test{
             receives_notices: false,
             receives_wallops: false,
             password: Some("pass".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -646,8 +646,8 @@ mod test{
             invisible: false,
             adyacent_servername: Some("server2".to_string()),
         };
-        client_repository.add_client(client1.clone());
-        client_repository.add_client(client2.clone());
+        client_repository.add_client(client1);
+        client_repository.add_client(client2);
 
         let (ss_send2, ss_recv2): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
         let ss_send2 = Arc::new(Mutex::new(ss_send2));
@@ -705,14 +705,14 @@ mod test{
     #[test]
     fn privmsg_from_server_user_get_message(){
         let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
-        let mut channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
+        let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
         let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
         let mut server_repository = crate::server_app::repository::server_repository::server_map::new();
 
         let (sc_sender, sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
             = std::sync::mpsc::channel();
 
-        let connection_id = connection_repository.add_connection(ConnectionInfo{
+        let _connection_id = connection_repository.add_connection(ConnectionInfo{
             sender_client: Arc::new(Mutex::new(sc_sender.clone())),
             con_type: ConnectionType::User,
             con_name: Some("user1".to_string()),
@@ -729,7 +729,7 @@ mod test{
             receives_notices: false,
             receives_wallops: false,
             password: Some("pass".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -738,8 +738,8 @@ mod test{
             invisible: false,
             adyacent_servername: None,
         };
-        client_repository.add_client(client1.clone());
-        let (ss_send2, ss_recv2): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
+        client_repository.add_client(client1);
+        let (ss_send2, _ss_recv2): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
         let ss_send2 = Arc::new(Mutex::new(ss_send2));
 
         let server_2 = ServerInfo{
@@ -799,7 +799,7 @@ mod test{
         let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
         let mut server_repository = crate::server_app::repository::server_repository::server_map::new();
 
-        let (sc_sender, sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
+        let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
             = std::sync::mpsc::channel();
 
         let connection_id = connection_repository.add_connection(ConnectionInfo{
@@ -819,7 +819,7 @@ mod test{
             receives_notices: false,
             receives_wallops: false,
             password: Some("pass".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -872,7 +872,7 @@ mod test{
             con_name: Some("server2".to_string()),
             con_pass: None,
         };
-        let sv2_id = connection_repository.add_connection(connection_sv2);
+        let _sv2_id = connection_repository.add_connection(connection_sv2);
 
         let client_repository: SharedClientRepo = Arc::new(RwLock::new(Box::new(client_repository)));
         let channel_repository: SharedChannelRepo = Arc::new(RwLock::new(Box::new(channel_repository)));
