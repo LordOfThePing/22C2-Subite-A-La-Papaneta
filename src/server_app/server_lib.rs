@@ -484,7 +484,7 @@ fn get_records_for_channel(channel: &Channel, servername: &str) -> Vec<String>{
 
     //Set corresponding members as opers
     for nick in nicknames_from_channel.into_iter().filter(|nick| channel.is_oper(nick.clone())){
-        let join_msg = bnfgenerator::channel_mode_msg(&channel.name, "+o", &nick);
+        let join_msg = bnfgenerator::channel_mode_msg("", &channel.name, "+o", &nick);
         records.push(join_msg);
     }
 
@@ -501,18 +501,18 @@ fn get_records_for_channel(channel: &Channel, servername: &str) -> Vec<String>{
 
     //Client limit
     if let Some(lim) = channel.get_limit(){
-        let limit_msg = bnfgenerator::channel_mode_msg(&channel.name, "+l", &lim.to_string());
+        let limit_msg = bnfgenerator::channel_mode_msg("", &channel.name, "+l", &lim.to_string());
         records.push(limit_msg);
     }
 
     //Banmask
     for mask in channel.get_banmask(){
-        let bmask_msg = bnfgenerator::channel_mode_msg(&channel.name, "+b", &mask);
+        let bmask_msg = bnfgenerator::channel_mode_msg("", &channel.name, "+b", &mask);
         records.push(bmask_msg);
     }
     
     for nickname in channel.get_whitelist(){
-        let whitelist_msg = bnfgenerator::channel_mode_msg(&channel.name, "+v", &nickname);
+        let whitelist_msg = bnfgenerator::channel_mode_msg("", &channel.name, "+v", &nickname);
         records.push(whitelist_msg);
     }
     
@@ -539,7 +539,7 @@ fn forge_mode_combination(channel: &Channel) -> Option<String>{
     }
 
     if new_mode.len() > 1{
-        let mode_msg = bnfgenerator::channel_mode_msg(&channel.name, &new_mode, "");
+        let mode_msg = bnfgenerator::channel_mode_msg("", &channel.name, &new_mode, "");
         Some(mode_msg)
     } else {
         None
