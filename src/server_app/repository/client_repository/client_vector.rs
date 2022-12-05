@@ -148,6 +148,20 @@ impl ClientRepository for ClientVector {
         Box::new(vec.into_iter())
     }
 
+    fn get_active_client_by_nickname(&self, nickname: String) -> Result<&ClientInfo, BiblicalError> {
+        match self
+        .clients
+        .iter()
+        .find(|&client| client.get_nickname() == Some(nickname.clone()) && client.active)
+    {
+        None => {
+            let comment = format!("No active client with nickname {nickname} in repository");
+            Err(BE::new(CustomError {}, &comment))
+        }
+        Some(client) => Ok(client),
+    }
+    }
+
 }
 
 /*

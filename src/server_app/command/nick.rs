@@ -46,7 +46,7 @@ impl CommandType for Nick {
                         let clients = client_repository
                             .read()
                             .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
-                        if clients.get_client_by_nickname(self.nickname.clone()).is_ok(){
+                        if clients.get_active_client_by_nickname(self.nickname.clone()).is_ok(){
                             return Ok(vec![cr::err_nicknameinuse(self.nickname.clone())]);
                         }
                         connection.set_con_name(self.nickname.clone());

@@ -11,6 +11,7 @@ pub trait ClientRepository {
     fn get_client_mut_by_id(&mut self, id: usize) -> Result<&mut ClientInfo, BiblicalError>;
     fn get_client_by_id(&self, id: usize) -> Result<&ClientInfo, BiblicalError>;
     fn get_client_by_nickname(&self, nickname: String) -> Result<&ClientInfo, BiblicalError>;
+    fn get_active_client_by_nickname(&self, nickname: String) -> Result<&ClientInfo, BiblicalError>;
     fn get_client_mut_by_nickname(
         &mut self,
         nickname: String,
