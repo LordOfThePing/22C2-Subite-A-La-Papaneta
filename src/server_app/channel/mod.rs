@@ -1,8 +1,9 @@
-
+//! Channels used by clients to join and chat
 use super::client_info::ClientInfo;
 use crate::{command_result::{self as cr, CommandResult}};
 //use crate::server_app::channel::mode::Mode;
 
+/// Structure that handles the requirements of a channel
 pub struct Channel {
     pub name: String,
     pub clients: Vec<ClientInfo>,
@@ -22,6 +23,7 @@ pub struct Channel {
 }
 
 impl Channel {
+    /// When a channel is created, the user that created it
     pub fn new(name: String, first_user: &ClientInfo, key: Option<String>) -> Channel {
         let clients = vec![first_user.clone()];
         Channel {
@@ -511,6 +513,7 @@ impl Channel {
     }
 }
 
+/// Validates if a string refers to a channel, for which it must begin with either '#' or '&'
 pub fn is_channel(name: String) -> bool {
     name.starts_with('#') || name.starts_with('&')
 }

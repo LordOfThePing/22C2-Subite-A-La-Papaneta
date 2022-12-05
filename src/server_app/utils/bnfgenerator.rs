@@ -1,3 +1,4 @@
+//! Used to create valid BNF strings from their command parameters
 pub fn nick_msg(prefix: &str, nick: &str) -> String {
     
 

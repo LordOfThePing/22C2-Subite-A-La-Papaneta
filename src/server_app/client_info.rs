@@ -1,3 +1,4 @@
+//! Structure used to model a client that connects to a server
 use crate::command_result::{self as cr, CommandResult};
 
 use super::client_handler::ServerResponse;
@@ -441,6 +442,7 @@ impl ClientInfo {
         self.oper
     }
 
+    /// Updates the users mode in response to a MODE command
     pub fn update_mode(&mut self, operation: char, flag: char) -> CommandResult{
         match (flag, self.oper) {
             ('i', true) => self.invisible = operation == '+',
@@ -456,6 +458,7 @@ impl ClientInfo {
         }
         cr::ok()
     }
+
     pub fn list_modes(&mut self) -> CommandResult {
         let mut modes = String::new(); 
 
@@ -473,6 +476,8 @@ impl ClientInfo {
         }
         cr::rpl_umodeis(modes)
     }
+
+    /// returns a query with the users information in response to a WhoIs command
     pub fn whois(&mut self) -> Vec<CommandResult>{ 
         let mut ret: Vec<CommandResult> = vec![];
 
