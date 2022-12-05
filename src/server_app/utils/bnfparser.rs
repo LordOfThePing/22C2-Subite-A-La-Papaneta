@@ -47,10 +47,6 @@ fn parse_aux(
 ) -> Result<Box<dyn CommandType>, CommandResult> {
     let num_of_tokens = tokens.len();
 
-    if num_of_tokens == 0 {
-        return Err(cr::err_unknowncommand());
-    }
-
     match tokens[0].as_str() {
         "PASS" => {
             if num_of_tokens >= 2 {
@@ -219,13 +215,11 @@ fn parse_aux(
                     query: Some(tokens[1].clone()),
                     oper: tokens[2] == "o",
                 }))
-            } else if num_of_tokens == 1 {
+            } else {
                 Ok(Box::new(Who {
                     query: None,
                     oper: false,
                 }))
-            } else {
-                Err(cr::err_needmoreparams("WHO".to_string()))
             }
         }
 
@@ -427,12 +421,12 @@ fn parse_prefix_sin_prefijo_devuelve_some() {
 fn parse_correcto_de_pass() {
     let line = String::from("PASS p4ssw0rd");
     let comm = parse(line).unwrap();
-    let comm_pass: &Pass = (*comm.executable).as_any().downcast_ref::<Pass>().unwrap();
+    let comm_p: &Pass = (*comm.executable).as_any().downcast_ref::<Pass>().unwrap();
     assert_eq!(
         Pass {
             password: "p4ssw0rd".to_string(),
         },
-        *comm_pass
+        *comm_p
     )
 }
 
@@ -440,7 +434,7 @@ fn parse_correcto_de_pass() {
 fn parse_correcto_de_nick_sin_prefijo_ni_hopcount() {
     let line = String::from("NICK john");
     let comm = parse(line).unwrap();
-    let comm_nick: &Nick = (*comm.executable).as_any().downcast_ref::<Nick>().unwrap();
+    let comm_n: &Nick = (*comm.executable).as_any().downcast_ref::<Nick>().unwrap();
 
     assert_eq!(
         Nick {
@@ -448,9 +442,446 @@ fn parse_correcto_de_nick_sin_prefijo_ni_hopcount() {
             nickname: "john".to_string(),
             hopcount: None,
         },
-        *comm_nick
+        *comm_n
     );
 }
+#[test]
+fn parse_correcto_de_privmsg() {
+    let line = String::from("PRIVMSG Pedro :un mensaje cualquiera");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &PrivMsg = (*comm.executable).as_any().downcast_ref::<PrivMsg>().unwrap();
+
+    assert_eq!(
+        PrivMsg {
+            prefix: None,
+            receivers: vec!["Pedro".to_string()],
+            message: "un mensaje cualquiera".to_string(),
+        },
+        *comm_n
+    );
+}
+#[test]
+fn parse_correcto_de_join() {
+    let line = String::from("JOIN &canalpepe");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Join = (*comm.executable).as_any().downcast_ref::<Join>().unwrap();
+
+    assert_eq!(
+        Join {
+            prefix: None,
+            channels: vec!["&canalpepe".to_string()],
+            keys: Vec::new(),
+        },
+        *comm_n
+    );
+}
+#[test]
+fn parse_correcto_de_join_con_keys() {
+    let line = String::from("JOIN &canalotro clave1");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Join = (*comm.executable).as_any().downcast_ref::<Join>().unwrap();
+
+    assert_eq!(
+        Join {
+            prefix: None,
+            channels: vec!["&canalotro".to_string()],
+            keys: vec!["clave1".to_string()],
+        },
+        *comm_n
+    );
+}
+#[test]
+fn parse_correcto_de_part() {
+    let line = String::from("PART &canalequis");
+    let comm = parse(line.clone()).unwrap();
+    let comm_part: &Part = (*comm.executable).as_any().downcast_ref::<Part>().unwrap();
+
+    assert_eq!(
+        Part {
+            prefix: None,
+            channels: vec!["&canalequis".to_string()],
+        },
+        *comm_part
+    );
+}
+#[test]
+fn comando_part_vacio_error() {
+    let line = String::from("PART");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_needmoreparams(line),
+        comm
+    );
+}
+#[test]
+fn parse_correcto_de_notice() {
+    let line = String::from("NOTICE Receptor :mensaje testeando");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Notice = (*comm.executable).as_any().downcast_ref::<Notice>().unwrap();
+
+    assert_eq!(
+        Notice {
+            receivers: vec!["Receptor".to_string()],
+            message: "mensaje testeando".to_string(),
+        },
+        *comm_n
+    );
+}
+#[test]
+fn comando_notice_falta_mensaje_error() {
+    let line = String::from("NOTICE receptor");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_needmoreparams("NOTICE".to_string()),
+        comm
+    );
+}
+#[test]
+fn parse_correcto_de_list() {
+    let line = String::from("LIST &canalequis,#otrocanal");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &List = (*comm.executable).as_any().downcast_ref::<List>().unwrap();
+
+    assert_eq!(
+        List {
+            channels: Some(vec!["&canalequis".to_string(), "#otrocanal".to_string()]),
+        },
+        *comm_n
+    );
+}
+#[test]
+fn parse_correcto_de_list_vacio() {
+    let line = String::from("LIST");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &List = (*comm.executable).as_any().downcast_ref::<List>().unwrap();
+
+    assert_eq!(
+        List {
+            channels: None, 
+        },
+        *comm_n
+    );
+}
+#[test]
+fn comando_part_malcanal_error() {
+    let line = String::from("PART canaleqismalescrito");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_nosuchchannel("canaleqismalescrito".to_string()),
+        comm
+    );
+}
+#[test]
+fn comando_list_malcanal_error() {
+    let line = String::from("LIST otrocanalmalo");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_nosuchchannel("otrocanalmalo".to_string()),
+        comm
+    );
+}
+#[test]
+fn comando_names_malcanal_error() {
+    let line = String::from("NAMES malasooo");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_nosuchchannel("malasooo".to_string()),
+        comm
+    );
+}
+#[test]
+fn parse_correcto_de_names() {
+    let line = String::from("NAMES &canalequis");
+    let comm = parse(line.clone()).unwrap();
+    let comm_names: &Names = (*comm.executable).as_any().downcast_ref::<Names>().unwrap();
+
+    assert_eq!(
+        Names {
+            channels: Some(vec!["&canalequis".to_string()]),
+        },
+        *comm_names
+    );
+}
+#[test]
+fn parse_correcto_de_names_vacio() {
+    let line = String::from("NAMES");
+    let comm = parse(line.clone()).unwrap();
+    let comm_names: &Names = (*comm.executable).as_any().downcast_ref::<Names>().unwrap();
+
+    assert_eq!(
+        Names {
+            channels: None,
+        },
+        *comm_names
+    );
+}
+#[test]
+fn parse_correcto_de_who_dos_args() {
+    let line = String::from("WHO querycualquiera");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Who = (*comm.executable).as_any().downcast_ref::<Who>().unwrap();
+
+    assert_eq!(
+        Who {
+            query: Some("querycualquiera".to_string()),
+            oper: false,
+        },
+        *comm_n
+    );
+}
+#[test]
+fn parse_correcto_de_who_tres_args() {
+    let line = String::from("WHO querycualquiera o");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Who = (*comm.executable).as_any().downcast_ref::<Who>().unwrap();
+
+    assert_eq!(
+        Who {
+            query: Some("querycualquiera".to_string()),
+            oper: true,
+        },
+        *comm_n
+    );
+}
+#[test]
+fn parse_correcto_de_who_vacio() {
+    let line = String::from("WHO");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Who = (*comm.executable).as_any().downcast_ref::<Who>().unwrap();
+
+    assert_eq!(
+        Who {
+            query: None,
+            oper: false,
+        },
+        *comm_n
+    );
+}
+#[test]
+fn parse_correcto_de_whois_dos_args() {
+    let line = String::from("WHOIS segundoarg");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &WhoIs = (*comm.executable).as_any().downcast_ref::<WhoIs>().unwrap();
+
+    assert_eq!(
+        WhoIs {
+            nickmask: vec!["segundoarg".to_string()],
+            server: None,
+        },
+        *comm_n
+    );
+}
+#[test]
+fn parse_correcto_de_whois_tres_args() {
+    let line = String::from("WHOIS servidor segundoarg,otroarg ");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &WhoIs = (*comm.executable).as_any().downcast_ref::<WhoIs>().unwrap();
+
+    assert_eq!(
+        WhoIs {
+            nickmask: vec!["segundoarg".to_string(), "otroarg".to_string()],
+            server: Some("servidor".to_string()),
+        },
+        *comm_n
+    );
+}
+#[test]
+fn comando_whois_faltanparams_error() {
+    let line = String::from("WHOIS");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_needmoreparams(line),
+        comm
+    );
+}
+#[test]
+fn parse_correcto_de_topic_dos_args() {
+    let line = String::from("TOPIC segundoarg");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Topic = (*comm.executable).as_any().downcast_ref::<Topic>().unwrap();
+
+    assert_eq!(
+        Topic {
+            prefix: None,
+            channel: "segundoarg".to_string(),
+            topic: None,
+        },
+        *comm_n
+    );
+}
+#[test]
+fn parse_correcto_de_topic_tres_args() {
+    let line = String::from("TOPIC segundoarg :tercerarg es un topic");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Topic = (*comm.executable).as_any().downcast_ref::<Topic>().unwrap();
+
+    assert_eq!(
+        Topic {
+            prefix: None,
+            channel: "segundoarg".to_string(),
+            topic: Some("tercerarg es un topic".to_string()),
+        },
+        *comm_n
+    );
+}
+#[test]
+fn comando_topic_faltanparams_error() {
+    let line = String::from("TOPIC");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_needmoreparams(line),
+        comm
+    );
+}
+#[test]
+fn parse_correcto_de_kick() {
+    let line = String::from("KICK segundo,otro tercero,mastodavia");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Kick = (*comm.executable).as_any().downcast_ref::<Kick>().unwrap();
+
+    assert_eq!(
+        Kick {
+            prefix: None,
+            channel_names: vec!["segundo".to_string(), "otro".to_string()],
+            nicknames: vec!["tercero".to_string(), "mastodavia".to_string()],
+            comment: None,
+        },
+        *comm_n
+    );
+}
+#[test]
+fn parse_correcto_de_kick_con_mensaje() {
+    let line = String::from("KICK segundo,otro tercero,mastodavia :le agrego mensaje de KICK ");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Kick = (*comm.executable).as_any().downcast_ref::<Kick>().unwrap();
+
+    assert_eq!(
+        Kick {
+            prefix: None,
+            channel_names: vec!["segundo".to_string(), "otro".to_string()],
+            nicknames: vec!["tercero".to_string(), "mastodavia".to_string()],
+            comment: Some("le agrego mensaje de KICK".to_string()),
+        },
+        *comm_n
+    );
+}
+#[test]
+fn comando_kick_faltanparams_error() {
+    let line = String::from("KICK unparam");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_needmoreparams("KICK".to_string()),
+        comm
+    );
+}
+
+#[test]
+fn parse_correcto_de_away_con_mensaje() {
+    let line = String::from("AWAY :mensaje de away");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Away = (*comm.executable).as_any().downcast_ref::<Away>().unwrap();
+
+    assert_eq!(
+        Away {
+            prefix: None,
+            message: "mensaje de away".to_string() 
+        },
+        *comm_n
+    );
+}
+#[test]
+fn parse_correcto_de_away_sin_args() {
+    let line = String::from("AWAY");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Away = (*comm.executable).as_any().downcast_ref::<Away>().unwrap();
+
+    assert_eq!(
+        Away {
+            prefix: None,
+            message: String::from("")
+        },
+        *comm_n
+    );
+}
+
+#[test]
+fn parse_correcto_de_server() {
+    let line = String::from("SERVER nombreserver");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &ServerMSG = (*comm.executable).as_any().downcast_ref::<ServerMSG>().unwrap();
+
+    assert_eq!(
+        ServerMSG {
+            prefix: None,
+            servername: "nombreserver".to_string(), 
+        },
+        *comm_n
+    );
+}
+#[test]
+fn comando_server_faltanparams_error() {
+    let line = String::from("SERVER");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_needmoreparams(line),
+        comm
+    );
+}
+
+#[test]
+fn parse_correcto_de_invite() {
+    let line = String::from("INVITE nickname channel");
+    let comm = parse(line.clone()).unwrap();
+    let comm_n: &Invite = (*comm.executable).as_any().downcast_ref::<Invite>().unwrap();
+
+    assert_eq!(
+        Invite {
+            prefix: None,
+            nickname: "nickname".to_string(), 
+            channel: "channel".to_string(), 
+        },
+        *comm_n
+    );
+}
+#[test]
+fn comando_invite_faltanparams_error() {
+    let line = String::from("INVITE uno");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_unknowncommand(),
+        comm
+    );
+}
+#[test]
+fn comando_error() {
+    let line = String::from("Hola jejeje");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_unknowncommand(),
+        comm
+    );
+}
+#[test]
+fn comando_mode_faltanparams_error() {
+    let line = String::from("MODE");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_needmoreparams(line),
+        comm
+    );
+}
+
+
+#[test]
+fn comando_mode_unk_command_error() {
+    let line = String::from("MODE canalsarpao %o");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_unknowncommand(),
+        comm
+    );
+}
+
 
 #[test]
 fn parse_correcto_de_nick_con_prefijo_y_hopcount() {
@@ -552,6 +983,40 @@ fn parse_correcto_de_channelmode_secret() {
         *comm_mode
     );
 }
+#[test]
+fn parse_correcto_de_channelmode_invite_only() {
+    let line = String::from("MODE &betobeto +i");
+    let comm = parse(line).unwrap();
+    let comm_mode: &ChannelMode = (*comm.executable).as_any().downcast_ref::<ChannelMode>().unwrap();
+
+    assert_eq!(
+        ChannelMode{
+            prefix: None,
+            channel_name: "&betobeto".to_string(),
+            operation: '+',
+            flags: "i".to_string(),
+            arg: None,
+        },
+        *comm_mode
+    );
+}
+
+#[test]
+fn parse_correcto_de_usermodemode_invisible() {
+    let line = String::from("MODE Pedro +i");
+    let comm = parse(line).unwrap();
+    let comm_mode: &UserMode = (*comm.executable).as_any().downcast_ref::<UserMode>().unwrap();
+
+    assert_eq!(
+        UserMode{
+            prefix: None,
+            nickname: "Pedro".to_string(),
+            operation: '+',
+            flags: "i".to_string(),
+        },
+        *comm_mode
+    );
+}
 
 #[test]
 fn parse_correcto_de_channelmode_set_ops() {
@@ -571,6 +1036,20 @@ fn parse_correcto_de_channelmode_set_ops() {
     );
 }
 
+
+#[test]
+fn comando_quit_vacio() {
+    let line = String::from("QUIT");
+    let comm = parse(line.clone()).unwrap();
+    let comm_pass: &Quit = (*comm.executable).as_any().downcast_ref::<Quit>().unwrap();
+    assert_eq!(
+        Quit {
+            prefix: None, 
+            quit_message: None
+        },
+        *comm_pass
+    );
+}
 #[test]
 fn un_comando_que_no_lleva_prefijos_lo_ignora_si_hay_alguno() {
     let line = String::from(":pref PASS password");
@@ -582,6 +1061,79 @@ fn un_comando_que_no_lleva_prefijos_lo_ignora_si_hay_alguno() {
             password: "password".to_string()
         },
         *comm_pass
+    );
+}
+#[test]
+fn mando_linea_vacia() {
+    let line = String::new();
+    let comm = parse(line).unwrap_err();
+    assert_eq!(
+        cr::err_unknowncommand(),
+        comm
+    );
+}
+#[test]
+fn comando_nick_vacio() {
+    let line = String::from("NICK");
+    let comm = parse(line).unwrap_err();
+    assert_eq!(
+        cr::err_nonicknamegiven(),
+        comm
+    );
+}
+#[test]
+fn comando_user_vacio() {
+    let line = String::from("USER");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_needmoreparams(line),
+        comm
+    );
+}
+
+#[test]
+fn comando_pass_vacio() {
+    let line = String::from("PASS");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_needmoreparams(line),
+        comm
+    );
+}
+#[test]
+fn comando_oper_vacio() {
+    let line = String::from("OPER");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_needmoreparams(line),
+        comm
+    );
+}
+#[test]
+fn comando_privmsg_vacio() {
+    let line = String::from("PRIVMSG Pedro");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_needmoreparams("PRIVMSG".to_string()),
+        comm
+    );
+}
+#[test]
+fn comando_join_vacio() {
+    let line = String::from("JOIN");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_needmoreparams(line),
+        comm
+    );
+}
+#[test]
+fn comando_join_error() {
+    let line = String::from("JOIN canalmalescrito");
+    let comm = parse(line.clone()).unwrap_err();
+    assert_eq!(
+        cr::err_nosuchchannel("canalmalescrito".to_string()),
+        comm
     );
 }
 

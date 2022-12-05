@@ -14,7 +14,7 @@ pub struct ChannelMode {
     pub flags: String,
     pub arg: Option<String>,
 }
-
+#[derive(Debug, PartialEq, Eq)]
 pub struct UserMode {
     pub prefix: Option<String>,
     pub nickname: String,
