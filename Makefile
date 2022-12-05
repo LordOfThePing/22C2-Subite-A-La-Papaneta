@@ -11,3 +11,8 @@ serv:
 
 int:
 	cargo run --bin interface
+
+cov: 
+	cargo llvm-cov --html
+	open target/llvm-cov/html/index.html
+	rm -f default_*

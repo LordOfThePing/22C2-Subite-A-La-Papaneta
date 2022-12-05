@@ -104,9 +104,9 @@ impl Client {
                 let user = get_user_values()?;
                 let command = format!(
                     "USER {} {} {} :{}\n",
-                    user[0].replace('\n', "").replace(' ', ""),
-                    "NA".to_string(),//user[1].replace('\n', "").replace(' ', ""),
-                    "NA".to_string(),//user[2].replace('\n', "").replace(' ', ""),
+                    user[0].replace(['\n', ' '], ""),
+                    "NA",//user[1].replace('\n', "").replace(' ', ""),
+                    "NA",//user[2].replace('\n', "").replace(' ', ""),
                     realn.replace('\n', "")
                 );
                 s.write_all(command.as_bytes())?;
