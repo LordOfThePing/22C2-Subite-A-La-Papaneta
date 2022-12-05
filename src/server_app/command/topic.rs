@@ -64,7 +64,7 @@ impl CommandType for Topic {
                                 results.push(chan.set_topic(Some(t), client_name.clone()));
                             },
                             None => {
-                                return Ok(vec![chan.show_topic(client_name.clone())])
+                                return Ok(vec![chan.show_topic(client_name)])
                             }
                         }
         
@@ -158,7 +158,7 @@ mod test {
             receives_notices: false,
             receives_wallops: false,
             password: Some("pass".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -249,7 +249,7 @@ mod test {
             receives_notices: false,
             receives_wallops: false,
             password: Some("pass".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -288,7 +288,7 @@ mod test {
         channel1.add_oper("user2".to_string());
         channel_repository.add_channel(channel1);
 
-        let (ss_send2, ss_recv2): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
+        let (ss_send2, _ss_recv2): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
         let ss_send2 = Arc::new(Mutex::new(ss_send2));
 
         let server_2 = ServerInfo{
@@ -337,7 +337,7 @@ mod test {
         let mut topic = bnfparser::parse("TOPIC #channel1".to_string()).unwrap();
         assert_eq!(
             topic.set_connection(connection_id)
-                .execute(svmutex.clone(),
+                .execute(svmutex,
                          connection_repository.clone(),
                          client_repository.clone(),
                          channel_repository.clone(),
@@ -374,7 +374,7 @@ mod test {
             receives_notices: false,
             receives_wallops: false,
             password: Some("pass".to_string()),
-            sender_client: Some(Arc::new(Mutex::new(sc_sender.clone()))),
+            sender_client: Some(Arc::new(Mutex::new(sc_sender))),
             oper: true,
             active: true,
             channels_joined: 1,
@@ -429,7 +429,7 @@ mod test {
             con_name: Some("server2".to_string()),
             con_pass: None,
         };
-        let sv2_id = connection_repository.add_connection(connection_sv2);
+        let _sv2_id = connection_repository.add_connection(connection_sv2);
 
         let client_repository: SharedClientRepo = Arc::new(RwLock::new(Box::new(client_repository)));
         let channel_repository: SharedChannelRepo = Arc::new(RwLock::new(Box::new(channel_repository)));
@@ -452,7 +452,7 @@ mod test {
         let mut topic = bnfparser::parse("TOPIC #channel1 :New Topic".to_string()).unwrap();
         assert_eq!(
             topic.set_connection(connection_id)
-                .execute(svmutex.clone(),
+                .execute(svmutex,
                          connection_repository.clone(),
                          client_repository.clone(),
                          channel_repository.clone(),

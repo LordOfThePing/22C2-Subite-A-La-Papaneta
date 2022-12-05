@@ -14,8 +14,13 @@
         pub con_id: usize,
     }
 
-    pub fn init() -> (Arc<Mutex<Server>>, MockServer, MockServer, MockClient,
-    SharedClientRepo,SharedChannelRepo, SharedServerRepo, SharedConnectionRepo){
+
+    type TestInit = (Arc<Mutex<Server>>, MockServer, MockServer, MockClient,
+        SharedClientRepo,SharedChannelRepo, SharedServerRepo, SharedConnectionRepo); 
+    type TestInit2 = (Arc<Mutex<Server>>, MockServer, MockServer, MockClient, MockClient,
+        SharedClientRepo,SharedChannelRepo, SharedServerRepo, SharedConnectionRepo); 
+
+    pub fn init() -> TestInit{
 
     /*                    
                                         serverD
@@ -234,8 +239,7 @@
    }
 
 
-   pub fn init2() -> (Arc<Mutex<Server>>, MockServer, MockServer, MockClient, MockClient,
-    SharedClientRepo,SharedChannelRepo, SharedServerRepo, SharedConnectionRepo){
+   pub fn init2() -> TestInit2{
     
     /*                    
                                         serverD

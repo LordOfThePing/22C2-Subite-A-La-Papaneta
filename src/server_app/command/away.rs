@@ -431,7 +431,7 @@ fn away_broadcasts_to_ady_svs(){
     let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
         = std::sync::mpsc::channel();
 
-    let (ss_send2, ss_recv2): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
+    let (ss_send2, _ss_recv2): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
     let ss_send2 = Arc::new(Mutex::new(ss_send2));
     
     let (ss_send3, ss_recv3): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
@@ -464,7 +464,7 @@ fn away_broadcasts_to_ady_svs(){
         con_name: Some("server2".to_string()),
         con_pass: None,
     };
-    let sv2_id = connection_repository.add_connection(connection_sv2);
+    let _sv2_id = connection_repository.add_connection(connection_sv2);
 
     let connection_sv3 = ConnectionInfo{
         sender_client: ss_send3,

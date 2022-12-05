@@ -245,16 +245,13 @@ fn on_activate(app: &Application) {
                 create_channel_list(&window_clone, &channels);
             }
             Event::NoTopicMessage(channel) => {
-                if !client.is_in_channel(channel.clone()) {
-                    if client.is_trying_to_join_channel(channel.clone()){
-                        //Si el nombre del channel es mayor a 8 letras acortamos y ponemos el completo en tooltip
-                        client.remove_trying_to_join_channel(channel.clone());
-                        client.join_channel(channel.clone());
-                        let botoncanal = create_channel_button(channel, pipe_aux.clone());
-                        botoncanal.set_widget_name("msg-source-bnt");
-                        list_box_canales_clone.add(&botoncanal);
-                    }
-
+                if !client.is_in_channel(channel.clone()) && client.is_trying_to_join_channel(channel.clone()) {
+                    //Si el nombre del channel es mayor a 8 letras acortamos y ponemos el completo en tooltip
+                    client.remove_trying_to_join_channel(channel.clone());
+                    client.join_channel(channel.clone());
+                    let botoncanal = create_channel_button(channel, pipe_aux.clone());
+                    botoncanal.set_widget_name("msg-source-bnt");
+                    list_box_canales_clone.add(&botoncanal);
                 }
             }
             Event::UiPartChannelButtonClicked(channel) => {
@@ -274,7 +271,7 @@ fn on_activate(app: &Application) {
                 }
             }
             Event::KickMessageFromServer(channel) => {
-                let idx = client.index_of_channel(channel.clone()).unwrap();
+                let idx = client.index_of_channel(channel).unwrap();
                 for (idx2, widgent) in list_box_canales_clone.children().into_iter().enumerate() {
                     if idx == (idx2 as i32) {
                         list_box_canales_clone.remove(&widgent);

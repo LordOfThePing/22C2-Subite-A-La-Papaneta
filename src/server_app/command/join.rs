@@ -195,25 +195,25 @@ impl Join {
                                         results.push(new_channel.show_topic(client.get_nickname().unwrap()));
                                         results.push(new_channel.list_nicknames());
                                         channels_lock.add_channel(new_channel);
-                                        could_join = Some(channel_name.clone());
+                                        could_join = Some(channel_name);
                                         client.channels_joined += 1;
                                     }
                                 }
                                 (Ok(results), could_join)
                             }
                             Err(e) => {
-                                return (Err(e),None);
+                                (Err(e),None)
                             }
                         }
                     }
                     Err(e) => {
-                        return (Err(e),None);
+                        (Err(e),None)
                     }
                 }
 
             }
             Err(e) => {
-                return (Err(e),None);
+                (Err(e),None)
             }
         }
 
@@ -416,7 +416,7 @@ fn join_msg_joins_channel_to_channel(){
             vec![cr::ok()]
     );
     let binding = channel_repository.read().unwrap();
-    let chan = binding.get_channel_by_name("&channel1".to_string()).unwrap();;
+    let chan = binding.get_channel_by_name("&channel1".to_string()).unwrap();
     assert!(chan.user_in_channel("user1".to_string()))
 }
 
