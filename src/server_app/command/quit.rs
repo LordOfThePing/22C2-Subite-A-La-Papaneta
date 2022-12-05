@@ -58,18 +58,24 @@ impl CommandType for Quit {
                     //In this case there would be no prefix and we can assume the server has disconnected
                     (None, _) => {
                         let quitting_server = connection.con_name.clone().unwrap();
+                        let mut conn_r_lock = connection_repository.write()
+                            .map_err(|err| -> BE { BE::new(err, "Poisoned Connectoin Repository") })?;
+
+                        conn_r_lock.remove_by_id(connection_id)?;
+                        drop(conn_r_lock);
+
                         let client_r_lock = client_repository.read()
                             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
                         //All clients accessed via quitting server
-                        let quitting_nicknames: Vec<String> = 
-                            client_r_lock.as_iter().filter(|client| client.adyacent_servername == Some(quitting_server.clone())).map(|client| client.get_nickname().clone().unwrap()).collect();
-                        
-                        drop(client_r_lock);
-                        
-                        let broadcast_msgs: Vec<String> = quitting_nicknames.into_iter().map(|nick|
+                        let quitting_nicknames = 
+                            client_r_lock.as_iter()
+                                .filter(|client| client.adyacent_servername == Some(quitting_server.clone()))
+                                .map(|client| client.get_nickname().unwrap());
+                                          
+                        let broadcast_msgs: Vec<String> = quitting_nicknames.map(|nick|
                             bnfgenerator::quit_msg(&nick, "Server Quitted")
                         ).collect();
-
+                        
                         (Ok(vec![]), broadcast_msgs)
                     }
                     _ => return Ok(vec![cr::err_needmoreparams("QUIT".to_string())])
