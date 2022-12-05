@@ -10,7 +10,7 @@ impl ClientViewController {
     pub fn new(pipe: glib::Sender<Event>) -> ClientViewController {
         ClientViewController { pipe }
     }
-    fn parse(&self, event: String) -> Vec<String> {
+    fn parse(event: String) -> Vec<String> {
         let indice_desc = event.find(':').unwrap_or(0);
         let desc = &event.as_str()[indice_desc + 1..];
         let code = &event.as_str()[1..4];
@@ -18,7 +18,7 @@ impl ClientViewController {
 
         respuesta
     }
-    fn parse_privmsg(&self, event: String) -> Vec<String> {
+    fn parse_privmsg(event: String) -> Vec<String> {
         //Siempre va a tener x lo menos 1 ':'
         let indice_msg = event.find(':').unwrap();
         let mut vec: Vec<String> = vec![];
@@ -54,7 +54,7 @@ impl ClientViewController {
 impl Observer for ClientViewController {
     fn on_notify(&mut self, event: String) {
         //Parsear el STRING
-        let event_parsed = self.parse(event.clone());
+        let event_parsed = ClientViewController::parse(event.clone());
         //println!("SIU: {:?}", event_parsed);
         match event_parsed[0].as_str() {
             "321" => match self.pipe.send(Event::ListStartMessage) {
@@ -176,7 +176,7 @@ impl Observer for ClientViewController {
 
             _ => {
                 //Si estoy aca significa q llego un mensaje privado, puedo parsear de nuevo para ver de quien es.
-                let privmsg_parse = self.parse_privmsg(event.clone());
+                let privmsg_parse = ClientViewController::parse_privmsg(event.clone());
                 println!("PRIVMSG PARSE{:?}", privmsg_parse);
                 match privmsg_parse.len() {
                     3 => {
@@ -205,5 +205,47 @@ impl Observer for ClientViewController {
                 }
             }
         }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::command_result as cr;
+    use gtk::glib;
+    #[test]
+    fn parsea_correctamente(){
+        let command = cr::rpl_liststart();
+        let parse = ClientViewController::parse(command.to_string());
+        assert_eq!(parse[0], "321".to_string());
+        assert_eq!(parse[1], format!(" {}\n",command.description));
+
+        let command = cr::rpl_list("Canal".to_string(),"Visible".to_string(), "No topic".to_string());
+        let parse = ClientViewController::parse(command.to_string());
+        assert_eq!(parse[0], "322".to_string());
+        assert_eq!(parse[1], format!(" {}\n",command.description));
+
+        let command = cr::rpl_listend();
+        let parse = ClientViewController::parse(command.to_string());
+        assert_eq!(parse[0], "323".to_string());
+        assert_eq!(parse[1], format!(" {}\n",command.description));
+    }
+
+    #[test]
+    fn parsea_privmsg_correctamente(){
+        let message = "Pedro: Hola que tal".to_string();
+        let parse = ClientViewController::parse_privmsg(message);
+        assert_eq!(parse[0], "Pedro".to_string());
+        assert_eq!(parse[1], " Hola que tal".to_string());
+        let message = "Pedro (via &canal1): Buenas".to_string();
+        let parse = ClientViewController::parse_privmsg(message);
+        assert_eq!(parse[0], "&canal1".to_string());
+        assert_eq!(parse[1], "Pedro ".to_string());
+        assert_eq!(parse[2], " Buenas".to_string());
+
+        let message = "Pedro (via &canal1): ()()()Buenas".to_string();
+        let parse = ClientViewController::parse_privmsg(message);
+        assert_eq!(parse[0], "&canal1".to_string());
+        assert_eq!(parse[1], "Pedro ".to_string());
+        assert_eq!(parse[2], " ()()()Buenas".to_string());
     }
 }
