@@ -343,6 +343,7 @@ serverA --- serverB --- serverC
     };
 
     let server_b = Arc::new(Mutex::new(server_b));
+    
     let mock_sv_a = MockServer{
         name: "serverA".to_string(),
         receiver: ba_recv,
@@ -366,4 +367,61 @@ serverA --- serverB --- serverC
 
    }
 
+   #[test]
+    fn quit_works_if_sent_by_user(){
+        let (mut server_b, mut mock_sv_a, mut mock_sv_c, 
+            mut mock_c2, mut client_r, mut channel_r, 
+            mut server_r, mut conn_r) = init();
+        
+        assert!(&client_r.read().unwrap().get_client_by_nickname("user2".to_string()).unwrap().active);
+
+        let mut quit_msg = bnfparser::parse("QUIT :playing badmington".to_string()).unwrap();
+        quit_msg.set_connection(mock_c2.con_id).execute(server_b,
+            conn_r, client_r.clone(), channel_r, server_r).unwrap();
+        
+        assert!(!client_r.read().unwrap().get_client_by_nickname("user2".to_string()).unwrap().active);
+
+    }
+
+    fn quit_works_if_sent_by_sv(){
+        let (mut server_b, mut mock_sv_a, mut mock_sv_c, 
+            mut mock_c2, mut client_r, mut channel_r, 
+            mut server_r, mut conn_r) = init();
+        
+        assert!(&client_r.read().unwrap().get_client_by_nickname("user2".to_string()).unwrap().active);
+
+        let mut quit_msg = bnfparser::parse("QUIT :playing badmington".to_string()).unwrap();
+        quit_msg.set_connection(mock_sv_c.con_id).execute(server_b,
+            conn_r, client_r.clone(), channel_r, server_r).unwrap();
+        
+        assert!(!client_r.read().unwrap().get_client_by_nickname("user2".to_string()).unwrap().active);
+
+    }
+
+    fn quit_broadcasts_message(){
+        let (mut server_b, mut mock_sv_a, mut mock_sv_c, 
+            mut mock_c2, mut client_r, mut channel_r, 
+            mut server_r, mut conn_r) = init();
+        
+        assert!(&client_r.read().unwrap().get_client_by_nickname("user2".to_string()).unwrap().active);
+
+        let mut quit_msg = bnfparser::parse("QUIT :playing badmington".to_string()).unwrap();
+        quit_msg.set_connection(mock_sv_c.con_id).execute(server_b,
+            conn_r, client_r.clone(), channel_r, server_r).unwrap();
+        
+        let recv_by_a = mock_sv_a.receiver.recv().unwrap();
+        assert_eq!(
+            recv_by_a,
+            ServerResponse::Message(":user2 QUIT :playing badmington".to_string())
+        );
+        let recv_by_c = mock_sv_c.receiver.recv().unwrap();
+        assert_eq!(
+            recv_by_c,
+            ServerResponse::Message(":user2 QUIT :playing badmington".to_string())
+        );
+        
+        
+        assert!(!client_r.read().unwrap().get_client_by_nickname("user2".to_string()).unwrap().active);
+
+    }
 }
