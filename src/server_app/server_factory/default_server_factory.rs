@@ -1,3 +1,4 @@
+//! Default implementation of the ServerFactory Trait
 use std::sync::RwLock;
 use std::{fs::read_to_string, sync::Arc};
 
@@ -8,10 +9,12 @@ use crate::server_app::{
     repository::client_repository::ClientRepository, server_factory::ServerFactory,
     server_lib::Server, utils::tokenizer,
 };
+type SvSetup = (Vec<String>, usize, Option<String>, String, Option<String>, u32, Option<String>);
 
 pub struct DefaultServerFactory {}
 
 impl ServerFactory for DefaultServerFactory {
+    ///Requirements specified in the function create_server() for Trait ServerFactory
     fn create_server(
         &self,
         file_path: String,
@@ -36,9 +39,8 @@ impl ServerFactory for DefaultServerFactory {
         }
     }
 }
-
 impl DefaultServerFactory {
-    fn server_setup(filepath: String) -> Result<(Vec<String>, usize, Option<String>, String, Option<String>, u32, Option<String>), ()> {
+    fn server_setup(filepath: String) -> Result<SvSetup, ()> {
         let config_file_name = filepath;
 
         let file_content = read_to_string(config_file_name)

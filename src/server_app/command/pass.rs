@@ -61,24 +61,15 @@ mod test {
     };
 
     use crate::server_app::client_handler::ServerResponse;
-
-    use crate::server_app::repository::channel_repository::ChannelRepository;
-    use crate::server_app::repository::client_repository::ClientRepository;
     use crate::server_app::repository::connection_repository::ConnectionRepository;
     use std::sync::mpsc::{Receiver, Sender};
     use crate::server_app::connection_info::ConnectionInfo;
     use std::sync::RwLock;
     use crate::server_app::utils::bnfparser;
 
-
-    use crate::server_app::channel::Channel;
-    use crate::server_app::client_info::ClientInfo;
-    use crate::server_app::repository::server_repository::ServerRepository;
-    use crate::server_app::server_info::ServerInfo;
-
     #[test]
     fn sets_the_password_correctly() {
-        let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
+        let client_repository = crate::server_app::repository::client_repository::client_vector::new();
         let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
         let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
         let server_repository = crate::server_app::repository::server_repository::server_map::new();
@@ -87,7 +78,7 @@ mod test {
             = std::sync::mpsc::channel();
 
         let connection_id = connection_repository.add_connection(ConnectionInfo {
-            sender_client: Arc::new(Mutex::new(sc_sender.clone())),
+            sender_client: Arc::new(Mutex::new(sc_sender)),
             con_type: ConnectionType::NotLogged,
             con_name: None,
             con_pass: None,
@@ -132,7 +123,7 @@ mod test {
 
     #[test]
     fn cant_change_password_if_logged() {
-        let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
+        let client_repository = crate::server_app::repository::client_repository::client_vector::new();
         let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
         let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
         let server_repository = crate::server_app::repository::server_repository::server_map::new();
@@ -141,7 +132,7 @@ mod test {
             = std::sync::mpsc::channel();
 
         let connection_id = connection_repository.add_connection(ConnectionInfo {
-            sender_client: Arc::new(Mutex::new(sc_sender.clone())),
+            sender_client: Arc::new(Mutex::new(sc_sender)),
             con_type: ConnectionType::User,
             con_name: None,
             con_pass: None,

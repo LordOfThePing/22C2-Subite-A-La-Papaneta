@@ -1,3 +1,4 @@
+//! Structure to support server interconnection via server_repositories
 use crate::server_app::client_handler::ServerResponse;
 use std::fs::File;
 use std::io::{BufRead, BufReader};

@@ -1,3 +1,4 @@
+//! Handling of the client's message-sending and response-receiving
 use crate::command_result::CommandResult;
 use std::{
     io::{Error, Read, Write},
@@ -6,7 +7,7 @@ use std::{
 
 pub mod default_client_handler;
 
-#[derive(Debug,PartialEq)]
+#[derive(Debug,PartialEq, Eq)]
 pub enum ServerResponse {
     Message(String),
     Result(Vec<CommandResult>),

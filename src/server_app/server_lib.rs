@@ -1,3 +1,4 @@
+//! Server structure and handling of its connections
 use std::io::{BufRead, BufReader, ErrorKind, Write};
 use super::channel::Channel;
 use super::client_handler::{
@@ -25,7 +26,10 @@ use std::{io, thread};
 use std::thread::JoinHandle;
 use crate::server_app::server_info::ServerInfo;
 
-
+/// Structure that models any Server in the net
+///
+/// Keeps track of and updates any incoming connections to it, whether it be a
+/// server o a client, via the use of the various defined repositories.
 pub struct Server {
     pub addresses: Vec<String>,
     pub clients: Arc<RwLock<Box<dyn ClientRepository + Send + Sync>>>,
@@ -46,6 +50,7 @@ pub type SharedServerRepo = Arc<RwLock<Box<ThreadSafeServerRepo>>>;
 pub type ClientToServer = (usize, String);
 
 impl Server {
+    /// Listens for incoming connections in the address given and registers it in the connection repository
     fn listen_connections(
         address: String,
         connection_repository: SharedConnectionRepo,
@@ -87,7 +92,7 @@ impl Server {
                     
                     let stream_out = match new_stream.try_clone(){
                         Ok(cloned_stream) => cloned_stream,
-                        Err(e) => {
+                        Err(_e) => {
                             println!("Couldn't clone TCP Stream");
                             return;
                         }
@@ -124,6 +129,19 @@ impl Server {
         }
     }
 
+    /// Once a server is setup, it is ready to run.
+    ///
+    /// Runs a loop indefinitely with many threads taking care of varying responsibilities:
+    ///
+    /// -1 Listening for new incoming connections to the server, from either a client or another server.
+    /// This is done by calling the function listen_connections() internally.
+    ///
+    /// -2 Handling the client side of the interaction via a ClientHandler.
+    ///
+    /// -3..* A Thread Pool for the execution of incoming command requests.
+    ///
+    ///
+    /// Execution stops when an unrecoverable error is encountered, or when the server is closed.
     pub fn run(self) -> Result<(), BiblicalError> {
 
         let client_repository = self.clients.clone();

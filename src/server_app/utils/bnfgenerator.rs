@@ -1,3 +1,4 @@
+//! Used to create valid BNF strings from their command parameters
 pub fn nick_msg(prefix: &str, nick: &str) -> String {
     
 
@@ -125,7 +126,7 @@ pub fn join_msg(prefix: &str, channels: Vec<String>, keys: Vec<String>) -> Strin
         if i != 0 {
             ret += ","
         }
-        ret = ret + str.as_str()
+        ret += str.as_str()
     }
 
     for (i, str) in keys.iter().enumerate(){

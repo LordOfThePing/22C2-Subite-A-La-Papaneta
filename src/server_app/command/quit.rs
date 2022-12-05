@@ -145,9 +145,9 @@ mod test{
     use crate::server_app::{test_utils::*, utils::bnfparser, client_handler::ServerResponse};
    #[test]
     fn quit_works_if_sent_by_user(){
-        let (mut server_b, mut mock_sv_a, mut mock_sv_c, 
-            mut mock_c2, mut client_r, mut channel_r, 
-            mut server_r, mut conn_r) = init();
+        let (server_b, _mock_sv_a, _mock_sv_c, 
+            mock_c2, client_r, channel_r, 
+            server_r, conn_r) = init();
         
         assert!(&client_r.read().unwrap().get_client_by_nickname("user2".to_string()).unwrap().active);
 
@@ -161,9 +161,9 @@ mod test{
 
     #[test]
     fn quit_works_if_sent_by_sv(){
-        let (mut server_b, mut mock_sv_a, mut mock_sv_c, 
-            mut mock_c2, mut client_r, mut channel_r, 
-            mut server_r, mut conn_r) = init();
+        let (server_b, _mock_sv_a, mock_sv_c, 
+            _mock_c2, client_r, channel_r, 
+            server_r, conn_r) = init();
         
         assert!(&client_r.read().unwrap().get_client_by_nickname("user2".to_string()).unwrap().active);
 
@@ -176,9 +176,9 @@ mod test{
     
     #[test]
     fn quit_works_if_sent_by_failing_sv(){
-        let (mut server_b, mut mock_sv_a, mut mock_sv_c, 
-            mut mock_c2, mut client_r, mut channel_r, 
-            mut server_r, mut conn_r) = init();
+        let (server_b, _mock_sv_a, mock_sv_c, 
+            _mock_c2, client_r, channel_r, 
+            server_r, conn_r) = init();
         
         assert!(&conn_r.read().unwrap().get_connection_by_id(mock_sv_c.con_id).is_ok());
         

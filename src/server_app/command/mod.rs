@@ -1,3 +1,4 @@
+//! Actions performed in response to a valid command message
 //use crate::channel::Channel;
 use super::server_lib::Server;
 use crate::command_result::{self as cr, CommandResult};
@@ -34,6 +35,7 @@ pub mod who;
 pub mod whois;
 pub mod squit;
 
+/// Wrapper of an executable CommandType to validate its requester.
 pub struct Command {
     pub executable: Box<dyn CommandType>,
     pub connection_id: Option<usize>,
@@ -82,6 +84,11 @@ impl Debug for Command {
     }
 }
 
+/// The executable itslef. Each defined command must implement this trait.
+///
+/// In response to every valid command message, an action is performed in one or more
+///
+/// of the repositories involved, and the server on which the command requester is connected to.
 pub trait CommandType {
     fn execute(
         &self,

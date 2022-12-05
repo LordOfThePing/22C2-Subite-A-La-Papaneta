@@ -1,4 +1,4 @@
-
+    //! Mocks and Setups for testing
     use std::sync::{mpsc::{Receiver, Sender}, Arc, Mutex, RwLock};
 
     use crate::server_app::{server_lib::{Server, SharedClientRepo, SharedChannelRepo, SharedServerRepo, SharedConnectionRepo}, client_handler::ServerResponse, repository::{client_repository::ClientRepository, server_repository::ServerRepository, connection_repository::ConnectionRepository}, client_info::ClientInfo, connection_info::{ConnectionType, ConnectionInfo}, server_info::ServerInfo};
@@ -14,8 +14,13 @@
         pub con_id: usize,
     }
 
-    pub fn init() -> (Arc<Mutex<Server>>, MockServer, MockServer, MockClient,
-    SharedClientRepo,SharedChannelRepo, SharedServerRepo, SharedConnectionRepo){
+
+    type TestInit = (Arc<Mutex<Server>>, MockServer, MockServer, MockClient,
+        SharedClientRepo,SharedChannelRepo, SharedServerRepo, SharedConnectionRepo); 
+    type TestInit2 = (Arc<Mutex<Server>>, MockServer, MockServer, MockClient, MockClient,
+        SharedClientRepo,SharedChannelRepo, SharedServerRepo, SharedConnectionRepo); 
+
+    pub fn init() -> TestInit{
 
     /*                    
                                         serverD
@@ -234,8 +239,7 @@
    }
 
 
-   pub fn init2() -> (Arc<Mutex<Server>>, MockServer, MockServer, MockClient, MockClient,
-    SharedClientRepo,SharedChannelRepo, SharedServerRepo, SharedConnectionRepo){
+   pub fn init2() -> TestInit2{
     
     /*                    
                                         serverD

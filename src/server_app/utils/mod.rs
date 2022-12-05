@@ -1,3 +1,4 @@
+//! Miscellaneous utilities
 pub mod bnfparser;
 pub mod bnfgenerator;
 

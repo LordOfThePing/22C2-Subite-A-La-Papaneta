@@ -1,3 +1,4 @@
+//! parser for IRC commands in BNF format
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::channel::is_channel;
 use crate::server_app::command::away::Away;
@@ -25,6 +26,11 @@ use invite::Invite;
 
 use super::tokenizer;
 
+/// Receives a String and tries to parse it as an IRC command
+///
+/// If its a valid command, the corresponding Command structure is returned, wrapped by Ok()
+///
+/// If not, an error indicating what makes it invalid is returned, wrapped by Err()
 pub fn parse(line: String) -> Result<Command, CommandResult> {
     let mut tokens = tokenizer(line, ' ');
 
@@ -448,7 +454,7 @@ fn parse_correcto_de_nick_sin_prefijo_ni_hopcount() {
 #[test]
 fn parse_correcto_de_privmsg() {
     let line = String::from("PRIVMSG Pedro :un mensaje cualquiera");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &PrivMsg = (*comm.executable).as_any().downcast_ref::<PrivMsg>().unwrap();
 
     assert_eq!(
@@ -463,7 +469,7 @@ fn parse_correcto_de_privmsg() {
 #[test]
 fn parse_correcto_de_join() {
     let line = String::from("JOIN &canalpepe");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Join = (*comm.executable).as_any().downcast_ref::<Join>().unwrap();
 
     assert_eq!(
@@ -478,7 +484,7 @@ fn parse_correcto_de_join() {
 #[test]
 fn parse_correcto_de_join_con_keys() {
     let line = String::from("JOIN &canalotro clave1");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Join = (*comm.executable).as_any().downcast_ref::<Join>().unwrap();
 
     assert_eq!(
@@ -493,7 +499,7 @@ fn parse_correcto_de_join_con_keys() {
 #[test]
 fn parse_correcto_de_part() {
     let line = String::from("PART &canalequis");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_part: &Part = (*comm.executable).as_any().downcast_ref::<Part>().unwrap();
 
     assert_eq!(
@@ -516,7 +522,7 @@ fn comando_part_vacio_error() {
 #[test]
 fn parse_correcto_de_notice() {
     let line = String::from("NOTICE Receptor :mensaje testeando");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Notice = (*comm.executable).as_any().downcast_ref::<Notice>().unwrap();
 
     assert_eq!(
@@ -530,7 +536,7 @@ fn parse_correcto_de_notice() {
 #[test]
 fn comando_notice_falta_mensaje_error() {
     let line = String::from("NOTICE receptor");
-    let comm = parse(line.clone()).unwrap_err();
+    let comm = parse(line).unwrap_err();
     assert_eq!(
         cr::err_needmoreparams("NOTICE".to_string()),
         comm
@@ -539,7 +545,7 @@ fn comando_notice_falta_mensaje_error() {
 #[test]
 fn parse_correcto_de_list() {
     let line = String::from("LIST &canalequis,#otrocanal");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &List = (*comm.executable).as_any().downcast_ref::<List>().unwrap();
 
     assert_eq!(
@@ -552,7 +558,7 @@ fn parse_correcto_de_list() {
 #[test]
 fn parse_correcto_de_list_vacio() {
     let line = String::from("LIST");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &List = (*comm.executable).as_any().downcast_ref::<List>().unwrap();
 
     assert_eq!(
@@ -565,7 +571,7 @@ fn parse_correcto_de_list_vacio() {
 #[test]
 fn comando_part_malcanal_error() {
     let line = String::from("PART canaleqismalescrito");
-    let comm = parse(line.clone()).unwrap_err();
+    let comm = parse(line).unwrap_err();
     assert_eq!(
         cr::err_nosuchchannel("canaleqismalescrito".to_string()),
         comm
@@ -574,7 +580,7 @@ fn comando_part_malcanal_error() {
 #[test]
 fn comando_list_malcanal_error() {
     let line = String::from("LIST otrocanalmalo");
-    let comm = parse(line.clone()).unwrap_err();
+    let comm = parse(line).unwrap_err();
     assert_eq!(
         cr::err_nosuchchannel("otrocanalmalo".to_string()),
         comm
@@ -583,7 +589,7 @@ fn comando_list_malcanal_error() {
 #[test]
 fn comando_names_malcanal_error() {
     let line = String::from("NAMES malasooo");
-    let comm = parse(line.clone()).unwrap_err();
+    let comm = parse(line).unwrap_err();
     assert_eq!(
         cr::err_nosuchchannel("malasooo".to_string()),
         comm
@@ -592,7 +598,7 @@ fn comando_names_malcanal_error() {
 #[test]
 fn parse_correcto_de_names() {
     let line = String::from("NAMES &canalequis");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_names: &Names = (*comm.executable).as_any().downcast_ref::<Names>().unwrap();
 
     assert_eq!(
@@ -605,7 +611,7 @@ fn parse_correcto_de_names() {
 #[test]
 fn parse_correcto_de_names_vacio() {
     let line = String::from("NAMES");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_names: &Names = (*comm.executable).as_any().downcast_ref::<Names>().unwrap();
 
     assert_eq!(
@@ -618,7 +624,7 @@ fn parse_correcto_de_names_vacio() {
 #[test]
 fn parse_correcto_de_who_dos_args() {
     let line = String::from("WHO querycualquiera");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Who = (*comm.executable).as_any().downcast_ref::<Who>().unwrap();
 
     assert_eq!(
@@ -632,7 +638,7 @@ fn parse_correcto_de_who_dos_args() {
 #[test]
 fn parse_correcto_de_who_tres_args() {
     let line = String::from("WHO querycualquiera o");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Who = (*comm.executable).as_any().downcast_ref::<Who>().unwrap();
 
     assert_eq!(
@@ -646,7 +652,7 @@ fn parse_correcto_de_who_tres_args() {
 #[test]
 fn parse_correcto_de_who_vacio() {
     let line = String::from("WHO");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Who = (*comm.executable).as_any().downcast_ref::<Who>().unwrap();
 
     assert_eq!(
@@ -660,7 +666,7 @@ fn parse_correcto_de_who_vacio() {
 #[test]
 fn parse_correcto_de_whois_dos_args() {
     let line = String::from("WHOIS segundoarg");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &WhoIs = (*comm.executable).as_any().downcast_ref::<WhoIs>().unwrap();
 
     assert_eq!(
@@ -674,7 +680,7 @@ fn parse_correcto_de_whois_dos_args() {
 #[test]
 fn parse_correcto_de_whois_tres_args() {
     let line = String::from("WHOIS servidor segundoarg,otroarg ");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &WhoIs = (*comm.executable).as_any().downcast_ref::<WhoIs>().unwrap();
 
     assert_eq!(
@@ -697,7 +703,7 @@ fn comando_whois_faltanparams_error() {
 #[test]
 fn parse_correcto_de_topic_dos_args() {
     let line = String::from("TOPIC segundoarg");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Topic = (*comm.executable).as_any().downcast_ref::<Topic>().unwrap();
 
     assert_eq!(
@@ -712,7 +718,7 @@ fn parse_correcto_de_topic_dos_args() {
 #[test]
 fn parse_correcto_de_topic_tres_args() {
     let line = String::from("TOPIC segundoarg :tercerarg es un topic");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Topic = (*comm.executable).as_any().downcast_ref::<Topic>().unwrap();
 
     assert_eq!(
@@ -736,7 +742,7 @@ fn comando_topic_faltanparams_error() {
 #[test]
 fn parse_correcto_de_kick() {
     let line = String::from("KICK segundo,otro tercero,mastodavia");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Kick = (*comm.executable).as_any().downcast_ref::<Kick>().unwrap();
 
     assert_eq!(
@@ -752,7 +758,7 @@ fn parse_correcto_de_kick() {
 #[test]
 fn parse_correcto_de_kick_con_mensaje() {
     let line = String::from("KICK segundo,otro tercero,mastodavia :le agrego mensaje de KICK ");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Kick = (*comm.executable).as_any().downcast_ref::<Kick>().unwrap();
 
     assert_eq!(
@@ -768,7 +774,7 @@ fn parse_correcto_de_kick_con_mensaje() {
 #[test]
 fn comando_kick_faltanparams_error() {
     let line = String::from("KICK unparam");
-    let comm = parse(line.clone()).unwrap_err();
+    let comm = parse(line).unwrap_err();
     assert_eq!(
         cr::err_needmoreparams("KICK".to_string()),
         comm
@@ -778,7 +784,7 @@ fn comando_kick_faltanparams_error() {
 #[test]
 fn parse_correcto_de_away_con_mensaje() {
     let line = String::from("AWAY :mensaje de away");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Away = (*comm.executable).as_any().downcast_ref::<Away>().unwrap();
 
     assert_eq!(
@@ -792,7 +798,7 @@ fn parse_correcto_de_away_con_mensaje() {
 #[test]
 fn parse_correcto_de_away_sin_args() {
     let line = String::from("AWAY");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Away = (*comm.executable).as_any().downcast_ref::<Away>().unwrap();
 
     assert_eq!(
@@ -807,7 +813,7 @@ fn parse_correcto_de_away_sin_args() {
 #[test]
 fn parse_correcto_de_server() {
     let line = String::from("SERVER nombreserver");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &ServerMSG = (*comm.executable).as_any().downcast_ref::<ServerMSG>().unwrap();
 
     assert_eq!(
@@ -831,7 +837,7 @@ fn comando_server_faltanparams_error() {
 #[test]
 fn parse_correcto_de_invite() {
     let line = String::from("INVITE nickname channel");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_n: &Invite = (*comm.executable).as_any().downcast_ref::<Invite>().unwrap();
 
     assert_eq!(
@@ -846,7 +852,7 @@ fn parse_correcto_de_invite() {
 #[test]
 fn comando_invite_faltanparams_error() {
     let line = String::from("INVITE uno");
-    let comm = parse(line.clone()).unwrap_err();
+    let comm = parse(line).unwrap_err();
     assert_eq!(
         cr::err_needmoreparams("INVITE".to_string()),
         comm
@@ -855,7 +861,7 @@ fn comando_invite_faltanparams_error() {
 #[test]
 fn comando_error() {
     let line = String::from("Hola jejeje");
-    let comm = parse(line.clone()).unwrap_err();
+    let comm = parse(line).unwrap_err();
     assert_eq!(
         cr::err_unknowncommand(),
         comm
@@ -875,7 +881,7 @@ fn comando_mode_faltanparams_error() {
 #[test]
 fn comando_mode_unk_command_error() {
     let line = String::from("MODE canalsarpao %o");
-    let comm = parse(line.clone()).unwrap_err();
+    let comm = parse(line).unwrap_err();
     assert_eq!(
         cr::err_unknowncommand(),
         comm
@@ -1040,7 +1046,7 @@ fn parse_correcto_de_channelmode_set_ops() {
 #[test]
 fn comando_quit_vacio() {
     let line = String::from("QUIT");
-    let comm = parse(line.clone()).unwrap();
+    let comm = parse(line).unwrap();
     let comm_pass: &Quit = (*comm.executable).as_any().downcast_ref::<Quit>().unwrap();
     assert_eq!(
         Quit {
@@ -1112,7 +1118,7 @@ fn comando_oper_vacio() {
 #[test]
 fn comando_privmsg_vacio() {
     let line = String::from("PRIVMSG Pedro");
-    let comm = parse(line.clone()).unwrap_err();
+    let comm = parse(line).unwrap_err();
     assert_eq!(
         cr::err_needmoreparams("PRIVMSG".to_string()),
         comm
@@ -1130,7 +1136,7 @@ fn comando_join_vacio() {
 #[test]
 fn comando_join_error() {
     let line = String::from("JOIN canalmalescrito");
-    let comm = parse(line.clone()).unwrap_err();
+    let comm = parse(line).unwrap_err();
     assert_eq!(
         cr::err_nosuchchannel("canalmalescrito".to_string()),
         comm

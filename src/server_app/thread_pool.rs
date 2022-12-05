@@ -1,7 +1,7 @@
+//! Threadpool modeled to run commands
 use crate::server_app::biblical_error::{BiblicalError, BiblicalError as BE, CustomError};
-use std::any::Any;
 use std::sync::{mpsc, Arc, Mutex};
-use std::thread::{self, JoinHandle};
+use std::thread::{self};
 
 pub struct ThreadPool {
     workers: Vec<Worker>,
@@ -16,6 +16,7 @@ enum Msg {
 type Job = Box<dyn FnOnce() -> Result<(), BiblicalError> + Send>;
 
 impl ThreadPool {
+    /// Creates a threadpool with the ammount of threads indicated by size
     pub fn new(size: usize) -> Result<ThreadPool, BiblicalError> {
         if size == 0 {
             return Err(BE::new(CustomError {}, "Size0 Thread Pool Attempt"));
@@ -30,11 +31,12 @@ impl ThreadPool {
         }
 
         Ok(ThreadPool {
-            workers: workers,
+            workers,
             sender,
         })
     }
 
+    /// Executes a closure and returns the appropiate BiblicalError in case of failure
     pub fn execute<F>(&mut self, f: F) -> Result<(), BiblicalError>
     where
         F: FnOnce() -> Result<(), BiblicalError> + Send + 'static,
@@ -57,13 +59,14 @@ impl ThreadPool {
         Ok(())
     }
 
+    /// Graceful shutdown of the ThreadPool
     pub fn shutdown(self){
         println!("Shutting down ThreadPool");
         for _i in 0..self.workers.len() {
             if self.sender.send(Msg::Halt).is_err(){};
         }
         for worker in self.workers{
-            worker.thread.join();
+            if worker.thread.join().is_err() {}
         }
     }
 }
@@ -98,7 +101,7 @@ impl Worker {
 
         Worker {
             _id: id,
-            thread: thread,
+            thread,
         }
     }
 }
