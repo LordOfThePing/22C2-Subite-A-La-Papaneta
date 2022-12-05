@@ -178,7 +178,7 @@ impl Observer for ClientViewController {
                 Ok(()) => println!("Mensaje enviado al pipe"),
                 Err(_) => println!("Error al enviar al pipe"),
             }
-
+            "100" => {}
 
             _ => {
                 //Si estoy aca significa q llego un mensaje privado, puedo parsear de nuevo para ver de quien es.

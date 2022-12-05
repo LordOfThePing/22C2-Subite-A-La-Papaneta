@@ -42,6 +42,13 @@ impl CommandType for Nick {
                         result.push(cr::err_nopassword());
                     }
                     Some(_) => {
+                        //Fijarme si en client info no existe ya el nickname
+                        let mut clients = client_repository
+                            .read()
+                            .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
+                        if clients.get_client_by_nickname(self.nickname.clone()).is_ok(){
+                            return Ok(vec![cr::err_nicknameinuse(self.nickname.clone())]);
+                        }
                         connection.set_con_name(self.nickname.clone());
                         result.push(cr::ok());
                     }
