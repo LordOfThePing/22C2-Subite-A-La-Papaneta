@@ -302,3 +302,80 @@ fn exec_linux() -> Result<Vec<String>, Error> {
 
     Ok(vec![hostname, ip_dns, ip_net])
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn se_crea_correctamente(){
+        let client = Client::new();
+        assert!(client.sv_hostname.is_none());
+        assert!(client.socket.is_none());
+        assert!(client.channels.is_empty());
+        assert!(client.channels_trying_to_join.is_empty());
+    }
+    #[test]
+    fn se_agregan_channels_correctamente(){
+        let mut client = Client::new();
+        client.join_channel("Un channel".to_string());
+        assert_eq!(client.channels.len(), 1);
+        assert_eq!(client.channels[0].name, "Un channel".to_string());
+    }
+
+    #[test]
+    fn se_obtiene_indice_de_channel_correctamente(){
+        let mut client = Client::new();
+        client.join_channel("Un channel".to_string());
+        let i = client.index_of_channel("Un channel".to_string()).unwrap();
+        assert_eq!(i, 0);
+    }
+    #[test]
+    fn se_elimina_channel_correctamente(){
+        let mut client = Client::new();
+        client.join_channel("Un channel".to_string());
+        client.join_channel("Otro channel".to_string());
+        let i = client.index_of_channel("Otro channel".to_string()).unwrap();
+        client.part_channel(i as usize);
+        assert_eq!(client.channels.len(), 1);
+        assert_eq!(client.channels[0].name , "Un channel".to_string());
+    }
+
+    #[test]
+    fn is_in_channel_devuelve_valor_correcto(){
+        let mut client = Client::new();
+        client.join_channel("Un channel".to_string());
+        assert!(client.is_in_channel("Un channel".to_string()));
+        assert!(!client.is_in_channel("Otro channel".to_string()));
+    }
+    #[test]
+    fn se_agrega_log_correctamente(){
+        let mut client = Client::new();
+        client.join_channel("Un channel".to_string());
+        client.add_log_to_channel("Un channel".to_string(), "Mensaje".to_string());
+        assert_eq!(client.get_log_from_channel("Un channel".to_string()).unwrap()[0], "Mensaje".to_string());
+    }
+    #[test]
+    fn se_agregan_trying_to_join_channels_correctamente(){
+        let mut client = Client::new();
+        client.add_trying_to_join_channel("Channel".to_string());
+        assert_eq!(client.channels_trying_to_join.len(), 1);
+        assert_eq!(client.channels_trying_to_join[0], "Channel".to_string());
+    }
+
+    #[test]
+    fn se_elimina_trying_to_join_channel_correctamente(){
+        let mut client = Client::new();
+        client.add_trying_to_join_channel("Channel".to_string());
+        client.add_trying_to_join_channel("Channel2".to_string());
+        client.remove_trying_to_join_channel("Channel".to_string());
+        assert_eq!(client.channels_trying_to_join.len(), 1);
+        assert_eq!(client.channels_trying_to_join[0] , "Channel2".to_string());
+    }
+    #[test]
+    fn is_trying_to_join_channel_devuelve_valor_correcto(){
+        let mut client = Client::new();
+        client.add_trying_to_join_channel("Channel".to_string());
+        assert!(client.is_trying_to_join_channel("Channel".to_string()));
+        assert!(!client.is_trying_to_join_channel("Otro channel".to_string()));
+    }
+}

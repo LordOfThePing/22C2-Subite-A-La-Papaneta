@@ -150,7 +150,6 @@ impl Observer for ClientViewController {
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
-            "100" => {}
             "930" => {
                 let indice_desc = event_parsed[1].clone().find(':').unwrap();
                 let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc]);
