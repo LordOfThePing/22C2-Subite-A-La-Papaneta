@@ -1,3 +1,4 @@
+use gtk::glib::Sender;
 use gtk::{prelude::*, gdk};
 use gtk::{
     glib, Application, ApplicationWindow, Builder, Button, ButtonsType, DialogFlags, Entry,
@@ -66,9 +67,13 @@ fn on_activate(app: &Application) {
     let server: Button = builder
         .object("serverbutton")
         .expect("Couldn't get serverbutton");
+    let ctcp_msg: Button = builder
+        .object("ctcpmsgbutton")
+        .expect("Couldn't get ctcpbutton");
     let list_box_canales: ListBox = builder
         .object("listcanales")
         .expect("Couldn't get listcanales");
+    
 
     chat_box.hide();
     main_box.add(&chat_box);
@@ -91,6 +96,9 @@ fn on_activate(app: &Application) {
         .object("realnameentry1")
         .expect("Couldn't get entry");
     pass_entry.set_input_purpose(InputPurpose::Password);
+    nickname_entry.set_text("Debug");
+    pass_entry.set_text("d");
+    realname_entry.set_text("Debugger user");
     //login_box.set_widget_(name)
     login_box.hide();
     main_box.add(&login_box);
@@ -109,6 +117,9 @@ fn on_activate(app: &Application) {
     let ip_entry: Entry = builder_sv
         .object("ipentry")
         .expect("Couldn't get puertoentry");
+    puerto_entry.set_text("7878");
+    ip_entry.set_text("localhost");
+
     connect_box.show_all();
     main_box.add(&connect_box);
 
@@ -143,6 +154,11 @@ fn on_activate(app: &Application) {
         //Probably change this shit
         pipe_aux.send(Event::UiServerButtonClicked).unwrap();
     });
+    let pipe_aux = sender.clone();
+    ctcp_msg.connect_clicked(move |_| {
+        //Probably change this shit
+        pipe_aux.send(Event::UiCTCPButtonClicked).unwrap();
+    });
 
     let pipe_aux = sender.clone();
 
@@ -166,7 +182,7 @@ fn on_activate(app: &Application) {
     let login_box_clone = login_box;
     let respuesta_clone = textview;
     let entry_clone = entrybox;
-    let pipe_aux = sender;
+    let pipe_aux = sender.clone();
     let list_box_canales_clone = list_box_canales;
     let list_box_usuarios_clone = list_box_usuarios;
     let label_usuarios_clone = label_usuarios_channel;
@@ -492,7 +508,7 @@ fn on_activate(app: &Application) {
             Event::UiStartCTCPWith(user, ip, port) => {
                 let l : u8 = 1;
                 let c = l as char;
-                let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", c,user,ip,port,c};
+                let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", user, c, ip, port, c};
                 if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 //Validar si existe.
 
@@ -517,7 +533,10 @@ fn on_activate(app: &Application) {
                 if let Err(e) = client.write_to_CTCP(user, message){
                     println!("Error in writing CTCP: {e}"); 
                 }
-            }
+            },
+            Event::UiCTCPButtonClicked => {
+                create_ctcp_popup(&window_clone, sender.clone()); 
+            },
             Event::MessageToStartCTPC(_, _, _) => todo!(),
         }
         // Returning false here would close the receiver
@@ -599,6 +618,46 @@ fn create_channel_list(parent_window: &gtk::ApplicationWindow, channels: &Vec<St
     }
     w.show_all();
 }
+fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Event>) {
+    let w = MessageDialog::new(
+        Some(parent_window),
+        DialogFlags::DESTROY_WITH_PARENT,
+        MessageType::Info,
+        ButtonsType::None,
+        "CTCP Message",
+    );
+
+        
+    
+    let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+    
+    let label = Label::new(Some("Usuario destino: "));
+    vbox.add(&label);
+
+    let uentry = Entry::new(); 
+    vbox.add(&uentry);
+
+    let button = Button::new(); 
+    button.set_label("Enviar"); 
+    vbox.add(&button);
+
+    button.connect_clicked(move |_| {
+        //Probably change this shit
+        pipe_aux.send(Event::UiStartCTCPWith(
+            uentry.text().to_string(), 
+            "localhost".to_string(), 
+            "5050".to_string(),
+        )).unwrap();
+    });
+
+    vbox.show();
+    for widget in w.children() {
+        let p = widget.downcast::<gtk::Box>().unwrap();
+        p.add(&vbox);
+    }
+    w.show_all();
+}
+
 fn create_error_message(parent_window: &gtk::ApplicationWindow, error: &String) {
     let w = MessageDialog::new(
         Some(parent_window),

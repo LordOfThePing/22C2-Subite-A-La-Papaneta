@@ -26,5 +26,6 @@ pub enum Event {
     MessageToStartDCCChat(String, String, String), 
     MessageToStartDCCSend(String, String, String, String), 
     MessageToStartCTPC(String, String, String),
-    UiSendMessageToCTCP(String, String)
+    UiSendMessageToCTCP(String, String),
+    UiCTCPButtonClicked,
 }
