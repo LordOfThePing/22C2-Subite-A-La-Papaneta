@@ -495,18 +495,30 @@ fn on_activate(app: &Application) {
                 let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", c,user,ip,port,c};
                 if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 //Validar si existe.
+
                 let ctcp = CtcpViewController::new(pipe_aux.clone());
                 client.start_ctcp(user,ip,port, Arc::new(Mutex::new(ctcp)));
             },
             Event::MessageFromCTCP(_message, _user) =>{
 
             },
-            Event::MessageToStartDCCChat(_user, _port, _ip) =>{
+            Event::MessageToStartDCCChat(user, port, ip) =>{
                 //Abrir un popup
+                //Pone q si
+                let address = format!("{}:{}", ip, port);
+                let ctcp = CtcpViewController::new(pipe_aux.clone());
+                client.connect_to_ctcp(user,address,Arc::new(Mutex::new(ctcp)));
             }, 
             Event::MessageToStartDCCSend(_user, _port, _ip, _filesize) =>{
                 //Abrir un popup
+
+            },
+            Event::UiSendMessageToCTCP(user, message) => {
+                if let Err(e) = client.write_to_CTCP(user, message){
+                    println!("Error in writing CTCP: {e}"); 
+                }
             }
+            Event::MessageToStartCTPC(_, _, _) => todo!(),
         }
         // Returning false here would close the receiver
         // and have senders fail
