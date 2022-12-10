@@ -21,4 +21,7 @@ pub enum Event {
     CoudlntJoinChannelMessage(String, String),
     KickMessageFromServer(String),
     ConnectionError,
+    UiStartCTCPWith(String, String, String),
+    MessageFromCTCP(String, String),
+    MessageToStartCTPC(String, String, String)
 }

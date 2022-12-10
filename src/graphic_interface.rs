@@ -7,6 +7,7 @@ use gtk::{
 use std::sync::{Arc, Mutex};
 use tp_papaneta::client_app::client;
 use tp_papaneta::client_app::client_view_controller::*;
+use tp_papaneta::client_app::ctcp_view_controller::CtcpViewController;
 use tp_papaneta::client_app::events::Event;
 use tp_papaneta::server_app::utils::tokenizer;
 
@@ -487,6 +488,21 @@ fn on_activate(app: &Application) {
             },
             Event::ConnectionError => {
                 window_clone.close();
+            },
+            Event::UiStartCTCPWith(user, ip, port) => {
+                let l : u8 = 1;
+                let c = l as char;
+                let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", c,user,ip,port,c};
+                client.write(msg);
+                //Validar si existe.
+                let ctcp = CtcpViewController::new(pipe_aux.clone());
+                client.start_ctcp(user,ip,port, Arc::new(Mutex::new(ctcp)));
+            },
+            Event::MessageFromCTCP(message, user) =>{
+
+            },
+            Event::MessageToStartCTPC(user, port, ip) =>{
+                //Abrir un popup
             }
         }
         // Returning false here would close the receiver

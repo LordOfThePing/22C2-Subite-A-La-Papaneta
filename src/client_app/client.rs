@@ -6,11 +6,13 @@ use crate::command_result as cr;
 use std::io::Write;
 use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
-use std::net::TcpStream;
+use std::net::{TcpListener, TcpStream};
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{env, thread};
+use std::collections::HashMap;
+use crate::client_app::ctcp_view_controller::CtcpViewController;
 
 ///Its main methods are connection and listen
 pub struct Client {
@@ -19,7 +21,8 @@ pub struct Client {
     pub sv_hostname: Option<String>,
     pub socket: Option<TcpStream>,
     pub channels: Vec<Channel>,
-    pub channels_trying_to_join: Vec<String>
+    pub channels_trying_to_join: Vec<String>,
+    pub ctcp_connections: HashMap<String,Arc<Mutex<TcpStream>>>
 }
 
 impl Default for Client {
@@ -34,7 +37,8 @@ impl Client {
             sv_hostname: None,
             socket: None,
             channels: vec![],
-            channels_trying_to_join: vec![]
+            channels_trying_to_join: vec![],
+            ctcp_connections: HashMap::new()
         }
     }
     /// Connects the client to a socket in the ip received
@@ -183,12 +187,12 @@ impl Client {
                             Ok(line) => {
                                 println!("Recibido del server: {:?}", line);
                                 let mut observer = wrapped_observer.lock().unwrap();
-                                observer.on_notify(line.clone());
+                                observer.on_notify(line.clone(), "".to_string());
                             }
                             Err(e) => {
                                 println!("Se corto la conexion: {:?}", e);
                                 let mut observer = wrapped_observer.lock().unwrap();
-                                observer.on_notify("ERROR EN LA CONEXION".to_string());
+                                observer.on_notify("ERROR EN LA CONEXION".to_string(),"".to_string());
                                 break;
                             }
                         }
@@ -200,7 +204,42 @@ impl Client {
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escuchar")),
         }
     }
-
+    pub fn start_ctcp(&self, user: String, ip: String, port:String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
+        let a = self.ctcp_connections.clone();
+        let aux = Arc::new(Mutex::new(a));
+        let handle = thread::spawn(move || {
+            let addr = format!("{}:{}",ip,port);
+            let listener = TcpListener::bind(addr).unwrap();
+            //Tener una pipe para comunicarse con main context
+            if let Ok((new_stream, _address)) = listener.accept(){
+                let mut observer = wrapped_observer.lock().unwrap();
+                observer.on_notify("INICIANDO CONEXION".to_string(), user.clone());
+                //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
+                let stream_clone = new_stream.try_clone().unwrap();
+                aux.lock().unwrap().insert(user, Arc::new(Mutex::new(stream_clone)));
+                drop(aux);//Este thread se va a quedar escuchando.
+                let reader = BufReader::new(new_stream);
+                let lines = reader.lines();
+                // iteramos las lineas que recibimos de nuestro cliente
+                for line in lines {
+                    match line {
+                        Ok(line) => {
+                            println!("Recibido del usuario x ctcp{}: {:?}",user.clone(), line);
+                            observer.on_notify(line.clone(), "".to_string());
+                        }
+                        Err(e) => {
+                            println!("Se corto la conexion: {:?}", e);
+                            observer.on_notify("ERROR EN LA CONEXION".to_string(),user.clone());
+                            break;
+                        }
+                    }
+                }
+            }
+        });
+    }
+    pub fn add_new_ctcp_connection(&mut self, user: String, stream: Arc<Mutex<TcpStream>>){
+        self.ctcp_connections.insert(user, stream);
+    }
     pub fn write(&mut self, line: String) -> Result<(), Error> {
         match &mut self.socket {
             Some(s) => {

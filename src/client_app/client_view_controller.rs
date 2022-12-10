@@ -55,7 +55,7 @@ impl ClientViewController {
     }
 }
 impl Observer for ClientViewController {
-    fn on_notify(&mut self, event: String) {
+    fn on_notify(&mut self, event: String, sender: String) {
         //Parsear el STRING
         println!("{:?}", event);
         if event == *"ERROR EN LA CONEXION"{
@@ -186,6 +186,7 @@ impl Observer for ClientViewController {
             _ => {
                 //Si estoy aca significa q llego un mensaje privado, puedo parsear de nuevo para ver de quien es.
                 let privmsg_parse = ClientViewController::parse_privmsg(event.clone());
+                //Parsear y si es DCC CHAT
                 println!("PRIVMSG PARSE{:?}", privmsg_parse);
                 match privmsg_parse.len() {
                     3 => {
