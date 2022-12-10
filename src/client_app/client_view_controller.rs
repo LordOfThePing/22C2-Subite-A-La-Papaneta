@@ -3,6 +3,8 @@ use super::observer::Observer;
 
 use super::events::Event;
 use gtk::glib;
+use crate::server_app::utils;
+
 
 /// It receives messages from the client that it re-sent from the server. Then it parses them and sends
 /// an event to the GUI to be handled.
@@ -55,7 +57,7 @@ impl ClientViewController {
     }
 }
 impl Observer for ClientViewController {
-    fn on_notify(&mut self, event: String, sender: String) {
+    fn on_notify(&mut self, event: String, _sender: String) {
         //Parsear el STRING
         println!("{:?}", event);
         if event == *"ERROR EN LA CONEXION"{
@@ -200,12 +202,44 @@ impl Observer for ClientViewController {
                         }
                     }
                     2 => {
-                        match self.pipe.send(Event::MessageFromUser(
-                            privmsg_parse[0].clone(),
-                            privmsg_parse[1].clone(),
-                        )) {
-                            Ok(()) => println!("Mensaje enviado al pipe"),
-                            Err(_) => println!("Error al enviar al pipe"),
+                        let l : u8 = 1;
+                        let c = (l as char).to_string();
+                        if privmsg_parse[1].starts_with(&c) && privmsg_parse[1].ends_with(&c) {
+                            // <user> :{}DCC CHAT chat ip port{}
+                            let tkns = utils::tokenizer(privmsg_parse[1].clone(), ' '); 
+                            
+                            if privmsg_parse[1].starts_with(&(c.clone() + &"DCC CHAT chat ".to_owned())) {
+                                match self.pipe.send(Event::MessageToStartDCCChat(
+                                                                privmsg_parse[0].clone(), 
+                                                                tkns[3].clone(), 
+                                                                tkns[4].clone()
+                                                            )) 
+                                    {
+                                    Ok(()) => println!("Ok"),
+                                    Err(_) => println!("Err"),
+                                }
+                            } else if privmsg_parse[1].starts_with(&(c.clone() + &"DCC SEND ".to_owned())) {
+                                match self.pipe.send(Event::MessageToStartDCCSend(
+                                                                privmsg_parse[0].clone(), 
+                                                                tkns[3].clone(), 
+                                                                tkns[4].clone(), 
+                                                                tkns[5].clone()
+                                                            )) 
+                                    {
+                                    Ok(()) => println!("Ok"),
+                                    Err(_) => println!("Err"),
+                                }
+                            } else {
+                                todo!()
+                            }
+                        } else {
+                            match self.pipe.send(Event::MessageFromUser(
+                                privmsg_parse[0].clone(),
+                                privmsg_parse[1].clone(),
+                            )) {
+                                Ok(()) => println!("Mensaje enviado al pipe"),
+                                Err(_) => println!("Error al enviar al pipe"),
+                            }
                         }
                     }
                     _ => match self.pipe.send(Event::MessageFromServer(event)) {

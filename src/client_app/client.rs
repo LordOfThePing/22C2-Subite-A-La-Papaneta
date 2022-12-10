@@ -207,7 +207,7 @@ impl Client {
     pub fn start_ctcp(&self, user: String, ip: String, port:String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
         let a = self.ctcp_connections.clone();
         let aux = Arc::new(Mutex::new(a));
-        let handle = thread::spawn(move || {
+        let _handle = thread::spawn(move || {
             let addr = format!("{}:{}",ip,port);
             let listener = TcpListener::bind(addr).unwrap();
             //Tener una pipe para comunicarse con main context
@@ -216,7 +216,7 @@ impl Client {
                 observer.on_notify("INICIANDO CONEXION".to_string(), user.clone());
                 //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
                 let stream_clone = new_stream.try_clone().unwrap();
-                aux.lock().unwrap().insert(user, Arc::new(Mutex::new(stream_clone)));
+                aux.lock().unwrap().insert(user.clone(), Arc::new(Mutex::new(stream_clone)));
                 drop(aux);//Este thread se va a quedar escuchando.
                 let reader = BufReader::new(new_stream);
                 let lines = reader.lines();

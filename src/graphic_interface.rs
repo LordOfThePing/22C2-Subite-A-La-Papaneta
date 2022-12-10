@@ -498,10 +498,13 @@ fn on_activate(app: &Application) {
                 let ctcp = CtcpViewController::new(pipe_aux.clone());
                 client.start_ctcp(user,ip,port, Arc::new(Mutex::new(ctcp)));
             },
-            Event::MessageFromCTCP(message, user) =>{
+            Event::MessageFromCTCP(_message, _user) =>{
 
             },
-            Event::MessageToStartCTPC(user, port, ip) =>{
+            Event::MessageToStartDCCChat(_user, _port, _ip) =>{
+                //Abrir un popup
+            }, 
+            Event::MessageToStartDCCSend(_user, _port, _ip, _filesize) =>{
                 //Abrir un popup
             }
         }
