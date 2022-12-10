@@ -493,7 +493,7 @@ fn on_activate(app: &Application) {
                 let l : u8 = 1;
                 let c = l as char;
                 let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", c,user,ip,port,c};
-                client.write(msg);
+                if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 //Validar si existe.
                 let ctcp = CtcpViewController::new(pipe_aux.clone());
                 client.start_ctcp(user,ip,port, Arc::new(Mutex::new(ctcp)));
