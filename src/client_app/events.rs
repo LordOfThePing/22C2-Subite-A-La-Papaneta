@@ -23,5 +23,6 @@ pub enum Event {
     ConnectionError,
     UiStartCTCPWith(String, String, String),
     MessageFromCTCP(String, String),
-    MessageToStartCTPC(String, String, String)
+    MessageToStartCTPC(String, String, String),
+    UiSendMessageToCTCP(String, String)
 }

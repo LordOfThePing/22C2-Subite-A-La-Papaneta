@@ -216,7 +216,7 @@ impl Client {
                 observer.on_notify("INICIANDO CONEXION".to_string(), user.clone());
                 //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
                 let stream_clone = new_stream.try_clone().unwrap();
-                aux.lock().unwrap().insert(user, Arc::new(Mutex::new(stream_clone)));
+                aux.lock().unwrap().insert(user.clone(), Arc::new(Mutex::new(stream_clone)));
                 drop(aux);//Este thread se va a quedar escuchando.
                 let reader = BufReader::new(new_stream);
                 let lines = reader.lines();
@@ -237,8 +237,45 @@ impl Client {
             }
         });
     }
+    pub fn connect_to_ctcp(&mut self, user: String, address: String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
+        let socket = TcpStream::connect(&address).unwrap();
+        self.ctcp_connections.insert(user.clone(), Arc::new(Mutex::new(socket.try_clone().unwrap())));
+        let socket_aux = socket;
+        let handle = thread::spawn(move || {
+            //Tener una pipe para comunicarse con main context
+
+                let reader = BufReader::new(socket_aux);
+                let lines = reader.lines();
+                // iteramos las lineas que recibimos de nuestro cliente
+                for line in lines {
+                    match line {
+                        Ok(line) => {
+                            println!("Recibido del usuario x ctcp{}: {:?}", user.clone(), line);
+                            let mut observer = wrapped_observer.lock().unwrap();
+                            observer.on_notify(line.clone(), "".to_string());
+                        }
+                        Err(e) => {
+                            println!("Se corto la conexion: {:?}", e);
+                            let mut observer = wrapped_observer.lock().unwrap();
+                            observer.on_notify("ERROR EN LA CONEXION".to_string(), user.clone());
+                            break;
+                        }
+                    }
+                }
+        });
+
+    }
+
+    pub fn write_to_CTCP(&mut self, user: String, message: String) {
+        let mut socket = self.ctcp_connections.get(&user).unwrap();
+        let mut aux = socket.lock().unwrap();
+        aux.write_all(message.as_bytes())?;
+        // El reader le quita el salto de linea, así que se lo mando aparte
+        aux.write_all("\n".as_bytes())?;
+    }
     pub fn add_new_ctcp_connection(&mut self, user: String, stream: Arc<Mutex<TcpStream>>){
         self.ctcp_connections.insert(user, stream);
+
     }
     pub fn write(&mut self, line: String) -> Result<(), Error> {
         match &mut self.socket {

@@ -495,6 +495,7 @@ fn on_activate(app: &Application) {
                 let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", c,user,ip,port,c};
                 client.write(msg);
                 //Validar si existe.
+
                 let ctcp = CtcpViewController::new(pipe_aux.clone());
                 client.start_ctcp(user,ip,port, Arc::new(Mutex::new(ctcp)));
             },
@@ -503,6 +504,14 @@ fn on_activate(app: &Application) {
             },
             Event::MessageToStartCTPC(user, port, ip) =>{
                 //Abrir un popup
+                //Pone q si
+                let address = format!("{}:{}", ip, port);
+                let ctcp = CtcpViewController::new(pipe_aux.clone());
+                client.connect_to_ctcp(user,address,Arc::new(Mutex::new(ctcp)));
+
+            },
+            Event::UiSendMessageToCTCP(user, message) => {
+                client.write_to_CTCP(user, message);
             }
         }
         // Returning false here would close the receiver

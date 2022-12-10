@@ -185,6 +185,7 @@ impl Observer for ClientViewController {
 
             _ => {
                 //Si estoy aca significa q llego un mensaje privado, puedo parsear de nuevo para ver de quien es.
+                //user:{}DCC CHAT chat ip puerto{}
                 let privmsg_parse = ClientViewController::parse_privmsg(event.clone());
                 //Parsear y si es DCC CHAT
                 println!("PRIVMSG PARSE{:?}", privmsg_parse);
