@@ -209,9 +209,12 @@ impl Client {
         let aux = Arc::new(Mutex::new(a));
         let _handle = thread::spawn(move || {
             let addr = format!("{}:{}",ip,port);
+            println!("Escuchando en {addr}"); 
             let listener = TcpListener::bind(addr).unwrap();
             //Tener una pipe para comunicarse con main context
             if let Ok((new_stream, _address)) = listener.accept(){
+                println!("Socket Abierto"); 
+
                 let mut observer = wrapped_observer.lock().unwrap();
                 observer.on_notify("INICIANDO CONEXION".to_string(), user.clone());
                 //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
@@ -234,16 +237,18 @@ impl Client {
                         }
                     }
                 }
+            } else {
+                println!("No se pudo abrir el socket"); 
             }
         });
     }
     pub fn connect_to_ctcp(&mut self, user: String, address: String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
+        println!("Conectandose a {address}");
         let socket = TcpStream::connect(&address).unwrap();
         self.ctcp_connections.insert(user.clone(), Arc::new(Mutex::new(socket.try_clone().unwrap())));
         let socket_aux = socket;
         let _handle = thread::spawn(move || {
             //Tener una pipe para comunicarse con main context
-
                 let reader = BufReader::new(socket_aux);
                 let lines = reader.lines();
                 // iteramos las lineas que recibimos de nuestro cliente
@@ -266,7 +271,7 @@ impl Client {
 
     }
 
-    pub fn write_to_CTCP(&mut self, user: String, message: String) -> Result<(), Error> {
+    pub fn write_to_ctcp(&mut self, user: String, message: String) -> Result<(), Error> {
         let socket = self.ctcp_connections.get(&user).unwrap();
         let mut aux = socket.lock().unwrap();
         aux.write_all(message.as_bytes())?;

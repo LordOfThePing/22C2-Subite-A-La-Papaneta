@@ -204,21 +204,23 @@ impl Observer for ClientViewController {
                     2 => {
                         let l : u8 = 1;
                         let c = (l as char).to_string();
-                        if privmsg_parse[1].starts_with(&c) && privmsg_parse[1].ends_with(&c) {
+                        println!("CARACTER: {c}"); 
+                        if privmsg_parse[1].starts_with(&(" ".to_owned() + &c)) && privmsg_parse[1].ends_with(&c) {
                             // <user> :{}DCC CHAT chat ip port{}
+                            println!("CONDICION CUMPLIDA"); 
                             let tkns = utils::tokenizer(privmsg_parse[1].clone(), ' '); 
                             
-                            if privmsg_parse[1].starts_with(&(c.clone() + &"DCC CHAT chat ".to_owned())) {
+                            if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC CHAT chat ".to_owned())) {
                                 match self.pipe.send(Event::MessageToStartDCCChat(
                                                                 privmsg_parse[0].clone(), 
                                                                 tkns[3].clone(), 
                                                                 tkns[4].clone()
                                                             )) 
                                     {
-                                    Ok(()) => println!("Ok"),
-                                    Err(_) => println!("Err"),
+                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(c.clone() + &"DCC SEND ".to_owned())) {
+                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC SEND ".to_owned())) {
                                 match self.pipe.send(Event::MessageToStartDCCSend(
                                                                 privmsg_parse[0].clone(), 
                                                                 tkns[3].clone(), 
@@ -226,8 +228,8 @@ impl Observer for ClientViewController {
                                                                 tkns[5].clone()
                                                             )) 
                                     {
-                                    Ok(()) => println!("Ok"),
-                                    Err(_) => println!("Err"),
+                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Err(_) => println!("Error al enviar al pipe"),
                                 }
                             } else {
                                 todo!()

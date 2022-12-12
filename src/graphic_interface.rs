@@ -508,17 +508,17 @@ fn on_activate(app: &Application) {
             Event::UiStartCTCPWith(user, ip, port) => {
                 let l : u8 = 1;
                 let c = l as char;
+                //Validar si existe.
+                let ctcp = CtcpViewController::new(pipe_aux.clone());
+                client.start_ctcp(user.clone(),ip.clone(),port.clone(), Arc::new(Mutex::new(ctcp)));
+                
                 let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", user, c, ip, port, c};
                 if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
-                //Validar si existe.
-
-                let ctcp = CtcpViewController::new(pipe_aux.clone());
-                client.start_ctcp(user,ip,port, Arc::new(Mutex::new(ctcp)));
             },
             Event::MessageFromCTCP(_message, _user) =>{
 
             },
-            Event::MessageToStartDCCChat(user, port, ip) =>{
+            Event::MessageToStartDCCChat(user, ip, port) =>{
                 //Abrir un popup
                 //Pone q si
                 let address = format!("{}:{}", ip, port);
@@ -530,7 +530,7 @@ fn on_activate(app: &Application) {
 
             },
             Event::UiSendMessageToCTCP(user, message) => {
-                if let Err(e) = client.write_to_CTCP(user, message){
+                if let Err(e) = client.write_to_ctcp(user, message){
                     println!("Error in writing CTCP: {e}"); 
                 }
             },
@@ -625,10 +625,7 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
         MessageType::Info,
         ButtonsType::None,
         "CTCP Message",
-    );
-
-        
-    
+    );    
     let vbox = gtk::Box::new(Orientation::Horizontal, 0);
     
     let label = Label::new(Some("Usuario destino: "));
@@ -645,7 +642,7 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
         //Probably change this shit
         pipe_aux.send(Event::UiStartCTCPWith(
             uentry.text().to_string(), 
-            "localhost".to_string(), 
+            "127.0.0.1".to_string(), 
             "5050".to_string(),
         )).unwrap();
     });
