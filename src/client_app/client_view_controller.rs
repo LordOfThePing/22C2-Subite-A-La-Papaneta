@@ -208,9 +208,10 @@ impl Observer for ClientViewController {
                         if privmsg_parse[1].starts_with(&(" ".to_owned() + &c)) && privmsg_parse[1].ends_with(&c) {
                             // <user> :{}DCC CHAT chat ip port{}
                             println!("CONDICION CUMPLIDA"); 
-                            let tkns = utils::tokenizer(privmsg_parse[1].clone(), ' '); 
-                            
+                            let mut tkns = utils::tokenizer(privmsg_parse[1].clone(), ' ');
                             if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC CHAT chat ".to_owned())) {
+                                println!("Dirty write {:?}", tkns[4].clone());
+                                tkns[4].pop();
                                 match self.pipe.send(Event::MessageToStartDCCChat(
                                                                 privmsg_parse[0].clone(), 
                                                                 tkns[3].clone(), 
