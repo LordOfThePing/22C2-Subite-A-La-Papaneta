@@ -1,4 +1,6 @@
 //! Events that happen during the execution of the ClientApp; the GUI has to handle them.
+use std::net::TcpStream;
+
 pub enum Event {
     UiConnectButtonClicked(String),
     UiSendMessageButtonClicked(String),
@@ -26,6 +28,7 @@ pub enum Event {
     MessageToStartDCCChat(String, String, String), 
     MessageToStartDCCSend(String, String, String, String), 
     MessageToStartCTPC(String, String, String),
+    ReceivedCTCPConnection(String, TcpStream),
     UiSendMessageToCTCP(String, String),
     UiCTCPButtonClicked,
     NewCTCPConnection(String),

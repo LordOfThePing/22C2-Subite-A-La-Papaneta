@@ -580,6 +580,9 @@ fn on_activate(app: &Application) {
                 for widget in list_box_usuarios_clone.children() {
                     list_box_usuarios_clone.remove(&widget);
                 }
+            },
+            Event::ReceivedCTCPConnection(sender, stream) => {
+                client.add_new_ctcp_connection(sender, Arc::new(Mutex::new(stream)));
             }
         }
         // Returning false here would close the receiver
