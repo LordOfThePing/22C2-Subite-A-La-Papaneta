@@ -5,11 +5,18 @@ use super::observer::Observer;
 
 pub struct CtcpViewController {
     pipe: glib::Sender<Event>,
+    ctcp_type: CtcpType,
 }
 
+pub enum CtcpType {
+    Chat,
+    Send
+}
+
+
 impl CtcpViewController{
-    pub fn new(pipe: glib::Sender<Event>) -> CtcpViewController{
-        CtcpViewController{pipe}
+    pub fn new(pipe: glib::Sender<Event>, ctcp_type: CtcpType) -> CtcpViewController{
+        CtcpViewController{pipe, ctcp_type}
     }
     pub fn start_ctcp_conn(&mut self, sender: String) {
         match self.pipe.send(Event::NewCTCPConnection(sender)) {
@@ -27,11 +34,13 @@ impl CtcpViewController{
 
 impl Observer for CtcpViewController {
     fn on_notify(&mut self, event: String, sender:String) {
-
-        match self.pipe.send(Event::MessageFromCTCP(event, sender)) {
+        let event_to_pipe = match self.ctcp_type {
+            CtcpType::Chat => Event::MessageFromCTCP(event, sender),
+            CtcpType::Send => Event::FileFromCTCP(event, sender),
+        };
+        match self.pipe.send(event_to_pipe) {
             Ok(()) => println!("Mensaje enviado al pipe"),
             Err(_) => println!("Error al enviar al pipe"),
         }
     }
-
 }

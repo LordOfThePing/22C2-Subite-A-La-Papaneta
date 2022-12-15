@@ -3,7 +3,7 @@ use super::client_view_controller::ClientViewController;
 use super::observer::Observer;
 use crate::client_app::channel::Channel;
 use crate::command_result as cr;
-use std::io::Write;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
 use std::net::{TcpListener, TcpStream};
@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{env, thread};
 use std::collections::HashMap;
+use std::fs::File;
 use crate::client_app::ctcp_view_controller::CtcpViewController;
 
 ///Its main methods are connection and listen
@@ -272,7 +273,7 @@ impl Client {
     }
 
     pub fn write_to_ctcp(&mut self, user: String, message: String) -> Result<(), Error> {
-        println!("{:?}", self.ctcp_connections);
+        println!("writectcp{:?}", self.ctcp_connections);
         let socket = self.ctcp_connections.get(&user).unwrap();
         let mut aux = socket.lock().unwrap();
         aux.write_all(message.as_bytes())?;
@@ -280,6 +281,38 @@ impl Client {
         aux.write_all("\n".as_bytes())?;
         Ok(())
     }
+
+    pub fn send_file_to_ctcp(&mut self, user: String, filename: String, filesize: String) -> Result<(), Error> {
+        println!("sendfilectcp{:?}", self.ctcp_connections);
+        let filesize = filesize.parse::<u64>().unwrap();
+        let mut f = File::open(&filename)?;
+        f.seek(SeekFrom::Start(0))?;
+        let mut buffer;
+        let mut size_of_next_reading;
+        let mut bytes_read = 0;
+        while bytes_read < filesize {
+            if filesize - bytes_read < 1024 {
+                size_of_next_reading = filesize - bytes_read;
+            } else {
+                size_of_next_reading = 1024;
+            }
+
+            buffer = f.take(size_of_next_reading);
+
+        }
+
+
+
+
+
+        let socket = self.ctcp_connections.get(&user).unwrap();
+        let mut aux = socket.lock().unwrap();
+        aux.write_all(message.as_bytes())?;
+        // El reader le quita el salto de linea, así que se lo mando aparte
+        aux.write_all("\n".as_bytes())?;
+        Ok(())
+    }
+
     pub fn add_new_ctcp_connection(&mut self, user: String, stream: Arc<Mutex<TcpStream>>){
         self.ctcp_connections.insert(user, stream);
 

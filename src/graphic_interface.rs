@@ -8,7 +8,7 @@ use gtk::{
 use std::sync::{Arc, Mutex};
 use tp_papaneta::client_app::client;
 use tp_papaneta::client_app::client_view_controller::*;
-use tp_papaneta::client_app::ctcp_view_controller::CtcpViewController;
+use tp_papaneta::client_app::ctcp_view_controller::{CtcpType, CtcpViewController};
 use tp_papaneta::client_app::events::Event;
 use tp_papaneta::server_app::utils::tokenizer;
 
@@ -547,20 +547,35 @@ fn on_activate(app: &Application) {
                     buf.insert(&mut end, &st);
                 }
             },
+            Event::FileFromCTCP(message, user) =>{
+                if currctcp == user {
+                    let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                    let (_start, mut end) = buf.bounds();
+                    let st = format!("\n{}", message);
+                    buf.insert(&mut end, &st);
+                }
+            },
             Event::MessageToStartDCCChat(user, ip, port) =>{
                 //Abrir un popup
                 //Pone q si
                 let address = format!("{}:{}", ip, port);
-                let ctcp = CtcpViewController::new(pipe_aux.clone());
+                let ctcp = CtcpViewController::new(pipe_aux.clone(), CtcpType::Chat);
                 client.connect_to_ctcp(user,address,Arc::new(Mutex::new(ctcp)));
             }, 
-            Event::MessageToStartDCCSend(_user, _port, _ip, _filesize) =>{
+            Event::MessageToStartDCCSend(_user, _filename, port, ip, _filesize) =>{
                 //Abrir un popup
-
+                let address = format!("{}:{}", ip, port);
+                let ctcp = CtcpViewController::new(pipe_aux.clone(), CtcpType::Send);
+                client.connect_to_ctcp(user,address,Arc::new(Mutex::new(ctcp)));
             },
             Event::UiSendMessageToCTCP(user, message) => {
                 if let Err(e) = client.write_to_ctcp(user, message){
                     println!("Error in writing CTCP: {e}"); 
+                }
+            },
+            Event::UiSendFileToCTCP(user, filename, filesize) => {
+                if let Err(e) = client.send_file_to_ctcp(user, filename, filesize){
+                    println!("Error in sending file CTCP: {e}");
                 }
             },
             Event::UiCTCPButtonClicked => {
