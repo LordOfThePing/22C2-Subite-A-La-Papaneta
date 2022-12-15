@@ -10,6 +10,12 @@ impl CtcpViewController{
     pub fn new(pipe: glib::Sender<Event>) -> CtcpViewController{
         CtcpViewController{pipe}
     }
+    pub fn start_ctcp_conn(&mut self, sender: String) {
+        match self.pipe.send(Event::NewCTCPConnection(sender)) {
+            Ok(()) => println!("Mensaje enviado al pipe"),
+            Err(_) => println!("Error al enviar al pipe"),
+        }
+    }
 }
 
 impl Observer for CtcpViewController {

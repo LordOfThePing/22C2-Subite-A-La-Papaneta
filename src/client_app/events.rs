@@ -28,4 +28,6 @@ pub enum Event {
     MessageToStartCTPC(String, String, String),
     UiSendMessageToCTCP(String, String),
     UiCTCPButtonClicked,
+    NewCTCPConnection(String),
+    MessageCTCPButtonClicked(String)
 }

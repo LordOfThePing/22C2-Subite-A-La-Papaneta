@@ -73,6 +73,9 @@ fn on_activate(app: &Application) {
     let list_box_canales: ListBox = builder
         .object("listcanales")
         .expect("Couldn't get listcanales");
+    let list_box_ctcp: ListBox = builder
+        .object("listctcp")
+        .expect("Couldn't get listcanales");
     let notebook: Notebook = builder.object("notebook").expect("Couldn't get notebook");
     let tab1: ScrolledWindow = builder.object("channel-container").expect("Couldn't get cc");
     let tab2: ScrolledWindow = builder.object("ctcp-container").expect("Couldn't get ctcp");
@@ -197,15 +200,17 @@ fn on_activate(app: &Application) {
     let entry_clone = entrybox;
     let pipe_aux = sender.clone();
     let list_box_canales_clone = list_box_canales;
+    let list_box_ctcp_clone = list_box_ctcp;
     let list_box_usuarios_clone = list_box_usuarios;
     let label_usuarios_clone = label_usuarios_channel;
     let mut currchannel: String = String::from("");
+    let mut currctcp: String = String::from("");
     let window_clone = window.clone();
     let mut channels: Vec<String> = vec![];
     receiver.attach(None, move |msg| {
         match msg {
             Event::MessageFromServer(text) => {
-                if currchannel == String::new() {
+                if currchannel == String::new() && currctcp == String::new() {
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                     let (_start, mut end) = buf.bounds();
                     let st = format!("\n{}", text);
@@ -227,13 +232,17 @@ fn on_activate(app: &Application) {
             Event::UiSendMessageButtonClicked(message) => {
                 if !message.is_empty() {
                     entry_clone.set_text("");
-                    if currchannel == String::new() {
+                    if currchannel == String::new() && currctcp == String::new(){
                         pipe_aux
                             .send(Event::UiSendMessageToServer(message))
                             .unwrap();
-                    } else {
+                    } else if currchannel != String::new(){
                         pipe_aux
                             .send(Event::UiSendMessageToChannel(currchannel.clone(), message))
+                            .unwrap();
+                    }else{
+                        pipe_aux
+                            .send(Event::UiSendMessageToCTCP(currctcp.clone(), message))
                             .unwrap();
                     }
                 }
@@ -367,6 +376,7 @@ fn on_activate(app: &Application) {
             }
             Event::MessageChannelButtonClicked(channel) => {
                 currchannel = channel.clone();
+                currctcp = String::from("");
                 let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                 let vec = client.get_log_from_channel(channel).unwrap();
                 let mut text: String = String::new();
@@ -497,6 +507,7 @@ fn on_activate(app: &Application) {
             }
             Event::UiServerButtonClicked => {
                 currchannel = String::from("");
+                currctcp = String::from("");
                 let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                 buf.set_text("");
                 label_usuarios_clone.set_label("Usuarios");
@@ -528,8 +539,13 @@ fn on_activate(app: &Application) {
                 let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", user, c, ip, port, c};
                 if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
             },
-            Event::MessageFromCTCP(_message, _user) =>{
-
+            Event::MessageFromCTCP(message, user) =>{
+                if currctcp == user {
+                    let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                    let (_start, mut end) = buf.bounds();
+                    let st = format!("\n{}", message);
+                    buf.insert(&mut end, &st);
+                }
             },
             Event::MessageToStartDCCChat(user, ip, port) =>{
                 //Abrir un popup
@@ -551,6 +567,20 @@ fn on_activate(app: &Application) {
                 create_ctcp_popup(&window_clone, sender.clone()); 
             },
             Event::MessageToStartCTPC(_, _, _) => todo!(),
+            Event::NewCTCPConnection(conn_name) => {
+                let boton_ctcp = create_ctcp_button(conn_name, pipe_aux.clone());
+                list_box_ctcp_clone.add(&boton_ctcp);
+            },
+            Event::MessageCTCPButtonClicked(ctcp_name) => {
+                currctcp = ctcp_name;
+                currchannel = String::from("");
+                let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                buf.set_text("");
+                label_usuarios_clone.set_label("Usuarios");
+                for widget in list_box_usuarios_clone.children() {
+                    list_box_usuarios_clone.remove(&widget);
+                }
+            }
         }
         // Returning false here would close the receiver
         // and have senders fail
@@ -606,6 +636,30 @@ fn create_channel_button(channel: String, pipe: glib::Sender<Event>) -> gtk::Men
     botoncanal.show();
     botoncanal
 }
+
+fn create_ctcp_button(ctcp_conn_name: String, pipe: glib::Sender<Event>) -> gtk::Button {
+    let botonctcp = gtk::Button::new();
+    if ctcp_conn_name.len() > 11 {
+        let aux = &ctcp_conn_name.as_str()[..9];
+        let a = format! {"{}..", aux};
+        botonctcp.set_label(a.as_str());
+        botonctcp.set_tooltip_text(Some(ctcp_conn_name.clone().as_str()));
+    } else {
+        botonctcp.set_label(ctcp_conn_name.as_str());
+    }
+
+    let aux = ctcp_conn_name.clone();
+    let pipe_aux2 = pipe.clone();
+    botonctcp.connect_clicked(move |_| {
+        pipe_aux2
+            .send(Event::MessageCTCPButtonClicked(aux.clone()))
+            .unwrap();
+    });
+
+    botonctcp.show();
+    botonctcp
+}
+
 fn create_channel_list(parent_window: &gtk::ApplicationWindow, channels: &Vec<String>) {
     let w = MessageDialog::new(
         Some(parent_window),

@@ -216,7 +216,7 @@ impl Client {
                 println!("Socket Abierto"); 
 
                 let mut observer = wrapped_observer.lock().unwrap();
-                observer.on_notify("INICIANDO CONEXION".to_string(), user.clone());
+                observer.start_ctcp_conn(user.clone());
                 //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
                 let stream_clone = new_stream.try_clone().unwrap();
                 aux.lock().unwrap().insert(user.clone(), Arc::new(Mutex::new(stream_clone)));
@@ -246,6 +246,9 @@ impl Client {
         println!("Conectandose a {address}");
         let socket = TcpStream::connect(&address).unwrap();
         self.ctcp_connections.insert(user.clone(), Arc::new(Mutex::new(socket.try_clone().unwrap())));
+        let mut observer = wrapped_observer.lock().unwrap();
+        observer.start_ctcp_conn(user.clone());
+        drop(observer);
         let socket_aux = socket;
         let _handle = thread::spawn(move || {
             //Tener una pipe para comunicarse con main context
@@ -257,7 +260,7 @@ impl Client {
                         Ok(line) => {
                             println!("Recibido del usuario x ctcp{}: {:?}", user.clone(), line);
                             let mut observer = wrapped_observer.lock().unwrap();
-                            observer.on_notify(line.clone(), "".to_string());
+                            observer.on_notify(line.clone(), user.clone());
                         }
                         Err(e) => {
                             println!("Se corto la conexion: {:?}", e);
