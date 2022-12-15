@@ -1,5 +1,5 @@
 use gtk::glib::Sender;
-use gtk::{prelude::*, gdk};
+use gtk::{prelude::*, gdk, Notebook, ScrolledWindow};
 use gtk::{
     glib, Application, ApplicationWindow, Builder, Button, ButtonsType, DialogFlags, Entry,
     InputPurpose, Label, ListBox, Menu, MenuItem, MessageDialog, MessageType, Orientation,
@@ -73,7 +73,20 @@ fn on_activate(app: &Application) {
     let list_box_canales: ListBox = builder
         .object("listcanales")
         .expect("Couldn't get listcanales");
-    
+    let notebook: Notebook = builder.object("notebook").expect("Couldn't get notebook");
+    let tab1: ScrolledWindow = builder.object("channel-container").expect("Couldn't get cc");
+    let tab2: ScrolledWindow = builder.object("ctcp-container").expect("Couldn't get ctcp");
+
+    let label = gtk::Label::new(Some("Canales"));
+    let tab = gtk::Box::new(Orientation::Horizontal, 0);
+    tab.pack_start(&label, false, false, 0);
+    tab.show_all();
+    let index = notebook.append_page(&tab1, Some(&tab));
+    let label = gtk::Label::new(Some("CTCP"));
+    let tab = gtk::Box::new(Orientation::Horizontal, 0);
+    tab.pack_start(&label, false, false, 0);
+    tab.show_all();
+    let index = notebook.append_page(&tab2, Some(&tab));
 
     chat_box.hide();
     main_box.add(&chat_box);
