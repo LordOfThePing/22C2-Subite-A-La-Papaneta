@@ -559,6 +559,10 @@ fn on_activate(app: &Application) {
 
             },
             Event::UiSendMessageToCTCP(user, message) => {
+                let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
+                let (_start, mut end) = buf.bounds();
+                let st = format!("\n --> {}", message);
+                buf.insert(&mut end, &st);
                 if let Err(e) = client.write_to_ctcp(user, message){
                     println!("Error in writing CTCP: {e}"); 
                 }
@@ -583,6 +587,41 @@ fn on_activate(app: &Application) {
             },
             Event::ReceivedCTCPConnection(sender, stream) => {
                 client.add_new_ctcp_connection(sender, Arc::new(Mutex::new(stream)));
+            },
+            Event::UiCloseCTCPButtonClicked(user) => {
+                //Sacar al ctcp del map, eliminar boton.
+                let idx = client.index_of_ctcp(user.clone()).unwrap();
+                for (idx2, widgent) in list_box_ctcp_clone.children().into_iter().enumerate() {
+                    if idx == (idx2 as i32) {
+                        list_box_ctcp_clone.remove(&widgent);
+                        break;
+                    }
+                }
+                if currctcp == user{
+                    match pipe_aux.send(Event::UiServerButtonClicked) {
+                        Ok(()) => println!("Mensaje enviado al pipe"),
+                        Err(_) => println!("Error al enviar al pipe"),
+                    }
+                }
+                client.close_ctcp_connection(user.clone());
+                client.remove_ctcp_connection(user);
+            },
+            Event::CloseMessageFromCtcp(user) => {
+                //Sacar al ctcp del map, eliminar boton.
+                let idx = client.index_of_ctcp(user.clone()).unwrap();
+                for (idx2, widgent) in list_box_ctcp_clone.children().into_iter().enumerate() {
+                    if idx == (idx2 as i32) {
+                        list_box_ctcp_clone.remove(&widgent);
+                        break;
+                    }
+                }
+                if currctcp == user{
+                    match pipe_aux.send(Event::UiServerButtonClicked) {
+                        Ok(()) => println!("Mensaje enviado al pipe"),
+                        Err(_) => println!("Error al enviar al pipe"),
+                    }
+                }
+                client.remove_ctcp_connection(user);
             }
         }
         // Returning false here would close the receiver
@@ -640,8 +679,8 @@ fn create_channel_button(channel: String, pipe: glib::Sender<Event>) -> gtk::Men
     botoncanal
 }
 
-fn create_ctcp_button(ctcp_conn_name: String, pipe: glib::Sender<Event>) -> gtk::Button {
-    let botonctcp = gtk::Button::new();
+fn create_ctcp_button(ctcp_conn_name: String, pipe: glib::Sender<Event>) -> gtk::MenuButton {
+    let botonctcp = gtk::MenuButton::new();
     if ctcp_conn_name.len() > 11 {
         let aux = &ctcp_conn_name.as_str()[..9];
         let a = format! {"{}..", aux};
@@ -651,14 +690,34 @@ fn create_ctcp_button(ctcp_conn_name: String, pipe: glib::Sender<Event>) -> gtk:
         botonctcp.set_label(ctcp_conn_name.as_str());
     }
 
+    let menu = Menu::new();
+    let message = MenuItem::with_label("Message");
+    let close = MenuItem::with_label("Close");
+
     let aux = ctcp_conn_name.clone();
     let pipe_aux2 = pipe.clone();
-    botonctcp.connect_clicked(move |_| {
+    message.connect_activate(move |_| {
         pipe_aux2
             .send(Event::MessageCTCPButtonClicked(aux.clone()))
             .unwrap();
     });
 
+    let aux = ctcp_conn_name.clone();
+    let pipe_aux2 = pipe;
+    close.connect_activate(move |_| {
+        println!("PEPA Y AGUA PA LA SECA");
+        pipe_aux2
+            .send(Event::UiCloseCTCPButtonClicked(aux.clone()))
+            .unwrap();
+    });
+
+
+    message.show();
+    close.show();
+    menu.show();
+    menu.append(&message);
+    menu.append(&close);
+    botonctcp.set_popup(Some(&menu));
     botonctcp.show();
     botonctcp
 }
