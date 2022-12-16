@@ -39,14 +39,29 @@ fn ctc_request_popup(nickname: &str, ip: &str, port: &str) -> bool{
     let dialog = Dialog::new();
     dialog.set_width_request(300);
     dialog.set_height_request(60);
-    let title = format!("CTC Request from {nickname} ({ip}:{port})");
-    dialog.set_title(&title);
-    // dialog.add(&label);
+    let title = "Solicitud CTC entrante";
+    dialog.set_title(title);
+
+    let content = format!("{title} de {nickname} ({ip}:{port})");
+    let label = gtk::Label::new(Some(&content));
+    let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+    vbox.add(&label);
+    vbox.set_margin(40);
+    vbox.set_halign(gtk::Align::Center);
+    vbox.show();
+
     GtkWindowExt::set_modal(&dialog, true);
     GtkWindowExt::set_resizable(&dialog, false);
+    
+    for widget in dialog.children() {
+        let p = widget.downcast::<gtk::Box>().unwrap();
+        p.add(&vbox);
+    }
+
     DialogExt::add_button(&dialog, "Accept", gtk::ResponseType::Accept).set_halign(gtk::Align::Center);
     DialogExt::add_button(&dialog, "Reject", gtk::ResponseType::Reject).set_halign(gtk::Align::Center);
-
+       
+    dialog.show_all();
     let response = dialog.run();
     dialog.hide();
     
@@ -56,15 +71,20 @@ fn ctc_request_popup(nickname: &str, ip: &str, port: &str) -> bool{
 fn ctc_answer_popup(has_accepted: bool, nickname: &str){
     let dialog = Dialog::new();
     dialog.set_width_request(300);
-    dialog.set_height_request(60);
+    dialog.set_height_request(30);
     let title = match has_accepted{
-        true => "CTC Accepted".to_string(),
-        false => "CTC Rejected".to_string(),
+        true => "CTC Aceptado".to_string(),
+        false => "CTC Rechazado".to_string(),
     };
-    let msg = format!("{title} by {nickname}");
-
+    let msg = match has_accepted{
+        true => format!("{nickname} aceptó tu solicitud de CTC. Puedes verlo clickeando en CTCP."),
+        false => format!("{nickname} rechazó tu solicitud de CTC."),
+    };
+    
     let vbox = gtk::Box::new(Orientation::Horizontal, 0);
     let label = gtk::Label::new(Some(&msg));
+    vbox.set_margin(40);
+    vbox.set_halign(gtk::Align::Center);
     vbox.add(&label);
     vbox.show();
     for widget in dialog.children() {
@@ -836,32 +856,62 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
         ButtonsType::None,
         "CTCP Message",
     );    
+    let vbox_main = gtk::Box::new(Orientation::Vertical, 0);
+    vbox_main.set_halign(gtk::Align::Center);
+
+    //Nickname
     let vbox = gtk::Box::new(Orientation::Horizontal, 0);
-    
+    vbox.set_margin(10);
+    vbox.set_halign(gtk::Align::End);
     let label = Label::new(Some("Usuario destino: "));
     vbox.add(&label);
-
     let uentry = Entry::new(); 
     vbox.add(&uentry);
 
+    //IP
+    let vbox2 = gtk::Box::new(Orientation::Horizontal, 0);
+    vbox2.set_halign(gtk::Align::End);
+    vbox2.set_margin(10);
+    let label2 = Label::new(Some("IP: "));
+    vbox2.add(&label2);
+    let uentry2 = Entry::new(); 
+    vbox2.add(&uentry2);
+    
+    //Port
+    let vbox3 = gtk::Box::new(Orientation::Horizontal, 0);
+    vbox3.set_halign(gtk::Align::End);
+    vbox3.set_margin(10);
+    let label3 = Label::new(Some("Puerto: "));
+    vbox3.add(&label3);
+    let uentry3 = Entry::new(); 
+    vbox3.add(&uentry3);
+
+    //Button
     let button = Button::new(); 
     button.set_label("Enviar"); 
-    vbox.add(&button);
+    
+    vbox_main.add(&vbox);
+    vbox_main.add(&vbox2);
+    vbox_main.add(&vbox3);
+    vbox_main.add(&button);
+
     let w_clone = w.clone();
     button.connect_clicked(move |_| {
         //Probably change this shit
-        pipe_aux.send(Event::UiStartCTCPWith(
-            uentry.text().to_string(), 
-            "127.0.0.1".to_string(), 
-            "5050".to_string(),
-        )).unwrap();
-        w_clone.close();
+        if uentry.text().len() != 0 && uentry2.text().len() != 0 && uentry3.text().len() != 0{
+            pipe_aux.send(Event::UiStartCTCPWith(
+                uentry.text().to_string(), 
+                uentry2.text().to_string(), 
+                uentry3.text().to_string(),
+            )).unwrap();
+            w_clone.close();
+        }
     });
 
-    vbox.show();
+    vbox_main.show();
     for widget in w.children() {
         let p = widget.downcast::<gtk::Box>().unwrap();
-        p.add(&vbox);
+        p.add(&vbox_main);
     }
     w.show_all();
 }
