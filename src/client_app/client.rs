@@ -211,11 +211,51 @@ impl Client {
             println!("Escuchando en {addr}"); 
             let listener = TcpListener::bind(addr).unwrap();
             //Tener una pipe para comunicarse con main context
-            if let Ok((new_stream, _address)) = listener.accept(){
-                println!("Socket Abierto"); 
+            if let Ok((mut new_stream, _address)) = listener.accept(){
+                println!("Socket Abierto");
 
                 let mut observer = wrapped_observer.lock().unwrap();
                 observer.start_ctcp_conn(user.clone());
+                //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
+                let stream_clone = new_stream.try_clone().unwrap();
+                observer.new_user_ctcp(user.clone(), stream_clone);
+
+                let filesize = filesize.parse::<usize>().unwrap();
+                let mut bytes_already_read = 0;
+                while bytes_already_read < filesize {
+                    let mut bytes_to_read;
+                    if filesize - bytes_already_read < 1024 {
+                        bytes_to_read = filesize - bytes_already_read;
+                    } else {
+                        bytes_to_read = 1024;
+                    }
+
+                    let mut buf = vec![0u8; bytes_to_read];
+                    match new_stream.read(&mut buf){
+                        Ok(n) => observer.acknowledge(user.clone(), n),
+                        Err(_) => println!("Error while reading file"),
+                    }
+
+                }
+
+            } else {
+                println!("No se pudo abrir el socket"); 
+            }
+        });
+    }
+
+    //SENDER
+    pub fn start_ctcp_chat(&self, user: String, ip: String, port:String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
+        let _handle = thread::spawn(move || {
+            let addr = format!("{}:{}",ip,port);
+            println!("Escuchando en {addr}");
+            let mut listener = TcpListener::bind(addr).unwrap();
+            //Tener una pipe para comunicarse con main context
+            if let Ok((new_stream, _address)) = listener.accept(){
+                println!("Socket Abierto");
+
+                let mut observer = wrapped_observer.lock().unwrap();
+                observer.event_start_ctcp_conn(user.clone());
                 //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
                 let stream_clone = new_stream.try_clone().unwrap();
                 observer.new_user_ctcp(user.clone(), stream_clone);
@@ -236,11 +276,13 @@ impl Client {
                     }
                 }
             } else {
-                println!("No se pudo abrir el socket"); 
+                println!("No se pudo abrir el socket");
             }
         });
     }
-    pub fn connect_to_ctcp(&mut self, user: String, address: String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
+
+    //RECEIVER
+    pub fn connect_to_ctcp_chat(&mut self, user: String, address: String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
         println!("Conectandose a {address}");
         let socket = TcpStream::connect(&address).unwrap();
         self.ctcp_connections.insert(user.clone(), Arc::new(Mutex::new(socket.try_clone().unwrap())));
@@ -272,6 +314,40 @@ impl Client {
 
     }
 
+    //RECEIVER
+    pub fn connect_to_ctcp_send(&mut self, user: String, address: String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
+        todo!();
+        println!("Conectandose a {address}");
+        let socket = TcpStream::connect(&address).unwrap();
+        self.ctcp_connections.insert(user.clone(), Arc::new(Mutex::new(socket.try_clone().unwrap())));
+        let mut observer = wrapped_observer.lock().unwrap();
+        observer.event_start_ctcp_conn(user.clone());
+        drop(observer);
+        let socket_aux = socket;
+        let _handle = thread::spawn(move || {
+            //Tener una pipe para comunicarse con main context
+            let reader = BufReader::new(socket_aux);
+            let lines = reader.lines();
+            // iteramos las lineas que recibimos de nuestro cliente
+            for line in lines {
+                match line {
+                    Ok(line) => {
+                        println!("Recibido del usuario x ctcp{}: {:?}", user.clone(), line);
+                        let mut observer = wrapped_observer.lock().unwrap();
+                        observer.on_notify(line.clone(), user.clone());
+                    }
+                    Err(e) => {
+                        println!("Se corto la conexion: {:?}", e);
+                        let mut observer = wrapped_observer.lock().unwrap();
+                        observer.on_notify("ERROR EN LA CONEXION".to_string(), user.clone());
+                        break;
+                    }
+                }
+            }
+        });
+
+    }
+
     pub fn write_to_ctcp(&mut self, user: String, message: String) -> Result<(), Error> {
         println!("writectcp{:?}", self.ctcp_connections);
         let socket = self.ctcp_connections.get(&user).unwrap();
@@ -284,33 +360,38 @@ impl Client {
 
     pub fn send_file_to_ctcp(&mut self, user: String, filename: String, filesize: String) -> Result<(), Error> {
         println!("sendfilectcp{:?}", self.ctcp_connections);
-        let filesize = filesize.parse::<u64>().unwrap();
-        let mut f = File::open(&filename)?;
-        f.seek(SeekFrom::Start(0))?;
-        let mut buffer;
-        let mut size_of_next_reading;
-        let mut bytes_read = 0;
-        while bytes_read < filesize {
-            if filesize - bytes_read < 1024 {
-                size_of_next_reading = filesize - bytes_read;
-            } else {
-                size_of_next_reading = 1024;
-            }
-
-            buffer = f.take(size_of_next_reading);
-
-        }
-
-
-
-
-
         let socket = self.ctcp_connections.get(&user).unwrap();
         let mut aux = socket.lock().unwrap();
-        aux.write_all(message.as_bytes())?;
-        // El reader le quita el salto de linea, así que se lo mando aparte
-        aux.write_all("\n".as_bytes())?;
+        let filesize = filesize.parse::<usize>().unwrap();
+        let mut f = File::open(&filename)?;
+
+        let mut bytes_already_read = 0;
+        while bytes_already_read < filesize {
+            let mut bytes_to_read;
+            if filesize - bytes_already_read < 1024 {
+                bytes_to_read = filesize - bytes_already_read;
+            } else {
+                bytes_to_read = 1024;
+            }
+
+            let mut buf = vec![0u8; bytes_to_read];
+            match f.read(&mut buf) {
+                Ok(n) => aux.write_all(&buf)?,
+                Err(_) => println!("Error while reading file"),
+            }
+            match new_stream.read(&mut buf){
+                Ok(n) => observer.acknowledge(user.clone(), n),
+                Err(_) => println!("Error while reading file"),
+            }
+        }
+
         Ok(())
+    }
+
+    pub fn acknowledge_reading(&mut self, user: String, bytes_read: usize) -> Result<(), Error> {
+        println!("acknowledge{:?}", self.ctcp_connections);
+        //mandar la cantidad de bytes leidos
+        todo!();
     }
 
     pub fn add_new_ctcp_connection(&mut self, user: String, stream: Arc<Mutex<TcpStream>>){

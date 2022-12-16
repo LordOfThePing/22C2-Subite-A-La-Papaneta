@@ -529,15 +529,30 @@ fn on_activate(app: &Application) {
             Event::ConnectionError => {
                 window_clone.close();
             },
-            Event::UiStartCTCPWith(user, ip, port) => {
+            Event::UiStartCTCPChatWith(user, ip, port) => {
                 let l : u8 = 1;
                 let c = l as char;
                 //Validar si existe.
-                let ctcp = CtcpViewController::new(pipe_aux.clone());
-                client.start_ctcp(user.clone(),ip.clone(),port.clone(), Arc::new(Mutex::new(ctcp)));
+                let ctcp = CtcpViewController::new(pipe_aux.clone(), CtcpType::Chat);
+                client.start_ctcp_chat(user.clone(),ip.clone(),port.clone(), Arc::new(Mutex::new(ctcp)));
                 
                 let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", user, c, ip, port, c};
                 if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
+            },
+            Event::UiStartCTCPSendWith(user, filename, ip, port, filesize) => {
+                let l : u8 = 1;
+                let c = l as char;
+                //Validar si existe.
+                let ctcp = CtcpViewController::new(pipe_aux.clone(), CtcpType::Chat);
+                client.start_ctcp_send(user.clone(),ip.clone(),port.clone(), filename.clone(), filesize.clone(), Arc::new(Mutex::new(ctcp)));
+
+                let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, filename, ip, port, filesize, c};
+                if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
+            },
+            Event::AcknowledgeBytesRead(user, bytes_read) => {
+                if let Err(e) = client.aknowledge_reading(user, bytes_read){
+                    println!("Error in writing CTCP: {e}");
+                }
             },
             Event::MessageFromCTCP(message, user) =>{
                 if currctcp == user {
@@ -549,24 +564,22 @@ fn on_activate(app: &Application) {
             },
             Event::FileFromCTCP(message, user) =>{
                 if currctcp == user {
-                    let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
-                    let (_start, mut end) = buf.bounds();
-                    let st = format!("\n{}", message);
-                    buf.insert(&mut end, &st);
+                    println!("{}.{}",message, user);
                 }
+
             },
             Event::MessageToStartDCCChat(user, ip, port) =>{
                 //Abrir un popup
                 //Pone q si
                 let address = format!("{}:{}", ip, port);
                 let ctcp = CtcpViewController::new(pipe_aux.clone(), CtcpType::Chat);
-                client.connect_to_ctcp(user,address,Arc::new(Mutex::new(ctcp)));
+                client.connect_to_ctcp_chat(user,address,Arc::new(Mutex::new(ctcp)));
             }, 
-            Event::MessageToStartDCCSend(_user, _filename, port, ip, _filesize) =>{
+            Event::MessageToStartDCCSend(user, _filename, port, ip, _filesize) =>{
                 //Abrir un popup
                 let address = format!("{}:{}", ip, port);
                 let ctcp = CtcpViewController::new(pipe_aux.clone(), CtcpType::Send);
-                client.connect_to_ctcp(user,address,Arc::new(Mutex::new(ctcp)));
+                client.connect_to_ctcp_send(user,address,Arc::new(Mutex::new(ctcp)));
             },
             Event::UiSendMessageToCTCP(user, message) => {
                 if let Err(e) = client.write_to_ctcp(user, message){
@@ -725,7 +738,7 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
 
     button.connect_clicked(move |_| {
         //Probably change this shit
-        pipe_aux.send(Event::UiStartCTCPWith(
+        pipe_aux.send(Event::UiStartCTCPChatWith(
             uentry.text().to_string(), 
             "127.0.0.1".to_string(), 
             "5050".to_string(),
