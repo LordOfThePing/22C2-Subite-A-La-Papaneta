@@ -550,9 +550,9 @@ fn on_activate(app: &Application) {
                 if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
             },
             Event::AcknowledgeBytesRead(user, bytes_read) => {
-                if let Err(e) = client.aknowledge_reading(user, bytes_read){
-                    println!("Error in writing CTCP: {e}");
-                }
+                //if let Err(e) = client.acknowledge_reading(user, bytes_read){
+                  //  println!("Error in writing CTCP: {e}");
+                //}
             },
             Event::MessageFromCTCP(message, user) =>{
                 if currctcp == user {
@@ -575,20 +575,15 @@ fn on_activate(app: &Application) {
                 let ctcp = CtcpViewController::new(pipe_aux.clone(), CtcpType::Chat);
                 client.connect_to_ctcp_chat(user,address,Arc::new(Mutex::new(ctcp)));
             }, 
-            Event::MessageToStartDCCSend(user, _filename, port, ip, _filesize) =>{
+            Event::MessageToStartDCCSend(user, filename, ip, port, filesize) =>{
                 //Abrir un popup
                 let address = format!("{}:{}", ip, port);
                 let ctcp = CtcpViewController::new(pipe_aux.clone(), CtcpType::Send);
-                client.connect_to_ctcp_send(user,address,Arc::new(Mutex::new(ctcp)));
+                client.connect_to_ctcp_send(user,address,filename,filesize,Arc::new(Mutex::new(ctcp)));
             },
             Event::UiSendMessageToCTCP(user, message) => {
                 if let Err(e) = client.write_to_ctcp(user, message){
                     println!("Error in writing CTCP: {e}"); 
-                }
-            },
-            Event::UiSendFileToCTCP(user, filename, filesize) => {
-                if let Err(e) = client.send_file_to_ctcp(user, filename, filesize){
-                    println!("Error in sending file CTCP: {e}");
                 }
             },
             Event::UiCTCPButtonClicked => {
@@ -738,10 +733,12 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
 
     button.connect_clicked(move |_| {
         //Probably change this shit
-        pipe_aux.send(Event::UiStartCTCPChatWith(
-            uentry.text().to_string(), 
+        pipe_aux.send(Event::UiStartCTCPSendWith(
+            uentry.text().to_string(),
+            "prueba.txt".to_string(),
             "127.0.0.1".to_string(), 
             "5050".to_string(),
+            "2949".to_string(),
         )).unwrap();
     });
 

@@ -19,7 +19,7 @@ pub enum Event {
     MessageFromUser(String, String),
     UiSendMessageToChannel(String, String),
     UiSendMessageToServer(String),
-    UiSendFileToCTCP(String, String, String),
+    //UiSendFileToCTCP(String, String, String),
     UiServerButtonClicked,
     CoudlntJoinChannelMessage(String, String),
     KickMessageFromServer(String),

@@ -31,7 +31,7 @@ impl CtcpViewController{
         }
     }
     pub fn acknowledge(&mut self, sender: String, bytes_read: usize) {
-        match self.pipe.send(Event::AcknowledgeBytesRead(sender, bytes_read)) {
+        match self.pipe.send(Event::AcknowledgeBytesRead(sender, bytes_read.to_string())) {
             Ok(()) => println!("Mensaje enviado al pipe"),
             Err(_) => println!("Error al enviar al pipe"),
         }
