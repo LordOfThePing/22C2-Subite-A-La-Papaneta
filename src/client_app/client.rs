@@ -206,7 +206,7 @@ impl Client {
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escuchar")),
         }
     }
-    pub fn start_ctcp(&self, user: String, ip: String, port:String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
+    pub fn start_ctcp_send(&self, user: String, ip: String, port:String,filename:String,filesize:String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
         let _handle = thread::spawn(move || {
             let addr = format!("{}:{}",ip,port);
             println!("Escuchando en {addr}"); 
@@ -289,7 +289,7 @@ impl Client {
                 println!("Socket Abierto");
 
                 let mut observer = wrapped_observer.lock().unwrap();
-                observer.event_start_ctcp_conn(user.clone());
+                observer.start_ctcp_conn(user.clone());
                 //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
                 let stream_clone = new_stream.try_clone().unwrap();
                 observer.new_user_ctcp(user.clone(), stream_clone);

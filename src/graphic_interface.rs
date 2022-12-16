@@ -549,7 +549,7 @@ fn on_activate(app: &Application) {
                 let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, filename, ip, port, filesize, c};
                 if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
             },
-            Event::AcknowledgeBytesRead(user, bytes_read) => {
+            Event::AcknowledgeBytesRead(_user, _bytes_read) => {
                 //if let Err(e) = client.acknowledge_reading(user, bytes_read){
                   //  println!("Error in writing CTCP: {e}");
                 //}

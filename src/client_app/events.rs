@@ -35,5 +35,6 @@ pub enum Event {
     UiSendMessageToCTCP(String, String),
     UiCTCPButtonClicked,
     NewCTCPConnection(String),
-    MessageCTCPButtonClicked(String)
+    MessageCTCPButtonClicked(String),
+    AcknowledgeBytesRead(String, String),
 }
