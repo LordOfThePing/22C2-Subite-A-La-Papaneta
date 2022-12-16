@@ -23,6 +23,12 @@ impl CtcpViewController{
             Err(_) => println!("Error al enviar al pipe"),
         }
     }
+    pub fn close_message(&mut self, sender: String){
+        match self.pipe.send(Event::CloseMessageFromCtcp(sender)) {
+            Ok(()) => println!("Mensaje enviado al pipe"),
+            Err(_) => println!("Error al enviar al pipe"),
+        }
+    }
 }
 
 impl Observer for CtcpViewController {

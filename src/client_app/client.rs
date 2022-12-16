@@ -6,12 +6,13 @@ use crate::command_result as cr;
 use std::io::Write;
 use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
-use std::net::{TcpListener, TcpStream};
+use std::net::{Shutdown, TcpListener, TcpStream};
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{env, thread};
 use std::collections::HashMap;
+use crate::client_app::ctcp_connection::CtcpConnection;
 use crate::client_app::ctcp_view_controller::CtcpViewController;
 
 ///Its main methods are connection and listen
@@ -22,7 +23,7 @@ pub struct Client {
     pub socket: Option<TcpStream>,
     pub channels: Vec<Channel>,
     pub channels_trying_to_join: Vec<String>,
-    pub ctcp_connections: HashMap<String,Arc<Mutex<TcpStream>>>
+    pub ctcp_connections: Vec<CtcpConnection>
 }
 
 impl Default for Client {
@@ -38,7 +39,7 @@ impl Client {
             socket: None,
             channels: vec![],
             channels_trying_to_join: vec![],
-            ctcp_connections: HashMap::new()
+            ctcp_connections: vec![]
         }
     }
     /// Connects the client to a socket in the ip received
@@ -211,8 +212,7 @@ impl Client {
             let listener = TcpListener::bind(addr).unwrap();
             //Tener una pipe para comunicarse con main context
             if let Ok((new_stream, _address)) = listener.accept(){
-                println!("Socket Abierto"); 
-
+                println!("Socket Abierto");
                 let mut observer = wrapped_observer.lock().unwrap();
                 observer.start_ctcp_conn(user.clone());
                 //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
@@ -225,6 +225,15 @@ impl Client {
                     match line {
                         Ok(line) => {
                             println!("Recibido del usuario x ctcp{}: {:?}",user.clone(), line);
+                            let l : u8 = 1;
+                            let c = l as char;
+                            let message = format!("{} DCC CLOSE {}",c,c);
+                            if line == message{
+                                //Si el cliente ctcp al q tamos conectamos nos pone DCC CLOSE
+                                //Tenemos q avisarle a la interfaz y salir del loop de lectura.
+                                observer.close_message(user.clone());
+                                break;
+                            }
                             observer.on_notify(line.clone(), user.clone());
                         }
                         Err(e) => {
@@ -242,7 +251,8 @@ impl Client {
     pub fn connect_to_ctcp(&mut self, user: String, address: String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
         println!("Conectandose a {address}");
         let socket = TcpStream::connect(&address).unwrap();
-        self.ctcp_connections.insert(user.clone(), Arc::new(Mutex::new(socket.try_clone().unwrap())));
+        let new_ctcp = CtcpConnection::new(user.clone(), Arc::new(Mutex::new(socket.try_clone().unwrap())));
+        self.ctcp_connections.push(new_ctcp);
         let mut observer = wrapped_observer.lock().unwrap();
         observer.start_ctcp_conn(user.clone());
         drop(observer);
@@ -256,7 +266,16 @@ impl Client {
                     match line {
                         Ok(line) => {
                             println!("Recibido del usuario x ctcp{}: {:?}", user.clone(), line);
+                            let l : u8 = 1;
+                            let c = l as char;
+                            let message = format!("{} DCC CLOSE {}",c,c);
                             let mut observer = wrapped_observer.lock().unwrap();
+                            if line == message{
+                                //Si el cliente ctcp al q tamos conectamos nos pone DCC CLOSE
+                                //Tenemos q avisarle a la interfaz y salir del loop de lectura.
+                                observer.close_message(user.clone());
+                                break;
+                            }
                             observer.on_notify(line.clone(), user.clone());
                         }
                         Err(e) => {
@@ -270,10 +289,29 @@ impl Client {
         });
 
     }
-
+    pub fn get_stream_from_ctcp(&mut self, user: String) -> Option<Arc<Mutex<TcpStream>>>{
+        match self.ctcp_connections.iter_mut().find(|c| c.user == user) {
+            None => {
+                None
+            }
+            Some(c) => {
+                Some(c.stream.clone())
+            }
+        }
+    }
+    pub fn index_of_ctcp(&self, user: String) -> Option<i32> {
+        for (idx, c) in self.ctcp_connections.iter().enumerate() {
+            if c.user == user {
+                return Some(idx as i32);
+            }
+        }
+        None
+    }
+    pub fn remove_ctcp(&mut self, index: usize) {
+        self.ctcp_connections.remove(index);
+    }
     pub fn write_to_ctcp(&mut self, user: String, message: String) -> Result<(), Error> {
-        println!("{:?}", self.ctcp_connections);
-        let socket = self.ctcp_connections.get(&user).unwrap();
+        let socket = self.get_stream_from_ctcp(user.clone()).unwrap();
         let mut aux = socket.lock().unwrap();
         aux.write_all(message.as_bytes())?;
         // El reader le quita el salto de linea, así que se lo mando aparte
@@ -281,8 +319,23 @@ impl Client {
         Ok(())
     }
     pub fn add_new_ctcp_connection(&mut self, user: String, stream: Arc<Mutex<TcpStream>>){
-        self.ctcp_connections.insert(user, stream);
-
+        let new_ctcp = CtcpConnection::new(user.clone(), stream);
+        self.ctcp_connections.push(new_ctcp);
+    }
+    pub fn close_ctcp_connection(&mut self, user: String){
+        println!("DALEEE");
+        let l : u8 = 1;
+        let c = l as char;
+        let message = format!("{} DCC CLOSE {}",c,c);
+        self.write_to_ctcp(user.clone(), message);
+        let socket = self.get_stream_from_ctcp(user.clone()).unwrap();
+        let mut aux = socket.lock().unwrap();
+        aux.shutdown(Shutdown::Read).unwrap();
+        aux.shutdown(Shutdown::Write).unwrap();
+    }
+    pub fn remove_ctcp_connection(&mut self, user: String){
+        let idx = self.index_of_ctcp(user).unwrap();
+        self.remove_ctcp(idx as usize);
     }
     pub fn write(&mut self, line: String) -> Result<(), Error> {
         match &mut self.socket {
