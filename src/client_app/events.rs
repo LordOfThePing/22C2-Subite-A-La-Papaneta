@@ -34,5 +34,7 @@ pub enum Event {
     NewCTCPConnection(String),
     MessageCTCPButtonClicked(String),
     UiCloseCTCPButtonClicked(String),
-    CloseMessageFromCtcp(String)
+    CloseMessageFromCtcp(String),
+    CTCConnectionRejected(String),
+    CTCConnectionAccepted(String),
 }

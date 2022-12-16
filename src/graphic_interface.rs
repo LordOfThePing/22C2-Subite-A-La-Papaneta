@@ -6,7 +6,9 @@ use gtk::{
     InputPurpose, Label, ListBox, Menu, MenuItem, MessageDialog, MessageType, Orientation,
     SelectionMode, TextView,
 };
-use std::sync::{Arc, Mutex};
+use std::collections::HashMap;
+use std::sync::mpsc::{Receiver};
+use std::sync::{Arc, Mutex, mpsc};
 use tp_papaneta::client_app::client;
 use tp_papaneta::client_app::client_view_controller::*;
 use tp_papaneta::client_app::ctcp_view_controller::CtcpViewController;
@@ -49,6 +51,34 @@ fn ctc_request_popup(nickname: &str, ip: &str, port: &str) -> bool{
     dialog.hide();
     
     matches!(response, gtk::ResponseType::Accept)
+}
+
+fn ctc_answer_popup(has_accepted: bool, nickname: &str){
+    let dialog = Dialog::new();
+    dialog.set_width_request(300);
+    dialog.set_height_request(60);
+    let title = match has_accepted{
+        true => "CTC Accepted".to_string(),
+        false => "CTC Rejected".to_string(),
+    };
+    let msg = format!("{title} by {nickname}");
+
+    let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+    let label = gtk::Label::new(Some(&msg));
+    vbox.add(&label);
+    vbox.show();
+    for widget in dialog.children() {
+        let p = widget.downcast::<gtk::Box>().unwrap();
+        p.add(&vbox);
+    }
+    dialog.show_all();
+    dialog.set_title(&title);
+    // dialog.add(&label);
+    GtkWindowExt::set_modal(&dialog, true);
+    GtkWindowExt::set_resizable(&dialog, false);
+    DialogExt::add_button(&dialog, "Ok", gtk::ResponseType::Ok);
+    dialog.run();
+    dialog.close();
 }
 
 fn on_activate(app: &Application) {
@@ -226,6 +256,8 @@ fn on_activate(app: &Application) {
     let mut currctcp: String = String::from("");
     let window_clone = window.clone();
     let mut channels: Vec<String> = vec![];
+    let mut sender_hashmap:HashMap<String, mpsc::Sender<bool>> = HashMap::new();
+
     receiver.attach(None, move |msg| {
         match msg {
             Event::MessageFromServer(text) => {
@@ -553,10 +585,33 @@ fn on_activate(app: &Application) {
                 let c = l as char;
                 //Validar si existe.
                 let ctcp = CtcpViewController::new(pipe_aux.clone());
-                client.start_ctcp(user.clone(),ip.clone(),port.clone(), Arc::new(Mutex::new(ctcp)));
-                
+                let (sender, receiver): (mpsc::Sender<bool>, Receiver<bool>)  = mpsc::channel();
+                sender_hashmap.insert(user.clone(), sender);
+                client.start_ctcp(user.clone(),ip.clone(),port.clone(), Arc::new(Mutex::new(ctcp)), receiver);
                 let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", user, c, ip, port, c};
                 if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
+            },
+            Event::CTCConnectionAccepted(nickname) => {
+                ctc_answer_popup(true, &nickname);
+                match sender_hashmap.remove(&nickname){
+                    Some(sender) => {
+                        if sender.send(true).is_err(){
+                            println!("Channel error in event: CTCConnectionAccepted");
+                        };
+                    },
+                    None => {println!("Sender not found for user {nickname}");}
+                }
+            },
+            Event::CTCConnectionRejected(nickname) => {
+                ctc_answer_popup(false, &nickname);
+                match sender_hashmap.remove(&nickname){
+                    Some(sender) => {
+                        if sender.send(false).is_err(){
+                            println!("Channel error in event: CTCConnectionRejected");
+                        };
+                    },
+                    None => {println!("Sender not found for user {nickname}");}
+                }
             },
             Event::MessageFromCTCP(message, user) =>{
                 if currctcp == user {
@@ -571,9 +626,12 @@ fn on_activate(app: &Application) {
                     //Pone q si
                     let address = format!("{}:{}", ip, port);
                     let ctcp = CtcpViewController::new(pipe_aux.clone());
+                    
+                    let msg = format!("PRIVMSG {user} :{}ACCEPT CTC CHAT{}", 1 as char, 1 as char);
+                    if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
                     client.connect_to_ctcp(user,address,Arc::new(Mutex::new(ctcp)));
                 } else {
-                    let msg = format!("PRIVMSG {user} :REJECT CTC CHAT");
+                    let msg = format!("PRIVMSG {user} :{}REJECT CTC CHAT{}", 1 as char, 1 as char);
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 }
             }, 
@@ -789,7 +847,7 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
     let button = Button::new(); 
     button.set_label("Enviar"); 
     vbox.add(&button);
-
+    let w_clone = w.clone();
     button.connect_clicked(move |_| {
         //Probably change this shit
         pipe_aux.send(Event::UiStartCTCPWith(
@@ -797,6 +855,7 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
             "127.0.0.1".to_string(), 
             "5050".to_string(),
         )).unwrap();
+        w_clone.close();
     });
 
     vbox.show();

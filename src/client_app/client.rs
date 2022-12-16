@@ -8,6 +8,7 @@ use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::process::Command;
+use std::sync::mpsc::{Sender, Receiver};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{env, thread};
@@ -205,46 +206,52 @@ impl Client {
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escuchar")),
         }
     }
-    pub fn start_ctcp(&self, user: String, ip: String, port:String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
+    //Sender
+    pub fn start_ctcp(&self, user: String, ip: String, port:String,wrapped_observer: Arc<Mutex<CtcpViewController>>,
+        connection_answer: Receiver<bool>){
         let _handle = thread::spawn(move || {
             let addr = format!("{}:{}",ip,port);
             println!("Escuchando en {addr}"); 
             let listener = TcpListener::bind(addr).unwrap();
-            //Tener una pipe para comunicarse con main context
-            if let Ok((new_stream, _address)) = listener.accept(){
-                println!("Socket Abierto");
-                let mut observer = wrapped_observer.lock().unwrap();
-                observer.start_ctcp_conn(user.clone());
-                //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
-                let stream_clone = new_stream.try_clone().unwrap();
-                observer.new_user_ctcp(user.clone(), stream_clone);
-                let reader = BufReader::new(new_stream);
-                let lines = reader.lines();
-                // iteramos las lineas que recibimos de nuestro cliente
-                for line in lines {
-                    match line {
-                        Ok(line) => {
-                            println!("Recibido del usuario x ctcp{}: {:?}",user.clone(), line);
-                            let l : u8 = 1;
-                            let c = l as char;
-                            let message = format!("{} DCC CLOSE {}",c,c);
-                            if line == message{
-                                //Si el cliente ctcp al q tamos conectamos nos pone DCC CLOSE
-                                //Tenemos q avisarle a la interfaz y salir del loop de lectura.
-                                observer.close_message(user.clone());
-                                break;
+            if let Ok(has_accepted) = connection_answer.recv(){
+                if has_accepted {
+                    //Tener una pipe para comunicarse con main context
+                    if let Ok((new_stream, _address)) = listener.accept(){
+                        println!("Socket Abierto");
+                        let mut observer = wrapped_observer.lock().unwrap();
+                        observer.start_ctcp_conn(user.clone());
+                        //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
+                        let stream_clone = new_stream.try_clone().unwrap();
+                        observer.new_user_ctcp(user.clone(), stream_clone);
+                        let reader = BufReader::new(new_stream);
+                        let lines = reader.lines();
+                        // iteramos las lineas que recibimos de nuestro cliente
+                        for line in lines {
+                            match line {
+                                Ok(line) => {
+                                    println!("Recibido del usuario x ctcp{}: {:?}",user.clone(), line);
+                                    let l : u8 = 1;
+                                    let c = l as char;
+                                    let message = format!("{} DCC CLOSE {}",c,c);
+                                    if line == message{
+                                        //Si el cliente ctcp al q tamos conectamos nos pone DCC CLOSE
+                                        //Tenemos q avisarle a la interfaz y salir del loop de lectura.
+                                        observer.close_message(user.clone());
+                                        break;
+                                    }
+                                    observer.on_notify(line.clone(), user.clone());
+                                }
+                                Err(e) => {
+                                    println!("Se corto la conexion: {:?}", e);
+                                    observer.on_notify("ERROR EN LA CONEXION".to_string(),user.clone());
+                                    break;
+                                }
                             }
-                            observer.on_notify(line.clone(), user.clone());
                         }
-                        Err(e) => {
-                            println!("Se corto la conexion: {:?}", e);
-                            observer.on_notify("ERROR EN LA CONEXION".to_string(),user.clone());
-                            break;
-                        }
+                    } else {
+                        println!("No se pudo abrir el socket"); 
                     }
                 }
-            } else {
-                println!("No se pudo abrir el socket"); 
             }
         });
     }
