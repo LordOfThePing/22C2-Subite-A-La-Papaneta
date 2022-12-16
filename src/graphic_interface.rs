@@ -1,5 +1,6 @@
+use gtk::ffi::{gtk_about_dialog_new, gtk_window_set_modal, GTK_RESPONSE_REJECT, GTK_RESPONSE_ACCEPT, gtk_dialog_get_action_area, GTK_ALIGN_CENTER};
 use gtk::glib::Sender;
-use gtk::{prelude::*, gdk, Notebook, ScrolledWindow};
+use gtk::{prelude::*, gdk, Notebook, ScrolledWindow, Dialog};
 use gtk::{
     glib, Application, ApplicationWindow, Builder, Button, ButtonsType, DialogFlags, Entry,
     InputPurpose, Label, ListBox, Menu, MenuItem, MessageDialog, MessageType, Orientation,
@@ -30,6 +31,24 @@ fn load_css(){
         &provider,
         gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
     );
+}
+
+fn ctc_request_popup(nickname: &str, ip: &str, port: &str) -> bool{
+    let dialog = Dialog::new();
+    dialog.set_width_request(300);
+    dialog.set_height_request(60);
+    let title = format!("CTC Request from {nickname} ({ip}:{port})");
+    dialog.set_title(&title);
+    // dialog.add(&label);
+    GtkWindowExt::set_modal(&dialog, true);
+    GtkWindowExt::set_resizable(&dialog, false);
+    DialogExt::add_button(&dialog, "Accept", gtk::ResponseType::Accept).set_halign(gtk::Align::Center);
+    DialogExt::add_button(&dialog, "Reject", gtk::ResponseType::Reject).set_halign(gtk::Align::Center);
+
+    let response = dialog.run();
+    dialog.hide();
+    
+    matches!(response, gtk::ResponseType::Accept)
 }
 
 fn on_activate(app: &Application) {
@@ -548,11 +567,15 @@ fn on_activate(app: &Application) {
                 }
             },
             Event::MessageToStartDCCChat(user, ip, port) =>{
-                //Abrir un popup
-                //Pone q si
-                let address = format!("{}:{}", ip, port);
-                let ctcp = CtcpViewController::new(pipe_aux.clone());
-                client.connect_to_ctcp(user,address,Arc::new(Mutex::new(ctcp)));
+                if ctc_request_popup(&user, &ip, &port) {
+                    //Pone q si
+                    let address = format!("{}:{}", ip, port);
+                    let ctcp = CtcpViewController::new(pipe_aux.clone());
+                    client.connect_to_ctcp(user,address,Arc::new(Mutex::new(ctcp)));
+                } else {
+                    let msg = format!("PRIVMSG {user} :REJECT CTC CHAT");
+                    if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
+                }
             }, 
             Event::MessageToStartDCCSend(_user, _port, _ip, _filesize) =>{
                 //Abrir un popup
