@@ -26,7 +26,7 @@ pub enum Event {
     UiStartCTCPWith(String, String, String),
     MessageFromCTCP(String, String),
     MessageToStartDCCChat(String, String, String), 
-    MessageToStartDCCSend(String, String, String, String), 
+    MessageToStartDCCSend(String, String, String, String, String), 
     MessageToStartCTPC(String, String, String),
     ReceivedCTCPConnection(String, TcpStream),
     UiSendMessageToCTCP(String, String),
@@ -37,4 +37,7 @@ pub enum Event {
     CloseMessageFromCtcp(String),
     CTCConnectionRejected(String),
     CTCConnectionAccepted(String),
+    UiStartDCCSendWith(String, String, String, String),
+    UiDCCSendButtonClicked,
+    AcknowledgeBytesRead(String, String),
 }

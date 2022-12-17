@@ -220,9 +220,11 @@ impl Observer for ClientViewController {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
+                                
                             } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC SEND ")) {
                                 match self.pipe.send(Event::MessageToStartDCCSend(
                                                                 privmsg_parse[0].clone(), 
+                                                                tkns[2].clone(),
                                                                 tkns[3].clone(), 
                                                                 tkns[4].clone(), 
                                                                 tkns[5].clone()

@@ -37,7 +37,7 @@
         <property name="visible">True</property>
         <property name="can-focus">False</property>
         <property name="orientation">vertical</property>
-        <child>
+        <!-- <child>
           <object class="GtkButton" id="ctcpmsgbutton">
             <property name="label" translatable="yes">CTCP Message</property>
             <property name="name">msg-source-btn</property>
@@ -45,7 +45,37 @@
             <property name="visible">True</property>
             <property name="can-focus">True</property>
             <property name="receives-default">True</property>
-            <property name="tooltip-text" translatable="yes">Lista de los canales disponibles</property>
+            <property name="tooltip-text" translatable="yes">Chat Directo con otro cliente</property>
+          </object>
+          <packing>
+            <property name="expand">False</property>
+            <property name="fill">True</property>
+            <property name="position">-1</property>
+          </packing>
+        </child>
+        <child>
+          <object class="GtkButton" id="dccsendbutton">
+            <property name="label" translatable="yes">DCC Send</property>
+            <property name="name">msg-source-btn</property>
+            <property name="width-request">74</property>
+            <property name="visible">True</property>
+            <property name="can-focus">True</property>
+            <property name="receives-default">True</property>
+            <property name="tooltip-text" translatable="yes">Enviar archivo a otro cliente</property>
+          </object>
+          <packing>
+            <property name="expand">False</property>
+            <property name="fill">True</property>
+            <property name="position">-1</property>
+          </packing>
+        </child> -->
+        <child>
+          <object class="GtkBox" id="ctcpdcccontainer">
+            <property name="width-request">74</property>
+            <property name="visible">True</property>
+            <property name="can-focus">True</property>
+            <property name="name">ctcpdcccontainer</property>
+            <property name="receives-default">True</property>
           </object>
           <packing>
             <property name="expand">False</property>

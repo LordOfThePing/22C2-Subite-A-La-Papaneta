@@ -58,8 +58,41 @@ fn ctc_request_popup(nickname: &str, ip: &str, port: &str) -> bool{
         p.add(&vbox);
     }
 
-    DialogExt::add_button(&dialog, "Accept", gtk::ResponseType::Accept).set_halign(gtk::Align::Center);
-    DialogExt::add_button(&dialog, "Reject", gtk::ResponseType::Reject).set_halign(gtk::Align::Center);
+    DialogExt::add_button(&dialog, "Aceptar", gtk::ResponseType::Accept).set_halign(gtk::Align::Center);
+    DialogExt::add_button(&dialog, "Rechazar", gtk::ResponseType::Reject).set_halign(gtk::Align::Center);
+       
+    dialog.show_all();
+    let response = dialog.run();
+    dialog.hide();
+    
+    matches!(response, gtk::ResponseType::Accept)
+}
+
+fn ctc_file_request_popup(nickname: &str, filename: &str, ip: &str, port: &str) -> bool{
+    let dialog = Dialog::new();
+    dialog.set_width_request(300);
+    dialog.set_height_request(60);
+    let title = "Solicitud DCC Send entrante";
+    dialog.set_title(title);
+
+    let content = format!("{nickname} desea compartir el archivo {filename} contigo. ({ip}:{port})");
+    let label = gtk::Label::new(Some(&content));
+    let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+    vbox.add(&label);
+    vbox.set_margin(40);
+    vbox.set_halign(gtk::Align::Center);
+    vbox.show();
+
+    GtkWindowExt::set_modal(&dialog, true);
+    GtkWindowExt::set_resizable(&dialog, false);
+    
+    for widget in dialog.children() {
+        let p = widget.downcast::<gtk::Box>().unwrap();
+        p.add(&vbox);
+    }
+
+    DialogExt::add_button(&dialog, "Aceptar", gtk::ResponseType::Accept).set_halign(gtk::Align::Center);
+    DialogExt::add_button(&dialog, "Rechazar", gtk::ResponseType::Reject).set_halign(gtk::Align::Center);
        
     dialog.show_all();
     let response = dialog.run();
@@ -136,9 +169,15 @@ fn on_activate(app: &Application) {
     let server: Button = builder
         .object("serverbutton")
         .expect("Couldn't get serverbutton");
-    let ctcp_msg: Button = builder
-        .object("ctcpmsgbutton")
-        .expect("Couldn't get ctcpbutton");
+    // let ctcp_msg1: Button = builder
+    //     .object("ctcpmsgbutton")
+    //     .expect("Couldn't get ctcpbutton");
+    let ctcp_dcc_container: gtk::Box = builder
+        .object("ctcpdcccontainer")
+        .expect("Couldn't get ctcpdcccontainer");
+    // let dcc_send1: Button = builder
+    //     .object("dccsendbutton")
+    //     .expect("Couldn't get dccsendbutton");
     let list_box_canales: ListBox = builder
         .object("listcanales")
         .expect("Couldn't get listcanales");
@@ -239,11 +278,15 @@ fn on_activate(app: &Application) {
         //Probably change this shit
         pipe_aux.send(Event::UiServerButtonClicked).unwrap();
     });
-    let pipe_aux = sender.clone();
-    ctcp_msg.connect_clicked(move |_| {
-        //Probably change this shit
-        pipe_aux.send(Event::UiCTCPButtonClicked).unwrap();
-    });
+    // let pipe_aux = sender.clone();
+    // ctcp_msg.connect_clicked(move |_| {
+    //     pipe_aux.send(Event::UiCTCPButtonClicked).unwrap();
+    // });
+
+    // let pipe_aux = sender.clone();
+    // dcc_send.connect_clicked(move |_| {
+    //     pipe_aux.send(Event::UiDCCSendButtonClicked).unwrap();
+    // });
 
     let pipe_aux = sender.clone();
 
@@ -278,6 +321,8 @@ fn on_activate(app: &Application) {
     let mut channels: Vec<String> = vec![];
     let mut sender_hashmap:HashMap<String, mpsc::Sender<bool>> = HashMap::new();
 
+    let dcc_ctcp_button = create_ctcp_dcc_button(pipe_aux.clone());
+    ctcp_dcc_container.add(&dcc_ctcp_button);
     receiver.attach(None, move |msg| {
         match msg {
             Event::MessageFromServer(text) => {
@@ -649,14 +694,25 @@ fn on_activate(app: &Application) {
                     
                     let msg = format!("PRIVMSG {user} :{}ACCEPT CTC CHAT{}", 1 as char, 1 as char);
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
-                    client.connect_to_ctcp(user,address,Arc::new(Mutex::new(ctcp)));
+                    client.connect_to_ctcp_chat(user,address,Arc::new(Mutex::new(ctcp)));
                 } else {
                     let msg = format!("PRIVMSG {user} :{}REJECT CTC CHAT{}", 1 as char, 1 as char);
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 }
             }, 
-            Event::MessageToStartDCCSend(_user, _port, _ip, _filesize) =>{
-                //Abrir un popup
+            Event::MessageToStartDCCSend(user, filename, ip, port, filesize) =>{
+                if ctc_file_request_popup(&user, &filename, &ip, &port) {
+                    //Pone q si
+                    let address = format!("{}:{}", ip, port);
+                    let ctcp = CtcpViewController::new(pipe_aux.clone());
+                    
+                    let msg = format!("PRIVMSG {user} :{}ACCEPT DCC SEND{}", 1 as char, 1 as char);
+                    if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
+                    client.connect_to_ctcp_send(user,address, filename, filesize, Arc::new(Mutex::new(ctcp)));
+                } else {
+                    let msg = format!("PRIVMSG {user} :{}REJECT DCC SEND{}", 1 as char, 1 as char);
+                    if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
+                }
 
             },
             Event::UiSendMessageToCTCP(user, message) => {
@@ -670,6 +726,9 @@ fn on_activate(app: &Application) {
             },
             Event::UiCTCPButtonClicked => {
                 create_ctcp_popup(&window_clone, sender.clone()); 
+            },
+            Event::UiDCCSendButtonClicked => {
+                create_dcc_send_popup(&window_clone, sender.clone());
             },
             Event::MessageToStartCTPC(_, _, _) => todo!(),
             Event::NewCTCPConnection(conn_name) => {
@@ -724,6 +783,20 @@ fn on_activate(app: &Application) {
                 }
                 client.remove_ctcp_connection(user);
             }
+            Event::UiStartDCCSendWith(user, ip, port, filename) => {
+                let l : u8 = 1;
+                let c = l as char;
+                //Validar si existe.
+                if let Ok(metadata) = std::fs::metadata(&filename){
+                    let ctcp = CtcpViewController::new(pipe_aux.clone());
+                    client.start_ctcp_send(user.clone(),ip.clone(),port.clone(), 
+                        filename.clone(), metadata.len() as usize, 
+                        Arc::new(Mutex::new(ctcp)));
+                    let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, filename, ip, port, metadata.len(), c};
+                    if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
+                };
+            },
+            Event::AcknowledgeBytesRead(_, _) => {},
         }
         // Returning false here would close the receiver
         // and have senders fail
@@ -778,6 +851,48 @@ fn create_channel_button(channel: String, pipe: glib::Sender<Event>) -> gtk::Men
     botoncanal.set_popup(Some(&menu));
     botoncanal.show();
     botoncanal
+}
+
+fn create_ctcp_dcc_button(pipe: glib::Sender<Event>) -> gtk::MenuButton {
+    let boton_ppal = gtk::MenuButton::new();
+    boton_ppal.set_label("CTCP / DCC");
+    boton_ppal.set_width_request(160);
+
+    let menu = Menu::new();
+    menu.set_width_request(160);
+    let message = MenuItem::with_label("Mensaje");
+    let file = MenuItem::with_label("Archivo");
+    let resumir = MenuItem::with_label("Resumir Envío");
+    
+    let pipe_aux2 = pipe.clone();
+    message.connect_activate(move |_| {
+        pipe_aux2
+            .send(Event::UiCTCPButtonClicked)
+            .unwrap();
+    });
+    let pipe_aux2 = pipe.clone();
+    resumir.connect_activate(move |_| {
+        pipe_aux2
+            .send(Event::UiDCCSendButtonClicked)
+            .unwrap();
+    });
+    let pipe_aux2 = pipe;
+    file.connect_activate(move |_| {
+        pipe_aux2
+            .send(Event::UiDCCSendButtonClicked)
+            .unwrap();
+    });
+
+    message.show();
+    file.show();
+    resumir.show();
+    menu.show();
+    menu.append(&message);
+    menu.append(&file);
+    menu.append(&resumir);
+    boton_ppal.set_popup(Some(&menu));
+    boton_ppal.show();
+    boton_ppal
 }
 
 fn create_ctcp_button(ctcp_conn_name: String, pipe: glib::Sender<Event>) -> gtk::MenuButton {
@@ -848,6 +963,7 @@ fn create_channel_list(parent_window: &gtk::ApplicationWindow, channels: &Vec<St
     }
     w.show_all();
 }
+
 fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Event>) {
     let w = MessageDialog::new(
         Some(parent_window),
@@ -903,6 +1019,85 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
                 uentry.text().to_string(), 
                 uentry2.text().to_string(), 
                 uentry3.text().to_string(),
+            )).unwrap();
+            w_clone.close();
+        }
+    });
+
+    vbox_main.show();
+    for widget in w.children() {
+        let p = widget.downcast::<gtk::Box>().unwrap();
+        p.add(&vbox_main);
+    }
+    w.show_all();
+}
+
+fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Event>) {
+    let w = MessageDialog::new(
+        Some(parent_window),
+        DialogFlags::DESTROY_WITH_PARENT,
+        MessageType::Info,
+        ButtonsType::None,
+        "CTCP Message",
+    );    
+    let vbox_main = gtk::Box::new(Orientation::Vertical, 0);
+    vbox_main.set_halign(gtk::Align::Center);
+
+    //Nickname
+    let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+    vbox.set_margin(10);
+    vbox.set_halign(gtk::Align::End);
+    let label = Label::new(Some("Usuario destino: "));
+    vbox.add(&label);
+    let uentry = Entry::new(); 
+    vbox.add(&uentry);
+
+    //IP
+    let vbox2 = gtk::Box::new(Orientation::Horizontal, 0);
+    vbox2.set_halign(gtk::Align::End);
+    vbox2.set_margin(10);
+    let label2 = Label::new(Some("IP: "));
+    vbox2.add(&label2);
+    let uentry2 = Entry::new(); 
+    vbox2.add(&uentry2);
+    
+    //Port
+    let vbox3 = gtk::Box::new(Orientation::Horizontal, 0);
+    vbox3.set_halign(gtk::Align::End);
+    vbox3.set_margin(10);
+    let label3 = Label::new(Some("Puerto: "));
+    vbox3.add(&label3);
+    let uentry3 = Entry::new(); 
+    vbox3.add(&uentry3);
+
+    //File Name
+    let vbox4 = gtk::Box::new(Orientation::Horizontal, 0);
+    vbox4.set_halign(gtk::Align::End);
+    vbox4.set_margin(10);
+    let label4 = Label::new(Some("Archivo: "));
+    vbox4.add(&label4);
+    let uentry4 = Entry::new(); 
+    vbox4.add(&uentry4);
+
+    //Button
+    let button = Button::new(); 
+    button.set_label("Enviar"); 
+    
+    vbox_main.add(&vbox);
+    vbox_main.add(&vbox2);
+    vbox_main.add(&vbox3);
+    vbox_main.add(&vbox4);
+    vbox_main.add(&button);
+
+    let w_clone = w.clone();
+    button.connect_clicked(move |_| {
+        //Probably change this shit
+        if uentry.text().len() != 0 && uentry2.text().len() != 0 && uentry3.text().len() != 0{
+            pipe_aux.send(Event::UiStartDCCSendWith(
+                uentry.text().to_string(), 
+                uentry2.text().to_string(), 
+                uentry3.text().to_string(),
+                uentry4.text().to_string(),
             )).unwrap();
             w_clone.close();
         }
