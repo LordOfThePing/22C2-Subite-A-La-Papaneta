@@ -324,7 +324,7 @@ impl Client {
                 Some(n) => {  //se hace resume
                     file.seek(SeekFrom::End(0));
                     offset = n;
-                    total_bytes_to_read = filesize - n;
+                    total_bytes_to_read = filesize - (n as usize);
                 }
             }
 
@@ -424,6 +424,9 @@ impl Client {
 
     pub fn start_ctcp_send(&self, user: String, ip: String, port:String,
         filename:String, filesize: usize, wrapped_observer: Arc<Mutex<CtcpViewController>>){
+        
+        let resume_offset = None;
+        
         let _handle = thread::spawn(move || {
             let addr = format!("0.0.0.0:{}",port);
             println!("Escuchando en {addr}"); 
@@ -454,7 +457,7 @@ impl Client {
 
                 /////Leer el archivo
                 let mut f = File::open(&filename).unwrap();
-                f.seek(SeekFrom::Start(offset));
+                f.seek(SeekFrom::Start(offset as u64));
                 let mut bytes_already_read = 0;
                 while bytes_already_read < total_bytes_to_read {
                     let mut bytes_to_read;
