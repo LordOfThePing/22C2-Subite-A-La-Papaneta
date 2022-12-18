@@ -211,7 +211,7 @@ impl Client {
     pub fn start_ctcp(&self, user: String, ip: String, port:String,wrapped_observer: Arc<Mutex<CtcpViewController>>,
         connection_answer: Receiver<bool>){
         let _handle = thread::spawn(move || {
-            let addr = format!("{}:{}",ip,port);
+            let addr = format!("0.0.0.0:{}",port);
             println!("Escuchando en {addr}"); 
             let listener = TcpListener::bind(addr).unwrap();
             if let Ok(has_accepted) = connection_answer.recv(){
@@ -403,7 +403,7 @@ impl Client {
     pub fn start_ctcp_send(&self, user: String, ip: String, port:String,
         filename:String, filesize: usize, wrapped_observer: Arc<Mutex<CtcpViewController>>){
         let _handle = thread::spawn(move || {
-            let addr = format!("{}:{}",ip,port);
+            let addr = format!("0.0.0.0:{}",port);
             println!("Escuchando en {addr}"); 
             let listener = TcpListener::bind(addr).unwrap();
             //Tener una pipe para comunicarse con main context

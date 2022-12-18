@@ -36,6 +36,28 @@ fn load_css(){
 }
 
 fn ctc_request_popup(nickname: &str, ip: &str, port: &str) -> bool{
+    // let new_window = gtk::Window::new(gtk::WindowType::Toplevel);
+    // new_window.set_width_request(300);
+    // new_window.set_height_request(60);
+    // let vbox = gtk::Box::new(Orientation::Vertical, 0);
+    // let title = "Solicitud CTC entrante";
+    // new_window.set_title(title);
+    // let content = format!("{title} de {nickname} ({ip}:{port})");
+    // let content2 = format!("Ingrese una posición para resumir la transferencia");
+    // let label1 = gtk::Label::new(Some(&content));
+    // let label2 = gtk::Label::new(Some(&content2));
+    // vbox.add(&label1);
+    // vbox.add(&label2);
+    // vbox.set_margin(40);
+    // vbox.set_halign(gtk::Align::Center);
+    // vbox.show();
+
+    // for widget in new_window.children() {
+    //     let p = widget.downcast::<gtk::Box>().unwrap();
+    //     p.add(&vbox);
+    // }
+    // new_window.show_all();
+    // true
     let dialog = Dialog::new();
     dialog.set_width_request(300);
     dialog.set_height_request(60);
@@ -49,7 +71,7 @@ fn ctc_request_popup(nickname: &str, ip: &str, port: &str) -> bool{
     vbox.set_margin(40);
     vbox.set_halign(gtk::Align::Center);
     vbox.show();
-
+    
     GtkWindowExt::set_modal(&dialog, true);
     GtkWindowExt::set_resizable(&dialog, false);
     
@@ -93,7 +115,6 @@ fn ctc_file_request_popup(nickname: &str, filename: &str, ip: &str, port: &str) 
 
     DialogExt::add_button(&dialog, "Aceptar", gtk::ResponseType::Accept).set_halign(gtk::Align::Center);
     DialogExt::add_button(&dialog, "Rechazar", gtk::ResponseType::Reject).set_halign(gtk::Align::Center);
-       
     dialog.show_all();
     let response = dialog.run();
     dialog.hide();
@@ -750,7 +771,7 @@ fn on_activate(app: &Application) {
                     
                     let msg = format!("PRIVMSG {user} :{}ACCEPT CTC CHAT{}", 1 as char, 1 as char);
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
-                    client.connect_to_ctcp_chat(user,address,Arc::new(Mutex::new(ctcp)));
+                    client.connect_to_ctcp_chat(user, address,Arc::new(Mutex::new(ctcp)));
                 } else {
                     let msg = format!("PRIVMSG {user} :{}REJECT CTC CHAT{}", 1 as char, 1 as char);
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
@@ -764,7 +785,7 @@ fn on_activate(app: &Application) {
                     
                     let msg = format!("PRIVMSG {user} :{}ACCEPT DCC SEND{}", 1 as char, 1 as char);
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
-                    client.connect_to_ctcp_send(user,address, filename, filesize, Arc::new(Mutex::new(ctcp)));
+                    client.connect_to_ctcp_send(user, address, filename, filesize, Arc::new(Mutex::new(ctcp)));
                 } else {
                     let msg = format!("PRIVMSG {user} :{}REJECT DCC SEND{}", 1 as char, 1 as char);
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
@@ -845,12 +866,15 @@ fn on_activate(app: &Application) {
                 //Validar si existe.
                 if let Ok(metadata) = std::fs::metadata(&filename){
                     let ctcp = CtcpViewController::new(pipe_aux.clone());
+                    println!("Size for {filename} is {} -> {}", metadata.len(), (metadata.len() as usize));
                     client.start_ctcp_send(user.clone(),ip.clone(),port.clone(), 
                         filename.clone(), metadata.len() as usize, 
                         Arc::new(Mutex::new(ctcp)));
                     let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, filename, ip, port, metadata.len(), c};
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
-                };
+                } else {
+                    println!("Chupate esa mandarina");
+                }
             },
             Event::AcknowledgeBytesRead(_, _) => {},
         }
@@ -918,7 +942,6 @@ fn create_ctcp_dcc_button(pipe: glib::Sender<Event>) -> gtk::MenuButton {
     menu.set_width_request(160);
     let message = MenuItem::with_label("Mensaje");
     let file = MenuItem::with_label("Archivo");
-    let resumir = MenuItem::with_label("Resumir Envío");
     
     let pipe_aux2 = pipe.clone();
     message.connect_activate(move |_| {
@@ -927,11 +950,6 @@ fn create_ctcp_dcc_button(pipe: glib::Sender<Event>) -> gtk::MenuButton {
             .unwrap();
     });
     let pipe_aux2 = pipe.clone();
-    resumir.connect_activate(move |_| {
-        pipe_aux2
-            .send(Event::UiDCCSendButtonClicked)
-            .unwrap();
-    });
     let pipe_aux2 = pipe;
     file.connect_activate(move |_| {
         pipe_aux2
@@ -941,11 +959,9 @@ fn create_ctcp_dcc_button(pipe: glib::Sender<Event>) -> gtk::MenuButton {
 
     message.show();
     file.show();
-    resumir.show();
     menu.show();
     menu.append(&message);
     menu.append(&file);
-    menu.append(&resumir);
     boton_ppal.set_popup(Some(&menu));
     boton_ppal.show();
     boton_ppal
