@@ -247,13 +247,28 @@ impl Observer for ClientViewController {
                                 }
                             } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"ACCEPT DCC SEND")){
                                 println!("DCC Send Accepted by Receiving party");
-                                match self.pipe.send(Event::DCCSendConnectionAccepted(privmsg_parse[0].clone())){
+                                match self.pipe.send(Event::DCCSendConnectionAccepted(
+                                        privmsg_parse[0].clone(),
+                                        None,
+                                        None, 
+                                        None)){
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
                             } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"REJECT DCC SEND")){
                                 println!("DCC Send Accepted by Receiving party");
                                 match self.pipe.send(Event::DCCSendConnectionRejected(privmsg_parse[0].clone())){
+                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Err(_) => println!("Error al enviar al pipe"),
+                                }
+                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC RESUME")){
+                                println!("DCC Resumed Requested by Receiving party");
+                                println!("OFFSET!!!: {}", privmsg_parse[4]);
+                                match self.pipe.send(Event::DCCSendConnectionAccepted(
+                                        privmsg_parse[0].clone(),
+                                        Some(privmsg_parse[2].clone()),
+                                        Some(privmsg_parse[3].clone()),
+                                        None)){
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }

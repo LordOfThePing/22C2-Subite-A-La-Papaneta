@@ -17,6 +17,11 @@ use std::collections::HashMap;
 use crate::client_app::ctcp_connection::CtcpConnection;
 use crate::client_app::ctcp_view_controller::CtcpViewController;
 
+pub enum DCCAnswerType{
+    ACCEPTED(Option<usize>),
+    REJECTED,
+}
+
 ///Its main methods are connection and listen
 pub struct Client {
     // username: String,
@@ -421,94 +426,106 @@ impl Client {
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
     }
-
+    
     pub fn start_ctcp_send(&self, user: String, ip: String, port:String,
-        filename:String, filesize: usize, wrapped_observer: Arc<Mutex<CtcpViewController>>){
-        
-        let resume_offset = None;
-        
+        filename:String, filesize: usize, 
+        wrapped_observer: Arc<Mutex<CtcpViewController>>,
+        answer_receiver: Receiver<DCCAnswerType>
+    ){
         let _handle = thread::spawn(move || {
             let addr = format!("0.0.0.0:{}",port);
             println!("Escuchando en {addr}"); 
             let listener = TcpListener::bind(addr).unwrap();
-            //Tener una pipe para comunicarse con main context
-            if let Ok((mut new_stream, _address)) = listener.accept(){
-                println!("Socket Abierto");
 
-                let mut observer = wrapped_observer.lock().unwrap();
-                observer.start_ctcp_conn(user.clone());
-                //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
-                let stream_clone = new_stream.try_clone().unwrap();
-                observer.new_user_ctcp(user.clone(), stream_clone);
+            if let Ok(answer_received) = answer_receiver.recv(){
+                match answer_received{
+                    DCCAnswerType::ACCEPTED(resume_offset) => {
+                        //Tener una pipe para comunicarse con main context
+                        if let Ok((mut new_stream, _address)) = listener.accept(){
+                            println!("Socket Abierto");
 
-                let offset;
-                let total_bytes_to_read;
-                /* "resume_offset" llega como param segun se haga resume o no*/
-                match resume_offset  {
-                    None => {
-                        offset = 0;
-                        total_bytes_to_read = filesize;
+                            let mut observer = wrapped_observer.lock().unwrap();
+                            observer.start_ctcp_conn(user.clone());
+                            //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
+                            let stream_clone = new_stream.try_clone().unwrap();
+                            observer.new_user_ctcp(user.clone(), stream_clone);
+
+                            let offset;
+                            let total_bytes_to_read;
+                            
+                            match resume_offset  {
+                                None => {
+                                    offset = 0;
+                                    total_bytes_to_read = filesize;
+                                },
+                                Some(n) => {
+                                    offset = n;
+                                    total_bytes_to_read = filesize - n;
+                                }
+                            }
+
+                            /////Leer el archivo
+                            let mut f = File::open(&filename).unwrap();
+                            f.seek(SeekFrom::Start(offset as u64));
+                            let mut bytes_already_read = 0;
+                            while bytes_already_read < total_bytes_to_read {
+                                let mut bytes_to_read;
+                                if total_bytes_to_read - bytes_already_read < 1024 {
+                                    bytes_to_read = total_bytes_to_read - bytes_already_read;
+                                } else {
+                                    bytes_to_read = 1024;
+                                }
+
+                                let mut buf = vec![0u8; bytes_to_read];
+                                match f.read(&mut buf) {
+                                    Ok(n) => new_stream.write_all(&buf).unwrap(),
+                                    Err(_) => println!("Error while reading file"),
+                                }
+                                //if le llegaron todos seguir el loop;  si no ERR, break.
+                                let mut buf_ack = vec![0u8; 4];
+                                match new_stream.read(&mut buf_ack) {
+                                    Ok(n) => {
+                                        println!("asd{:?}", buf_ack);
+
+                                        let buf_ack_filtered: Vec<u8> = buf_ack.into_iter().filter(|x| (48..58).contains(x)).collect();
+                                        println!("woo{:?}", buf_ack_filtered);
+                                        let mut acumulador = 0;
+                                        for i in 0..buf_ack_filtered.len() {
+                                            let digit = (buf_ack_filtered[i] as char).to_digit(10).unwrap() as usize;
+                                            println!("digitoo{:?}", digit);
+                                            acumulador = acumulador + (digit * (10_usize.pow((buf_ack_filtered.len()-i-1) as u32)));
+                                            println!("wasta{:?}", (buf_ack_filtered.len()-i-1));
+                                            println!("{:?} acumulador{:?}", i, acumulador);
+                                        }
+                                        //let bytes_read = buf_ack_filtered.read_u32::<BigEndian>().unwrap();
+                                        //let bytes_read = u32::from_be_bytes(buf_ack_filtered);
+                                        println!("wee{:?}", acumulador);
+                                        if acumulador != bytes_to_read {
+                                            println!("Se recibieron menos bytes de los que se enviaron");
+                                            break;
+                                        }
+                                        bytes_already_read += acumulador;
+                                    },
+                                    Err(_) => {
+                                        println!("Error en la recepción de bytes leidos");
+                                        break;
+                                    },
+                                }
+                            }
+
+                            println!("Soy peligroso como una piraña en el bidet");
+
+                        } else {
+                            println!("No se pudo abrir el socket"); 
+                        }
                     },
-                    Some(n) => {
-                        offset = n;
-                        total_bytes_to_read = filesize - n;
+
+                    DCCAnswerType::REJECTED => {
+                        return;
                     }
                 }
-
-                /////Leer el archivo
-                let mut f = File::open(&filename).unwrap();
-                f.seek(SeekFrom::Start(offset as u64));
-                let mut bytes_already_read = 0;
-                while bytes_already_read < total_bytes_to_read {
-                    let mut bytes_to_read;
-                    if total_bytes_to_read - bytes_already_read < 1024 {
-                        bytes_to_read = total_bytes_to_read - bytes_already_read;
-                    } else {
-                        bytes_to_read = 1024;
-                    }
-
-                    let mut buf = vec![0u8; bytes_to_read];
-                    match f.read(&mut buf) {
-                        Ok(n) => new_stream.write_all(&buf).unwrap(),
-                        Err(_) => println!("Error while reading file"),
-                    }
-                    //if le llegaron todos seguir el loop;  si no ERR, break.
-                    let mut buf_ack = vec![0u8; 4];
-                    match new_stream.read(&mut buf_ack) {
-                        Ok(n) => {
-                            println!("asd{:?}", buf_ack);
-
-                            let buf_ack_filtered: Vec<u8> = buf_ack.into_iter().filter(|x| (48..58).contains(x)).collect();
-                            println!("woo{:?}", buf_ack_filtered);
-                            let mut acumulador = 0;
-                            for i in 0..buf_ack_filtered.len() {
-                                let digit = (buf_ack_filtered[i] as char).to_digit(10).unwrap() as usize;
-                                println!("digitoo{:?}", digit);
-                                acumulador = acumulador + (digit * (10_usize.pow((buf_ack_filtered.len()-i-1) as u32)));
-                                println!("wasta{:?}", (buf_ack_filtered.len()-i-1));
-                                println!("{:?} acumulador{:?}", i, acumulador);
-                            }
-                            //let bytes_read = buf_ack_filtered.read_u32::<BigEndian>().unwrap();
-                            //let bytes_read = u32::from_be_bytes(buf_ack_filtered);
-                            println!("wee{:?}", acumulador);
-                            if acumulador != bytes_to_read {
-                                println!("Se recibieron menos bytes de los que se enviaron");
-                                break;
-                            }
-                            bytes_already_read += acumulador;
-                        },
-                        Err(_) => {
-                            println!("Error en la recepción de bytes leidos");
-                            break;
-                        },
-                    }
-                }
-
-                println!("Soy peligroso como una piraña en el bidet");
-
-            } else {
-                println!("No se pudo abrir el socket"); 
             }
+            
         });
     }
 }

@@ -40,6 +40,7 @@ pub enum Event {
     UiStartDCCSendWith(String, String, String, String),
     UiDCCSendButtonClicked,
     AcknowledgeBytesRead(String, String),
-    DCCSendConnectionAccepted(String),
+    DCCSendConnectionAccepted(String, Option<String>, Option<String>, Option<usize>),
     DCCSendConnectionRejected(String),
+    DCCReceiverAcceptedTransfer(String, Option<u64>),
 }

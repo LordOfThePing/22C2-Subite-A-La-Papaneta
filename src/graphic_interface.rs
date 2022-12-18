@@ -275,9 +275,9 @@ fn on_activate(app: &Application) {
         .object("realnameentry1")
         .expect("Couldn't get entry");
     pass_entry.set_input_purpose(InputPurpose::Password);
-    nickname_entry.set_text("Debug");
-    pass_entry.set_text("d");
-    realname_entry.set_text("Debugger user");
+    nickname_entry.set_text("LaCobra");
+    pass_entry.set_text("JAPONTEODIO");
+    realname_entry.set_text("Kai Havertz");
     //login_box.set_widget_(name)
     login_box.hide();
     main_box.add(&login_box);
@@ -374,7 +374,9 @@ fn on_activate(app: &Application) {
     let mut currctcp: String = String::from("");
     let window_clone = window.clone();
     let mut channels: Vec<String> = vec![];
-    let mut sender_hashmap:HashMap<String, mpsc::Sender<bool>> = HashMap::new();
+    let mut boolean_sender_hmap:HashMap<String, mpsc::Sender<bool>> = HashMap::new();
+    let mut dcc_answer_sender_hmap:HashMap<String, mpsc::Sender<client::DCCAnswerType>> 
+        = HashMap::new();
 
     let dcc_ctcp_button = create_ctcp_dcc_button(pipe_aux.clone());
     ctcp_dcc_container.add(&dcc_ctcp_button);
@@ -706,14 +708,15 @@ fn on_activate(app: &Application) {
                 //Validar si existe.
                 let ctcp = CtcpViewController::new(pipe_aux.clone());
                 let (sender, receiver): (mpsc::Sender<bool>, Receiver<bool>)  = mpsc::channel();
-                sender_hashmap.insert(user.clone(), sender);
+                boolean_sender_hmap.insert(user.clone(), sender);
                 client.start_ctcp(user.clone(),ip.clone(),port.clone(), Arc::new(Mutex::new(ctcp)), receiver);
                 let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", user, c, ip, port, c};
                 if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
             },
             Event::CTCConnectionAccepted(nickname) => {
                 ctc_answer_popup(true, &nickname);
-                match sender_hashmap.remove(&nickname){
+                
+                match boolean_sender_hmap.remove(&nickname){
                     Some(sender) => {
                         if sender.send(true).is_err(){
                             println!("Channel error in event: CTCConnectionAccepted");
@@ -724,7 +727,7 @@ fn on_activate(app: &Application) {
             },
             Event::CTCConnectionRejected(nickname) => {
                 ctc_answer_popup(false, &nickname);
-                match sender_hashmap.remove(&nickname){
+                match boolean_sender_hmap.remove(&nickname){
                     Some(sender) => {
                         if sender.send(false).is_err(){
                             println!("Channel error in event: CTCConnectionRejected");
@@ -733,11 +736,19 @@ fn on_activate(app: &Application) {
                     None => {println!("Sender not found for user {nickname}");}
                 }
             },
-            Event::DCCSendConnectionAccepted(nickname) => {
+            Event::DCCSendConnectionAccepted(nickname, filename, port, resume_offset) => {
                 dcc_send_answer_popup(true, &nickname);
-                match sender_hashmap.remove(&nickname){
+                if let Some(off) = resume_offset{
+                    let msg = format!("PRIVMSG {nickname} :{}DCC ACCEPT {} {} {off}{}", 
+                        1 as char,
+                        filename.unwrap(),
+                        port.unwrap(),
+                        1 as char);
+                    if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}    
+                }
+                match dcc_answer_sender_hmap.remove(&nickname){
                     Some(sender) => {
-                        if sender.send(true).is_err(){
+                        if sender.send(client::DCCAnswerType::ACCEPTED(resume_offset)).is_err(){
                             println!("Channel error in event: DCCSendConnectionAccepted");
                         };
                     },
@@ -746,7 +757,7 @@ fn on_activate(app: &Application) {
             },
             Event::DCCSendConnectionRejected(nickname) => {
                 dcc_send_answer_popup(false, &nickname);
-                match sender_hashmap.remove(&nickname){
+                match boolean_sender_hmap.remove(&nickname){
                     Some(sender) => {
                         if sender.send(false).is_err(){
                             println!("Channel error in event: DCCSendConnectionRejected");
@@ -876,11 +887,15 @@ fn on_activate(app: &Application) {
                 let c = l as char;
                 //Validar si existe.
                 if let Ok(metadata) = std::fs::metadata(&filename){
+                    let (sender, receiver): 
+                        (mpsc::Sender<client::DCCAnswerType>, Receiver<client::DCCAnswerType>) = mpsc::channel();
+
+                    dcc_answer_sender_hmap.insert(user.clone(), sender);
                     let ctcp = CtcpViewController::new(pipe_aux.clone());
                     println!("Size for {filename} is {} -> {}", metadata.len(), (metadata.len() as usize));
-                    client.start_ctcp_send(user.clone(),ip.clone(),port.clone(), 
+                    client.start_ctcp_send(user.clone(), ip.clone(), port.clone(), 
                         filename.clone(), metadata.len() as usize, 
-                        Arc::new(Mutex::new(ctcp)));
+                        Arc::new(Mutex::new(ctcp)), receiver);
                     let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, filename, ip, port, metadata.len(), c};
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 } else {
@@ -888,6 +903,18 @@ fn on_activate(app: &Application) {
                 }
             },
             Event::AcknowledgeBytesRead(_, _) => {},
+            Event::DCCReceiverAcceptedTransfer(recv_nickname, resume_offset) => {
+               
+               
+                match boolean_sender_hmap.remove(&recv_nickname){
+                    Some(sender) => {
+                        if sender.send(true).is_err(){
+                            println!("Channel error in event: DCCSendConnectionAccepted");
+                        };
+                    },
+                    None => {println!("Sender not found for user {recv_nickname}");}
+                }
+            },
         }
         // Returning false here would close the receiver
         // and have senders fail
