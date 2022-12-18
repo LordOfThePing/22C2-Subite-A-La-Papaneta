@@ -777,20 +777,31 @@ fn on_activate(app: &Application) {
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 }
             }, 
-            Event::MessageToStartDCCSend(user, filename, ip, port, filesize) =>{
+            Event::MessageToStartDCCSend(user, filename, ip, port, filesize) => {
+                //Acepta la transferencia
                 if ctc_file_request_popup(&user, &filename, &ip, &port) {
-                    //Pone q si
-                    let address = format!("{}:{}", ip, port);
-                    let ctcp = CtcpViewController::new(pipe_aux.clone());
-                    
-                    let msg = format!("PRIVMSG {user} :{}ACCEPT DCC SEND{}", 1 as char, 1 as char);
-                    if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
-                    client.connect_to_ctcp_send(user, address, filename, filesize, Arc::new(Mutex::new(ctcp)));
+                    //Si el archivo ya existe
+                    if let Ok(metadata) = std::fs::metadata(&filename){
+                        if false{ //ctc_file_resume_popup()
+                            let msg = format!("PRIVMSG {user} :{}DCC RESUME {filename} {port} {}{}", 
+                                1 as char, 
+                                metadata.len(),
+                                1 as char);
+                            if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}    
+                        } else {
+                            connect_to_ctcp_send_wrapper(user, &ip, &port, 
+                                pipe_aux.clone(), &mut client, filename, filesize);
+                        }
+                    //El archivo todavía no existe
+                    } else {
+                        connect_to_ctcp_send_wrapper(user, &ip, &port, 
+                            pipe_aux.clone(), &mut client, filename, filesize);
+                    }
+                //Rechaza la transferencia
                 } else {
-                    let msg = format!("PRIVMSG {user} :{}REJECT DCC SEND{}", 1 as char, 1 as char);
+                    let msg = format!("PRIVMSG {user} :{}DCC SEND{}", 1 as char, 1 as char);
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 }
-
             },
             Event::UiSendMessageToCTCP(user, message) => {
                 let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
@@ -883,6 +894,16 @@ fn on_activate(app: &Application) {
         glib::Continue(true)
     });
     window.show();
+}
+
+fn connect_to_ctcp_send_wrapper(nickname: String, ip: &str, port: &str, 
+    pipe: Sender<Event>, client: &mut client::Client,
+    filename: String, filesize: String){
+    let address = format!("{}:{}", ip, port);
+    let ctcp = CtcpViewController::new(pipe);
+    let msg = format!("PRIVMSG {nickname} :{}ACCEPT DCC SEND{}", 1 as char, 1 as char);
+    if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
+    client.connect_to_ctcp_send(nickname, address, filename, filesize, Arc::new(Mutex::new(ctcp)), None);
 }
 
 fn create_channel_button(channel: String, pipe: glib::Sender<Event>) -> gtk::MenuButton {

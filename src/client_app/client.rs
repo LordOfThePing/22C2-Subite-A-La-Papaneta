@@ -298,7 +298,9 @@ impl Client {
 
     }
     
-    pub fn connect_to_ctcp_send(&mut self, user: String, address: String, filename:String, mut filesize:String, wrapped_observer: Arc<Mutex<CtcpViewController>>){
+    pub fn connect_to_ctcp_send(&mut self, user: String, address: String, filename:String, 
+        mut filesize:String, wrapped_observer: Arc<Mutex<CtcpViewController>>,
+        resume_offset: Option<u64>){
         println!("Conectandose a {address}");
         let mut socket = TcpStream::connect(&address).unwrap();
         println!("{:?}", filesize);
