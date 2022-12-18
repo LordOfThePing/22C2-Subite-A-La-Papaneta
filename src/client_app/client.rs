@@ -308,7 +308,7 @@ impl Client {
         //drop(observer);
 
         let _handle = thread::spawn(move || {
-            let mut file = File::create("llegada.txt").unwrap();
+            let mut file = File::create(&filename).unwrap();
             let mut bytes_already_read = 0;
             while bytes_already_read < filesize {
                 let mut bytes_to_read;

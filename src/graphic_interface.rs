@@ -134,6 +134,40 @@ fn ctc_answer_popup(has_accepted: bool, nickname: &str){
     dialog.close();
 }
 
+fn dcc_send_answer_popup(has_accepted: bool, nickname: &str){
+    let dialog = Dialog::new();
+    dialog.set_width_request(300);
+    dialog.set_height_request(30);
+    let title = match has_accepted{
+        true => "DCC Send Aceptado".to_string(),
+        false => "DCC Send Rechazado".to_string(),
+    };
+    let msg = match has_accepted{
+        true => format!("{nickname} aceptó tu solicitud de DCC Send."),
+        false => format!("{nickname} rechazó tu solicitud de DCC Send."),
+    };
+    
+    let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+    let label = gtk::Label::new(Some(&msg));
+    vbox.set_margin(40);
+    vbox.set_halign(gtk::Align::Center);
+    vbox.add(&label);
+    vbox.show();
+    for widget in dialog.children() {
+        let p = widget.downcast::<gtk::Box>().unwrap();
+        p.add(&vbox);
+    }
+    dialog.show_all();
+    dialog.set_title(&title);
+    // dialog.add(&label);
+    GtkWindowExt::set_modal(&dialog, true);
+    GtkWindowExt::set_resizable(&dialog, false);
+    DialogExt::add_button(&dialog, "Ok", gtk::ResponseType::Ok);
+    dialog.run();
+    dialog.close();
+}
+
+
 fn on_activate(app: &Application) {
     let window = ApplicationWindow::builder()
         .application(app)
@@ -678,6 +712,28 @@ fn on_activate(app: &Application) {
                     None => {println!("Sender not found for user {nickname}");}
                 }
             },
+            Event::DCCSendConnectionAccepted(nickname) => {
+                dcc_send_answer_popup(true, &nickname);
+                match sender_hashmap.remove(&nickname){
+                    Some(sender) => {
+                        if sender.send(true).is_err(){
+                            println!("Channel error in event: DCCSendConnectionAccepted");
+                        };
+                    },
+                    None => {println!("Sender not found for user {nickname}");}
+                }
+            },
+            Event::DCCSendConnectionRejected(nickname) => {
+                dcc_send_answer_popup(false, &nickname);
+                match sender_hashmap.remove(&nickname){
+                    Some(sender) => {
+                        if sender.send(false).is_err(){
+                            println!("Channel error in event: DCCSendConnectionRejected");
+                        };
+                    },
+                    None => {println!("Sender not found for user {nickname}");}
+                }
+            },
             Event::MessageFromCTCP(message, user) =>{
                 if currctcp == user {
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
@@ -1078,6 +1134,16 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     vbox4.add(&label4);
     let uentry4 = Entry::new(); 
     vbox4.add(&uentry4);
+
+    // if (resume) {
+    //     let vbox5 = gtk::Box::new(Orientation::Horizontal, 0);
+    //     vbox5.set_halign(gtk::Align::End);
+    //     vbox5.set_margin(10);
+    //     let label5 = Label::new(Some("Archivo: "));
+    //     vbox5.add(&label5);
+    //     let uentry5 = Entry::new(); 
+    //     vbox5.add(&uentry5);
+    // }
 
     //Button
     let button = Button::new(); 

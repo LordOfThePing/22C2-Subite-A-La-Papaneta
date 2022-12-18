@@ -220,7 +220,7 @@ impl Observer for ClientViewController {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                                
+
                             } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC SEND ")) {
                                 match self.pipe.send(Event::MessageToStartDCCSend(
                                                                 privmsg_parse[0].clone(), 
@@ -245,7 +245,21 @@ impl Observer for ClientViewController {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else {
+                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"ACCEPT DCC SEND")){
+                                println!("DCC Send Accepted by Receiving party");
+                                match self.pipe.send(Event::DCCSendConnectionAccepted(privmsg_parse[0].clone())){
+                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Err(_) => println!("Error al enviar al pipe"),
+                                }
+                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"REJECT DCC SEND")){
+                                println!("DCC Send Accepted by Receiving party");
+                                match self.pipe.send(Event::DCCSendConnectionRejected(privmsg_parse[0].clone())){
+                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Err(_) => println!("Error al enviar al pipe"),
+                                }
+                            }
+                            
+                            else {
                                 todo!()
                             }
                         } else {
