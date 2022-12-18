@@ -4,7 +4,7 @@ use super::observer::Observer;
 use crate::client_app::channel::Channel;
 use crate::command_result as cr;
 use std::fs::File;
-use std::io::{Write, Read};
+use std::io::{Write, Read, Seek, SeekFrom};
 use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
 use std::net::{Shutdown, TcpListener, TcpStream};
@@ -309,13 +309,31 @@ impl Client {
         //observer.event_start_ctcp_conn(user.clone());
         //drop(observer);
 
+
         let _handle = thread::spawn(move || {
             let mut file = File::create(&filename).unwrap();
+
+            let offset;
+            let total_bytes_to_read;
+            /* "resume_offset" llega como param segun se haga resume o no*/
+            match resume_offset  {
+                None => {  //no se hace resume
+                    offset = 0;
+                    total_bytes_to_read = filesize;
+                },
+                Some(n) => {  //se hace resume
+                    file.seek(SeekFrom::End(0));
+                    offset = n;
+                    total_bytes_to_read = filesize - n;
+                }
+            }
+
             let mut bytes_already_read = 0;
-            while bytes_already_read < filesize {
+            let mut contador: u64 = 0;
+            while bytes_already_read < total_bytes_to_read {
                 let mut bytes_to_read;
-                if filesize - bytes_already_read < 1024 {
-                    bytes_to_read = filesize - bytes_already_read;
+                if total_bytes_to_read - bytes_already_read < 1024 {
+                    bytes_to_read = total_bytes_to_read - bytes_already_read;
                 } else {
                     bytes_to_read = 1024;
                 }
@@ -326,6 +344,8 @@ impl Client {
                         println!("{:?}", buf);
                         let mut observer = wrapped_observer.lock().unwrap();
                         observer.acknowledge(user.clone(), n);
+                        contador+=1;
+                        println!("{:?}", contador);
                         println!("{:?}", n.to_string().as_bytes());
                         file.write_all(&buf).unwrap();
                         socket.write_all(n.to_string().as_bytes());
@@ -418,13 +438,28 @@ impl Client {
                 let stream_clone = new_stream.try_clone().unwrap();
                 observer.new_user_ctcp(user.clone(), stream_clone);
 
+                let offset;
+                let total_bytes_to_read;
+                /* "resume_offset" llega como param segun se haga resume o no*/
+                match resume_offset  {
+                    None => {
+                        offset = 0;
+                        total_bytes_to_read = filesize;
+                    },
+                    Some(n) => {
+                        offset = n;
+                        total_bytes_to_read = filesize - n;
+                    }
+                }
+
                 /////Leer el archivo
                 let mut f = File::open(&filename).unwrap();
+                f.seek(SeekFrom::Start(offset));
                 let mut bytes_already_read = 0;
-                while bytes_already_read < filesize {
+                while bytes_already_read < total_bytes_to_read {
                     let mut bytes_to_read;
-                    if filesize - bytes_already_read < 1024 {
-                        bytes_to_read = filesize - bytes_already_read;
+                    if total_bytes_to_read - bytes_already_read < 1024 {
+                        bytes_to_read = total_bytes_to_read - bytes_already_read;
                     } else {
                         bytes_to_read = 1024;
                     }
