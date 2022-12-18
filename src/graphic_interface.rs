@@ -7,6 +7,7 @@ use gtk::{
     SelectionMode, TextView,
 };
 use std::collections::HashMap;
+use std::future::Pending;
 use std::sync::mpsc::{Receiver};
 use std::sync::{Arc, Mutex, mpsc};
 use tp_papaneta::client_app::client;
@@ -14,6 +15,16 @@ use tp_papaneta::client_app::client_view_controller::*;
 use tp_papaneta::client_app::ctcp_view_controller::CtcpViewController;
 use tp_papaneta::client_app::events::Event;
 use tp_papaneta::server_app::utils::tokenizer;
+
+
+pub struct FileToReceive{
+    sender_nickname: String,
+    sender_ip: String,
+    port: String,
+    filename: String,
+    filesize: usize,
+    offset: Option<usize>,
+}
 
 fn main() {
     let app = Application::builder().build();
@@ -378,6 +389,8 @@ fn on_activate(app: &Application) {
     let mut dcc_answer_sender_hmap:HashMap<String, mpsc::Sender<client::DCCAnswerType>> 
         = HashMap::new();
 
+    let mut pending_files: HashMap<String, FileToReceive> = HashMap::new();
+
     let dcc_ctcp_button = create_ctcp_dcc_button(pipe_aux.clone());
     ctcp_dcc_container.add(&dcc_ctcp_button);
     receiver.attach(None, move |msg| {
@@ -739,6 +752,7 @@ fn on_activate(app: &Application) {
             Event::DCCSendConnectionAccepted(nickname, filename, port, resume_offset) => {
                 dcc_send_answer_popup(true, &nickname);
                 if let Some(off) = resume_offset{
+                    println!("CONFIRMANDO LA PICADITA");
                     let msg = format!("PRIVMSG {nickname} :{}DCC ACCEPT {} {} {off}{}", 
                         1 as char,
                         filename.unwrap(),
@@ -748,6 +762,7 @@ fn on_activate(app: &Application) {
                 }
                 match dcc_answer_sender_hmap.remove(&nickname){
                     Some(sender) => {
+                        println!("DESPACHANDO LA PICADITA");
                         if sender.send(client::DCCAnswerType::ACCEPTED(resume_offset)).is_err(){
                             println!("Channel error in event: DCCSendConnectionAccepted");
                         };
@@ -798,20 +813,56 @@ fn on_activate(app: &Application) {
                                 1 as char, 
                                 metadata.len(),
                                 1 as char);
-                            if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}    
+                            if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
+                            let file_info = FileToReceive{
+                                sender_nickname: user.clone(),
+                                sender_ip: ip.clone(),
+                                port: port.clone(),
+                                filename,
+                                filesize: filesize.parse::<usize>().unwrap(),
+                                offset: Some(metadata.len() as usize),
+                            };
+                            pending_files.insert(user, file_info);
                         } else {
+                            // let file_info = FileToReceive{
+                            //     sender_nickname: user.clone(),
+                            //     sender_ip: ip.clone(),
+                            //     port: port.clone(),
+                            //     filename: filename.clone(),
+                            //     filesize: filesize.parse::<usize>().unwrap(),
+                            //     offset: None,
+                            // };
+                            // pending_files.insert(user.clone(), file_info);
                             connect_to_ctcp_send_wrapper(user, &ip, &port, 
-                                pipe_aux.clone(), &mut client, filename, filesize);
+                                pipe_aux.clone(), &mut client, filename, filesize, None);
                         }
                     //El archivo todavía no existe
                     } else {
+                        // let file_info = FileToReceive{
+                        //     sender_nickname: user.clone(),
+                        //     sender_ip: ip.clone(),
+                        //     port: port.clone(),
+                        //     filename: filename.clone(),
+                        //     filesize: filesize.parse::<usize>().unwrap(),
+                        //     offset: None,
+                        // };
+                        // pending_files.insert(user.clone(), file_info);
                         connect_to_ctcp_send_wrapper(user, &ip, &port, 
-                            pipe_aux.clone(), &mut client, filename, filesize);
+                            pipe_aux.clone(), &mut client, filename, filesize, None);
                     }
                 //Rechaza la transferencia
                 } else {
                     let msg = format!("PRIVMSG {user} :{}DCC SEND{}", 1 as char, 1 as char);
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
+                }
+            },
+
+            Event::DCCResumeAccepted(user, filename) =>{
+                if let Some(file_data) = pending_files.remove(&user){
+                    if filename == file_data.filename{
+                        connect_to_ctcp_send_wrapper(user, &file_data.sender_ip, &file_data.port, 
+                            pipe_aux.clone(), &mut client, filename, file_data.filesize.to_string(), file_data.offset);
+                    }
                 }
             },
             Event::UiSendMessageToCTCP(user, message) => {
@@ -904,8 +955,6 @@ fn on_activate(app: &Application) {
             },
             Event::AcknowledgeBytesRead(_, _) => {},
             Event::DCCReceiverAcceptedTransfer(recv_nickname, resume_offset) => {
-               
-               
                 match boolean_sender_hmap.remove(&recv_nickname){
                     Some(sender) => {
                         if sender.send(true).is_err(){
@@ -925,12 +974,12 @@ fn on_activate(app: &Application) {
 
 fn connect_to_ctcp_send_wrapper(nickname: String, ip: &str, port: &str, 
     pipe: Sender<Event>, client: &mut client::Client,
-    filename: String, filesize: String){
+    filename: String, filesize: String, resume_offset: Option<usize>){
     let address = format!("{}:{}", ip, port);
     let ctcp = CtcpViewController::new(pipe);
     let msg = format!("PRIVMSG {nickname} :{}ACCEPT DCC SEND{}", 1 as char, 1 as char);
     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
-    client.connect_to_ctcp_send(nickname, address, filename, filesize, Arc::new(Mutex::new(ctcp)), None);
+    client.connect_to_ctcp_send(nickname, address, filename, filesize, Arc::new(Mutex::new(ctcp)), resume_offset);
 }
 
 fn create_channel_button(channel: String, pipe: glib::Sender<Event>) -> gtk::MenuButton {

@@ -305,7 +305,7 @@ impl Client {
     
     pub fn connect_to_ctcp_send(&mut self, user: String, address: String, filename:String, 
         mut filesize:String, wrapped_observer: Arc<Mutex<CtcpViewController>>,
-        resume_offset: Option<u64>){
+        resume_offset: Option<usize>){
         println!("Conectandose a {address}");
         let mut socket = TcpStream::connect(&address).unwrap();
         println!("{:?}", filesize);
@@ -427,7 +427,7 @@ impl Client {
         }
     }
     
-    pub fn start_ctcp_send(&self, user: String, ip: String, port:String,
+    pub fn start_ctcp_send(&self, user: String, _ip: String, port:String,
         filename:String, filesize: usize, 
         wrapped_observer: Arc<Mutex<CtcpViewController>>,
         answer_receiver: Receiver<DCCAnswerType>
@@ -440,6 +440,7 @@ impl Client {
             if let Ok(answer_received) = answer_receiver.recv(){
                 match answer_received{
                     DCCAnswerType::ACCEPTED(resume_offset) => {
+                        println!("SALIENDO LA PICADITA hacia Av del Libertador {:?}", resume_offset);
                         //Tener una pipe para comunicarse con main context
                         if let Ok((mut new_stream, _address)) = listener.accept(){
                             println!("Socket Abierto");
@@ -521,6 +522,7 @@ impl Client {
                     },
 
                     DCCAnswerType::REJECTED => {
+                        println!("CANCELADA LA PICADITA");
                         return;
                     }
                 }

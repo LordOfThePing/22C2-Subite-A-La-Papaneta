@@ -263,16 +263,28 @@ impl Observer for ClientViewController {
                                 }
                             } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC RESUME")){
                                 println!("DCC Resumed Requested by Receiving party");
-                                println!("OFFSET!!!: {}", privmsg_parse[4]);
+                                tkns[4].pop();
+                                let offset = tkns[4].parse::<usize>().unwrap();
                                 match self.pipe.send(Event::DCCSendConnectionAccepted(
                                         privmsg_parse[0].clone(),
-                                        Some(privmsg_parse[2].clone()),
-                                        Some(privmsg_parse[3].clone()),
-                                        None)){
+                                        Some(tkns[2].clone()),
+                                        Some(tkns[3].clone()),
+                                        Some(offset))){
+                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Err(_) => println!("Error al enviar al pipe"),
+                                }
+                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC ACCEPT")){
+                                println!("DCC Resume Confirmed by Sending party");
+                                tkns[4].pop();
+                                let offset = tkns[4].parse::<usize>().unwrap(); 
+                                match self.pipe.send(Event::DCCResumeAccepted(
+                                        privmsg_parse[0].clone(),
+                                        tkns[2].clone())){
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
                             }
+
                             
                             else {
                                 todo!()

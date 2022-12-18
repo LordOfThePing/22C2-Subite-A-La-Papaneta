@@ -43,4 +43,5 @@ pub enum Event {
     DCCSendConnectionAccepted(String, Option<String>, Option<String>, Option<usize>),
     DCCSendConnectionRejected(String),
     DCCReceiverAcceptedTransfer(String, Option<u64>),
+    DCCResumeAccepted(String, String)
 }
