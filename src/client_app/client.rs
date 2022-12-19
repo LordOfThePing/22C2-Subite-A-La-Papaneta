@@ -525,38 +525,33 @@ impl Client {
                                         let mut buf_ack = vec![0u8; 4];
                                         match new_stream.read(&mut buf_ack) {
                                             Ok(_) => {
-                                                println!("asd{:?}", buf_ack);
+
 
                                                 let buf_ack_filtered: Vec<u8> = buf_ack
                                                     .into_iter()
                                                     .filter(|x| (48..58).contains(x))
                                                     .collect();
-                                                println!("woo{:?}", buf_ack_filtered);
+
                                                 let mut acumulador = 0;
                                                 for i in 0..buf_ack_filtered.len() {
                                                     let digit = (buf_ack_filtered[i] as char)
                                                         .to_digit(10)
                                                         .unwrap()
                                                         as usize;
-                                                    println!("digitoo{:?}", digit);
+
                                                     acumulador += digit
                                                         * (10_usize.pow(
                                                             (buf_ack_filtered.len() - i - 1) as u32,
                                                         ));
-                                                    println!(
-                                                        "wasta{:?}",
-                                                        (buf_ack_filtered.len() - i - 1)
-                                                    );
-                                                    println!("{:?} acumulador{:?}", i, acumulador);
                                                 }
                                                 //let bytes_read = buf_ack_filtered.read_u32::<BigEndian>().unwrap();
                                                 //let bytes_read = u32::from_be_bytes(buf_ack_filtered);
-                                                println!("wee{:?}", acumulador);
                                                 if acumulador != bytes_to_read {
                                                     println!("Se recibieron menos bytes de los que se enviaron");
                                                     break;
                                                 }
                                                 bytes_already_read += acumulador;
+                                                println!("Bytes already read: {} / Total: {}",bytes_already_read,total_bytes_to_read);
                                             }
                                             Err(_) => {
                                                 println!("Error en la recepción de bytes leidos");
