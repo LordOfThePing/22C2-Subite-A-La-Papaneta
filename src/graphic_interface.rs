@@ -307,9 +307,6 @@ fn on_activate(app: &Application) {
         .object("realnameentry1")
         .expect("Couldn't get entry");
     pass_entry.set_input_purpose(InputPurpose::Password);
-    nickname_entry.set_text("LaCobra");
-    pass_entry.set_text("JAPONTEODIO");
-    realname_entry.set_text("Kai Havertz");
     //login_box.set_widget_(name)
     login_box.hide();
     main_box.add(&login_box);
@@ -959,7 +956,7 @@ fn on_activate(app: &Application) {
                     let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, filename, ip, port, metadata.len(), c};
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 } else {
-                    println!("Chupate esa mandarina");
+                    println!("File doesn't exist");
                 }
             },
             Event::AcknowledgeBytesRead(_, _) => {
@@ -1235,7 +1232,6 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     let label = Label::new(Some("Usuario destino: "));
     vbox.add(&label);
     let uentry = Entry::new();
-    uentry.set_text("LaCobra2");
     vbox.add(&uentry);
 
     //IP
@@ -1245,7 +1241,6 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     let label2 = Label::new(Some("IP: "));
     vbox2.add(&label2);
     let uentry2 = Entry::new();
-    uentry2.set_text("186.130.104.56");
     vbox2.add(&uentry2);
 
     //Port
@@ -1255,7 +1250,6 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     let label3 = Label::new(Some("Puerto: "));
     vbox3.add(&label3);
     let uentry3 = Entry::new();
-    uentry3.set_text("5050");
     vbox3.add(&uentry3);
 
     //File Name
@@ -1265,7 +1259,6 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     let label4 = Label::new(Some("Archivo: "));
     vbox4.add(&label4);
     let uentry4 = Entry::new();
-    uentry4.set_text("picadita.md");
     vbox4.add(&uentry4);
 
     // if (resume) {
