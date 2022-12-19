@@ -47,28 +47,6 @@ fn load_css(){
 }
 
 fn ctc_request_popup(nickname: &str, ip: &str, port: &str) -> bool{
-    // let new_window = gtk::Window::new(gtk::WindowType::Toplevel);
-    // new_window.set_width_request(300);
-    // new_window.set_height_request(60);
-    // let vbox = gtk::Box::new(Orientation::Vertical, 0);
-    // let title = "Solicitud CTC entrante";
-    // new_window.set_title(title);
-    // let content = format!("{title} de {nickname} ({ip}:{port})");
-    // let content2 = format!("Ingrese una posición para resumir la transferencia");
-    // let label1 = gtk::Label::new(Some(&content));
-    // let label2 = gtk::Label::new(Some(&content2));
-    // vbox.add(&label1);
-    // vbox.add(&label2);
-    // vbox.set_margin(40);
-    // vbox.set_halign(gtk::Align::Center);
-    // vbox.show();
-
-    // for widget in new_window.children() {
-    //     let p = widget.downcast::<gtk::Box>().unwrap();
-    //     p.add(&vbox);
-    // }
-    // new_window.show_all();
-    // true
     let dialog = Dialog::new();
     dialog.set_width_request(300);
     dialog.set_height_request(60);
@@ -93,6 +71,39 @@ fn ctc_request_popup(nickname: &str, ip: &str, port: &str) -> bool{
 
     DialogExt::add_button(&dialog, "Aceptar", gtk::ResponseType::Accept).set_halign(gtk::Align::Center);
     DialogExt::add_button(&dialog, "Rechazar", gtk::ResponseType::Reject).set_halign(gtk::Align::Center);
+       
+    dialog.show_all();
+    let response = dialog.run();
+    dialog.hide();
+    
+    matches!(response, gtk::ResponseType::Accept)
+}
+
+fn resume_request_popup() -> bool{
+    let dialog = Dialog::new();
+    dialog.set_width_request(300);
+    dialog.set_height_request(60);
+    let title = "Archivo Existente";
+    dialog.set_title(title);
+
+    let content = "Ya existe un archivo con ese nombre, desea continuar la descarga o descargarlo por completo?";
+    let label = gtk::Label::new(Some(content));
+    let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+    vbox.add(&label);
+    vbox.set_margin(40);
+    vbox.set_halign(gtk::Align::Center);
+    vbox.show();
+    
+    GtkWindowExt::set_modal(&dialog, true);
+    GtkWindowExt::set_resizable(&dialog, false);
+    
+    for widget in dialog.children() {
+        let p = widget.downcast::<gtk::Box>().unwrap();
+        p.add(&vbox);
+    }
+
+    DialogExt::add_button(&dialog, "Descargar Contenido Faltante", gtk::ResponseType::Accept).set_halign(gtk::Align::Center);
+    DialogExt::add_button(&dialog, "Descargar Archivo Completo", gtk::ResponseType::Reject).set_halign(gtk::Align::Center);
        
     dialog.show_all();
     let response = dialog.run();
@@ -721,7 +732,7 @@ fn on_activate(app: &Application) {
                 let ctcp = CtcpViewController::new(pipe_aux.clone());
                 let (sender, receiver): (mpsc::Sender<bool>, Receiver<bool>)  = mpsc::channel();
                 boolean_sender_hmap.insert(user.clone(), sender);
-                client.start_ctcp(user.clone(),ip.clone(),port.clone(), Arc::new(Mutex::new(ctcp)), receiver);
+                client.start_ctcp(user.clone(), port.clone(), Arc::new(Mutex::new(ctcp)), receiver);
                 let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", user, c, ip, port, c};
                 if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
             },
@@ -807,13 +818,13 @@ fn on_activate(app: &Application) {
                 if ctc_file_request_popup(&user, &filename, &ip, &port) {
                     //Si el archivo ya existe
                     if let Ok(metadata) = std::fs::metadata(&filename){
-                        if true{ //ctc_file_resume_popup()
+                        if resume_request_popup(){
                             let msg = format!("PRIVMSG {user} :{}DCC RESUME {filename} {port} {}{}", 
                                 1 as char, 
                                 metadata.len(),
                                 1 as char);
                             if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
-                            // filesize.pop();
+                            filesize.pop();
                             let file_info = FileToReceive{
                                 sender_nickname: user.clone(),
                                 sender_ip: ip.clone(),
@@ -929,7 +940,7 @@ fn on_activate(app: &Application) {
                     let ctcp = CtcpViewController::new(pipe_aux.clone());
                     println!("Size for {filename} is {} -> {}", metadata.len(), (metadata.len() as usize));
                     client.start_ctcp_send(user.clone(), ip.clone(), port.clone(), 
-                        filename.clone(), metadata.len() as usize, 
+                        (filename.clone(), metadata.len() as usize), 
                         Arc::new(Mutex::new(ctcp)), receiver);
                     let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, filename, ip, port, metadata.len(), c};
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
@@ -938,16 +949,6 @@ fn on_activate(app: &Application) {
                 }
             },
             Event::AcknowledgeBytesRead(_, _) => {},
-            Event::DCCReceiverAcceptedTransfer(recv_nickname, resume_offset) => {
-                match boolean_sender_hmap.remove(&recv_nickname){
-                    Some(sender) => {
-                        if sender.send(true).is_err(){
-                            println!("Channel error in event: DCCSendConnectionAccepted");
-                        };
-                    },
-                    None => {println!("Sender not found for user {recv_nickname}");}
-                }
-            },
         }
         // Returning false here would close the receiver
         // and have senders fail
@@ -962,6 +963,7 @@ fn connect_to_ctcp_send_wrapper(nickname: String, ip: &str, port: &str,
     let address = format!("{}:{}", ip, port);
     let ctcp = CtcpViewController::new(pipe);
     if resume_offset.is_none(){
+        println!("SALUDOS MESSI");
         let msg = format!("PRIVMSG {nickname} :{}ACCEPT DCC SEND{}", 1 as char, 1 as char);
         if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
     }

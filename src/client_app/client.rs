@@ -9,11 +9,10 @@ use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::process::Command;
-use std::sync::mpsc::{Sender, Receiver};
+use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{env, thread};
-use std::collections::HashMap;
 use crate::client_app::ctcp_connection::CtcpConnection;
 use crate::client_app::ctcp_view_controller::CtcpViewController;
 
@@ -213,7 +212,7 @@ impl Client {
         }
     }
     //Sender
-    pub fn start_ctcp(&self, user: String, ip: String, port:String,wrapped_observer: Arc<Mutex<CtcpViewController>>,
+    pub fn start_ctcp(&self, user: String, port:String, wrapped_observer: Arc<Mutex<CtcpViewController>>,
         connection_answer: Receiver<bool>){
         let _handle = thread::spawn(move || {
             let addr = format!("0.0.0.0:{}",port);
@@ -309,6 +308,7 @@ impl Client {
         println!("Conectandose a {address}");
         let mut socket = TcpStream::connect(&address).unwrap();
         println!("{:?}", filesize);
+        filesize.pop();
         let filesize = filesize.parse::<usize>().unwrap();
         //observer.event_start_ctcp_conn(user.clone());
         //drop(observer);
@@ -330,19 +330,22 @@ impl Client {
                 },
                 Some(offset) => {  //se hace resume
                     file = OpenOptions::new().append(true).open(&filename).unwrap();
-                    total_bytes_to_read = filesize - offset;
+                    if offset < filesize{
+                        total_bytes_to_read = filesize - offset;
+                    } else {
+                        total_bytes_to_read = 0;
+                    }
                 }
             }
 
             let mut bytes_already_read = 0;
             let mut contador: u64 = 0;
             while bytes_already_read < total_bytes_to_read {
-                let mut bytes_to_read;
-                if total_bytes_to_read - bytes_already_read < 1024 {
-                    bytes_to_read = total_bytes_to_read - bytes_already_read;
+                let bytes_to_read = if total_bytes_to_read - bytes_already_read < 1024 {
+                    total_bytes_to_read - bytes_already_read
                 } else {
-                    bytes_to_read = 1024;
-                }
+                    1024
+                };
 
                 let mut buf = vec![0u8; bytes_to_read];
                 match socket.read(&mut buf){
@@ -354,7 +357,7 @@ impl Client {
                         println!("{:?}", contador);
                         println!("{:?}", n.to_string().as_bytes());
                         file.write_all(&buf).unwrap();
-                        socket.write_all(n.to_string().as_bytes());
+                        if socket.write_all(n.to_string().as_bytes()).is_err(){};
                         bytes_already_read += bytes_to_read;
                     },
                     Err(_) => println!("Error while reading file"),
@@ -388,7 +391,7 @@ impl Client {
         self.ctcp_connections.remove(index);
     }
     pub fn write_to_ctcp(&mut self, user: String, message: String) -> Result<(), Error> {
-        let socket = self.get_stream_from_ctcp(user.clone()).unwrap();
+        let socket = self.get_stream_from_ctcp(user).unwrap();
         let mut aux = socket.lock().unwrap();
         aux.write_all(message.as_bytes())?;
         // El reader le quita el salto de linea, así que se lo mando aparte
@@ -396,7 +399,7 @@ impl Client {
         Ok(())
     }
     pub fn add_new_ctcp_connection(&mut self, user: String, stream: Arc<Mutex<TcpStream>>){
-        let new_ctcp = CtcpConnection::new(user.clone(), stream);
+        let new_ctcp = CtcpConnection::new(user, stream);
         self.ctcp_connections.push(new_ctcp);
     }
     pub fn close_ctcp_connection(&mut self, user: String){
@@ -404,9 +407,9 @@ impl Client {
         let l : u8 = 1;
         let c = l as char;
         let message = format!("{} DCC CLOSE {}",c,c);
-        self.write_to_ctcp(user.clone(), message);
-        let socket = self.get_stream_from_ctcp(user.clone()).unwrap();
-        let mut aux = socket.lock().unwrap();
+        if self.write_to_ctcp(user.clone(), message).is_err(){};
+        let socket = self.get_stream_from_ctcp(user).unwrap();
+        let aux = socket.lock().unwrap();
         aux.shutdown(Shutdown::Read).unwrap();
         aux.shutdown(Shutdown::Write).unwrap();
     }
@@ -429,7 +432,7 @@ impl Client {
     }
     
     pub fn start_ctcp_send(&self, user: String, _ip: String, port:String,
-        filename:String, filesize: usize, 
+        file_name_and_size: (String, usize),
         wrapped_observer: Arc<Mutex<CtcpViewController>>,
         answer_receiver: Receiver<DCCAnswerType>
     ){
@@ -458,62 +461,63 @@ impl Client {
                             match resume_offset  {
                                 None => {
                                     offset = 0;
-                                    total_bytes_to_read = filesize;
+                                    total_bytes_to_read = file_name_and_size.1;
                                 },
                                 Some(n) => {
                                     offset = n;
-                                    total_bytes_to_read = filesize - n;
+                                    total_bytes_to_read = file_name_and_size.1 - n;
                                 }
                             }
 
                             /////Leer el archivo
-                            let mut f = File::open(&filename).unwrap();
-                            f.seek(SeekFrom::Start(offset as u64));
-                            let mut bytes_already_read = 0;
-                            while bytes_already_read < total_bytes_to_read {
-                                let mut bytes_to_read;
-                                if total_bytes_to_read - bytes_already_read < 1024 {
-                                    bytes_to_read = total_bytes_to_read - bytes_already_read;
-                                } else {
-                                    bytes_to_read = 1024;
-                                }
-
-                                let mut buf = vec![0u8; bytes_to_read];
-                                match f.read(&mut buf) {
-                                    Ok(n) => new_stream.write_all(&buf).unwrap(),
-                                    Err(_) => println!("Error while reading file"),
-                                }
-                                //if le llegaron todos seguir el loop;  si no ERR, break.
-                                let mut buf_ack = vec![0u8; 4];
-                                match new_stream.read(&mut buf_ack) {
-                                    Ok(n) => {
-                                        println!("asd{:?}", buf_ack);
-
-                                        let buf_ack_filtered: Vec<u8> = buf_ack.into_iter().filter(|x| (48..58).contains(x)).collect();
-                                        println!("woo{:?}", buf_ack_filtered);
-                                        let mut acumulador = 0;
-                                        for i in 0..buf_ack_filtered.len() {
-                                            let digit = (buf_ack_filtered[i] as char).to_digit(10).unwrap() as usize;
-                                            println!("digitoo{:?}", digit);
-                                            acumulador = acumulador + (digit * (10_usize.pow((buf_ack_filtered.len()-i-1) as u32)));
-                                            println!("wasta{:?}", (buf_ack_filtered.len()-i-1));
-                                            println!("{:?} acumulador{:?}", i, acumulador);
-                                        }
-                                        //let bytes_read = buf_ack_filtered.read_u32::<BigEndian>().unwrap();
-                                        //let bytes_read = u32::from_be_bytes(buf_ack_filtered);
-                                        println!("wee{:?}", acumulador);
-                                        if acumulador != bytes_to_read {
-                                            println!("Se recibieron menos bytes de los que se enviaron");
+                            let mut f = File::open(&file_name_and_size.0).unwrap();
+                            if f.seek(SeekFrom::Start(offset as u64)).is_ok(){
+                                let mut bytes_already_read = 0;
+                                while bytes_already_read < total_bytes_to_read {
+                                    let bytes_to_read = if total_bytes_to_read - bytes_already_read < 1024 {
+                                        total_bytes_to_read - bytes_already_read
+                                    } else {
+                                        1024
+                                    };
+    
+                                    let mut buf = vec![0u8; bytes_to_read];
+                                    match f.read(&mut buf) {
+                                        Ok(_) => new_stream.write_all(&buf).unwrap(),
+                                        Err(_) => println!("Error while reading file"),
+                                    }
+                                    //if le llegaron todos seguir el loop;  si no ERR, break.
+                                    let mut buf_ack = vec![0u8; 4];
+                                    match new_stream.read(&mut buf_ack) {
+                                        Ok(_) => {
+                                            println!("asd{:?}", buf_ack);
+    
+                                            let buf_ack_filtered: Vec<u8> = buf_ack.into_iter().filter(|x| (48..58).contains(x)).collect();
+                                            println!("woo{:?}", buf_ack_filtered);
+                                            let mut acumulador = 0;
+                                            for i in 0..buf_ack_filtered.len() {
+                                                let digit = (buf_ack_filtered[i] as char).to_digit(10).unwrap() as usize;
+                                                println!("digitoo{:?}", digit);
+                                                acumulador += digit * (10_usize.pow((buf_ack_filtered.len()-i-1) as u32));
+                                                println!("wasta{:?}", (buf_ack_filtered.len()-i-1));
+                                                println!("{:?} acumulador{:?}", i, acumulador);
+                                            }
+                                            //let bytes_read = buf_ack_filtered.read_u32::<BigEndian>().unwrap();
+                                            //let bytes_read = u32::from_be_bytes(buf_ack_filtered);
+                                            println!("wee{:?}", acumulador);
+                                            if acumulador != bytes_to_read {
+                                                println!("Se recibieron menos bytes de los que se enviaron");
+                                                break;
+                                            }
+                                            bytes_already_read += acumulador;
+                                        },
+                                        Err(_) => {
+                                            println!("Error en la recepción de bytes leidos");
                                             break;
-                                        }
-                                        bytes_already_read += acumulador;
-                                    },
-                                    Err(_) => {
-                                        println!("Error en la recepción de bytes leidos");
-                                        break;
-                                    },
+                                        },
+                                    }
                                 }
-                            }
+                            };
+
 
                             println!("Soy peligroso como una piraña en el bidet");
 
@@ -524,7 +528,6 @@ impl Client {
 
                     DCCAnswerType::REJECTED => {
                         println!("CANCELADA LA PICADITA");
-                        return;
                     }
                 }
             }
