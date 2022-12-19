@@ -792,10 +792,11 @@ fn on_activate(app: &Application) {
                 }
             },
             Event::MessageFromCTCP(message, user) =>{
+                client.add_log_to_ctcp(user.clone(), message.clone());
                 if currctcp == user {
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                     let (_start, mut end) = buf.bounds();
-                    let st = format!("\n{}", message);
+                    let st = format!("\n{}:{}", user,message);
                     buf.insert(&mut end, &st);
                 }
             },
@@ -812,7 +813,7 @@ fn on_activate(app: &Application) {
                     let msg = format!("PRIVMSG {user} :{}REJECT CTC CHAT{}", 1 as char, 1 as char);
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 }
-            }, 
+            },
             Event::MessageToStartDCCSend(user, filename, ip, port, mut filesize) => {
                 //Acepta la transferencia
                 if ctc_file_request_popup(&user, &filename, &ip, &port) {
@@ -864,6 +865,7 @@ fn on_activate(app: &Application) {
                 let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                 let (_start, mut end) = buf.bounds();
                 let st = format!("\n --> {}", message);
+                client.add_log_to_ctcp(user.clone(), st.clone());
                 buf.insert(&mut end, &st);
                 if let Err(e) = client.write_to_ctcp(user, message){
                     println!("Error in writing CTCP: {e}"); 
@@ -881,10 +883,15 @@ fn on_activate(app: &Application) {
                 list_box_ctcp_clone.add(&boton_ctcp);
             },
             Event::MessageCTCPButtonClicked(ctcp_name) => {
-                currctcp = ctcp_name;
+                currctcp = ctcp_name.clone();
                 currchannel = String::from("");
                 let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
-                buf.set_text("");
+                let vec = client.get_log_from_ctcp(ctcp_name.clone()).unwrap();
+                let mut text: String = String::new();
+                for message in vec {
+                    text = format!("{} \n {}", text, message);
+                }
+                buf.set_text(text.as_str());
                 label_usuarios_clone.set_label("Usuarios");
                 for widget in list_box_usuarios_clone.children() {
                     list_box_usuarios_clone.remove(&widget);

@@ -417,6 +417,20 @@ impl Client {
         let idx = self.index_of_ctcp(user).unwrap();
         self.remove_ctcp(idx as usize);
     }
+    pub fn add_log_to_ctcp(&mut self, user:String, message: String) {
+        match self.ctcp_connections.iter_mut().find(|c| c.user == user) {
+            None => {}
+            Some(c) => c.add_to_log(message),
+        }
+    }
+
+    pub fn get_log_from_ctcp(&self, user: String) -> Option<&Vec<String>> {
+        match self.ctcp_connections.iter().find(|c| c.user == user) {
+            None => None,
+            Some(c) => Some(c.get_log()),
+        }
+    }
+
     pub fn write(&mut self, line: String) -> Result<(), Error> {
         match &mut self.socket {
             Some(s) => {
