@@ -53,7 +53,7 @@ impl ClientRepository for ClientVector {
         match self
             .clients
             .iter()
-            .find(|&client| client.get_nickname() == Some(nickname.clone()) && client.active)
+            .find(|&client| client.get_nickname() == Some(nickname.clone()))
         {
             None => {
                 let comment = format!("No client with nickname {nickname} in repository");
