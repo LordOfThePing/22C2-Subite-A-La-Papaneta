@@ -12,6 +12,7 @@ use std::process::Command;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
+use std::time::Duration;
 use std::{env, thread};
 use crate::client_app::ctcp_connection::CtcpConnection;
 use crate::client_app::ctcp_view_controller::CtcpViewController;
@@ -303,72 +304,74 @@ impl Client {
     }
     
     pub fn connect_to_ctcp_send(&mut self, user: String, address: String, filename:String, 
-        mut filesize:String, wrapped_observer: Arc<Mutex<CtcpViewController>>,
+        filesize:String, wrapped_observer: Arc<Mutex<CtcpViewController>>,
         resume_offset: Option<usize>){
-        println!("Conectandose a {address}");
-        let mut socket = TcpStream::connect(&address).unwrap();
-        println!("{:?}", filesize);
-        let filesize = filesize.parse::<usize>().unwrap();
-        //observer.event_start_ctcp_conn(user.clone());
-        //drop(observer);
-
-
-        let _handle = thread::spawn(move || {
-            let mut file;
-
-            let total_bytes_to_read;
-            /* "resume_offset" llega como param segun se haga resume o no*/
-            match resume_offset  {
-                None => {  //no se hace resume
-                    total_bytes_to_read = filesize;
-                    file = OpenOptions::new()
-                        .read(true)
-                        .write(true)
-                        .create(true)
-                        .open(&filename).unwrap();
-                },
-                Some(offset) => {  //se hace resume
-                    file = OpenOptions::new().append(true).open(&filename).unwrap();
-                    println!("frodo{:?}", offset);
-                    if offset < filesize{
-                        total_bytes_to_read = filesize - offset;
-                    } else {
-                        total_bytes_to_read = 0;
-                    };
-                }
-            }
-            println!("fruu{:?}", total_bytes_to_read);
-
-            let mut bytes_already_read = 0;
-            let mut contador: u64 = 0;
-            while bytes_already_read < total_bytes_to_read {
-                let bytes_to_read = if total_bytes_to_read - bytes_already_read < 1024 {
-                    total_bytes_to_read - bytes_already_read
-                } else {
-                    1024
-                };
-                println!("{:?} {:?} {:?} {:?}", filesize, total_bytes_to_read, bytes_already_read, bytes_to_read);
-
-                let mut buf = vec![0u8; bytes_to_read];
-                match socket.read(&mut buf){
-                    Ok(n) => {
-                        println!("{:?}", buf);
-                        let mut observer = wrapped_observer.lock().unwrap();
-                        observer.acknowledge(user.clone(), n);
-                        contador+=1;
-                        println!("{:?}", contador);
-                        println!("{:?}", n.to_string().as_bytes());
-                        file.write_all(&buf).unwrap();
-                        if socket.write_all(n.to_string().as_bytes()).is_err(){};
-                        bytes_already_read += bytes_to_read;
-                    },
-                    Err(_) => println!("Error while reading file"),
-                }
-
-            }
-            println!("El aire se espesa y se corta con gillette");
-        });
-
+        match TcpStream::connect(&address){
+            Ok(mut socket) => {
+                println!("{:?}", filesize);
+                let filesize = filesize.parse::<usize>().unwrap();
+                //observer.event_start_ctcp_conn(user.clone());
+                //drop(observer);
+        
+        
+                let _handle = thread::spawn(move || {
+                    let mut file;
+        
+                    let total_bytes_to_read;
+                    /* "resume_offset" llega como param segun se haga resume o no*/
+                    match resume_offset  {
+                        None => {  //no se hace resume
+                            total_bytes_to_read = filesize;
+                            file = OpenOptions::new()
+                                .read(true)
+                                .write(true)
+                                .create(true)
+                                .open(&filename).unwrap();
+                        },
+                        Some(offset) => {  //se hace resume
+                            file = OpenOptions::new().append(true).open(&filename).unwrap();
+                            println!("frodo{:?}", offset);
+                            if offset < filesize{
+                                total_bytes_to_read = filesize - offset;
+                            } else {
+                                total_bytes_to_read = 0;
+                            };
+                        }
+                    }
+                    println!("fruu{:?}", total_bytes_to_read);
+        
+                    let mut bytes_already_read = 0;
+                    let mut contador: u64 = 0;
+                    while bytes_already_read < total_bytes_to_read {
+                        let bytes_to_read = if total_bytes_to_read - bytes_already_read < 1024 {
+                            total_bytes_to_read - bytes_already_read
+                        } else {
+                            1024
+                        };
+                        println!("{:?} {:?} {:?} {:?}", filesize, total_bytes_to_read, bytes_already_read, bytes_to_read);
+        
+                        let mut buf = vec![0u8; bytes_to_read];
+                        match socket.read(&mut buf){
+                            Ok(n) => {
+                                println!("{:?}", buf);
+                                let mut observer = wrapped_observer.lock().unwrap();
+                                observer.acknowledge(user.clone(), n);
+                                contador+=1;
+                                println!("{:?}", contador);
+                                println!("{:?}", n.to_string().as_bytes());
+                                file.write_all(&buf).unwrap();
+                                if socket.write_all(n.to_string().as_bytes()).is_err(){};
+                                bytes_already_read += bytes_to_read;
+                            },
+                            Err(_) => println!("Error while reading file"),
+                        }
+        
+                    }
+                    println!("El aire se espesa y se corta con gillette");
+                });
+            },
+            Err(_) => println!("Error de conexión, verifique que los puertos estén abiertos"),
+        }
     }
     
     pub fn get_stream_from_ctcp(&mut self, user: String) -> Option<Arc<Mutex<TcpStream>>>{
@@ -455,93 +458,92 @@ impl Client {
         let _handle = thread::spawn(move || {
             let addr = format!("0.0.0.0:{}",port);
             println!("Escuchando en {addr}"); 
-            let listener = TcpListener::bind(addr).unwrap();
-
-            if let Ok(answer_received) = answer_receiver.recv(){
-                match answer_received{
-                    DCCAnswerType::ACCEPTED(resume_offset) => {
-                        println!("SALIENDO LA PICADITA hacia Av del Libertador {:?}", resume_offset);
-                        //Tener una pipe para comunicarse con main context
-                        if let Ok((mut new_stream, _address)) = listener.accept(){
-                            println!("Socket Abierto");
-
-                            let offset;
-                            let total_bytes_to_read;
-                            
-                            match resume_offset  {
-                                None => {
-                                    offset = 0;
-                                    total_bytes_to_read = file_name_and_size.1;
-                                },
-                                Some(n) => {
-                                    offset = n;
-                                    total_bytes_to_read = file_name_and_size.1 - n;
-                                }
-                            }
-
-                            /////Leer el archivo
-                            let mut f = File::open(&file_name_and_size.0).unwrap();
-                            if f.seek(SeekFrom::Start(offset as u64)).is_ok(){
-                                let mut bytes_already_read = 0;
-                                while bytes_already_read < total_bytes_to_read {
-                                    let bytes_to_read = if total_bytes_to_read - bytes_already_read < 1024 {
-                                        total_bytes_to_read - bytes_already_read
-                                    } else {
-                                        1024
-                                    };
+            if let Ok(listener) = TcpListener::bind(addr){
+                if let Ok(answer_received) = answer_receiver.recv(){
+                    match answer_received{
+                        DCCAnswerType::ACCEPTED(resume_offset) => {
+                            println!("SALIENDO LA PICADITA hacia Av del Libertador {:?}", resume_offset);
+                            //Tener una pipe para comunicarse con main context
+                            if let Ok((mut new_stream, _address)) = listener.accept(){
+                                println!("Socket Abierto");
     
-                                    let mut buf = vec![0u8; bytes_to_read];
-                                    match f.read(&mut buf) {
-                                        Ok(_) => new_stream.write_all(&buf).unwrap(),
-                                        Err(_) => println!("Error while reading file"),
+                                let offset;
+                                let total_bytes_to_read;
+                                
+                                match resume_offset  {
+                                    None => {
+                                        offset = 0;
+                                        total_bytes_to_read = file_name_and_size.1;
+                                    },
+                                    Some(n) => {
+                                        offset = n;
+                                        total_bytes_to_read = file_name_and_size.1 - n;
                                     }
-                                    //if le llegaron todos seguir el loop;  si no ERR, break.
-                                    let mut buf_ack = vec![0u8; 4];
-                                    match new_stream.read(&mut buf_ack) {
-                                        Ok(_) => {
-                                            println!("asd{:?}", buf_ack);
+                                }
     
-                                            let buf_ack_filtered: Vec<u8> = buf_ack.into_iter().filter(|x| (48..58).contains(x)).collect();
-                                            println!("woo{:?}", buf_ack_filtered);
-                                            let mut acumulador = 0;
-                                            for i in 0..buf_ack_filtered.len() {
-                                                let digit = (buf_ack_filtered[i] as char).to_digit(10).unwrap() as usize;
-                                                println!("digitoo{:?}", digit);
-                                                acumulador += digit * (10_usize.pow((buf_ack_filtered.len()-i-1) as u32));
-                                                println!("wasta{:?}", (buf_ack_filtered.len()-i-1));
-                                                println!("{:?} acumulador{:?}", i, acumulador);
-                                            }
-                                            //let bytes_read = buf_ack_filtered.read_u32::<BigEndian>().unwrap();
-                                            //let bytes_read = u32::from_be_bytes(buf_ack_filtered);
-                                            println!("wee{:?}", acumulador);
-                                            if acumulador != bytes_to_read {
-                                                println!("Se recibieron menos bytes de los que se enviaron");
+                                /////Leer el archivo
+                                let mut f = File::open(&file_name_and_size.0).unwrap();
+                                if f.seek(SeekFrom::Start(offset as u64)).is_ok(){
+                                    let mut bytes_already_read = 0;
+                                    while bytes_already_read < total_bytes_to_read {
+                                        let bytes_to_read = if total_bytes_to_read - bytes_already_read < 1024 {
+                                            total_bytes_to_read - bytes_already_read
+                                        } else {
+                                            1024
+                                        };
+        
+                                        let mut buf = vec![0u8; bytes_to_read];
+                                        match f.read(&mut buf) {
+                                            Ok(_) => new_stream.write_all(&buf).unwrap(),
+                                            Err(_) => println!("Error while reading file"),
+                                        }
+                                        //if le llegaron todos seguir el loop;  si no ERR, break.
+                                        let mut buf_ack = vec![0u8; 4];
+                                        match new_stream.read(&mut buf_ack) {
+                                            Ok(_) => {
+                                                println!("asd{:?}", buf_ack);
+        
+                                                let buf_ack_filtered: Vec<u8> = buf_ack.into_iter().filter(|x| (48..58).contains(x)).collect();
+                                                println!("woo{:?}", buf_ack_filtered);
+                                                let mut acumulador = 0;
+                                                for i in 0..buf_ack_filtered.len() {
+                                                    let digit = (buf_ack_filtered[i] as char).to_digit(10).unwrap() as usize;
+                                                    println!("digitoo{:?}", digit);
+                                                    acumulador += digit * (10_usize.pow((buf_ack_filtered.len()-i-1) as u32));
+                                                    println!("wasta{:?}", (buf_ack_filtered.len()-i-1));
+                                                    println!("{:?} acumulador{:?}", i, acumulador);
+                                                }
+                                                //let bytes_read = buf_ack_filtered.read_u32::<BigEndian>().unwrap();
+                                                //let bytes_read = u32::from_be_bytes(buf_ack_filtered);
+                                                println!("wee{:?}", acumulador);
+                                                if acumulador != bytes_to_read {
+                                                    println!("Se recibieron menos bytes de los que se enviaron");
+                                                    break;
+                                                }
+                                                bytes_already_read += acumulador;
+                                            },
+                                            Err(_) => {
+                                                println!("Error en la recepción de bytes leidos");
                                                 break;
-                                            }
-                                            bytes_already_read += acumulador;
-                                        },
-                                        Err(_) => {
-                                            println!("Error en la recepción de bytes leidos");
-                                            break;
-                                        },
+                                            },
+                                        }
                                     }
-                                }
-                            };
-
-
-                            println!("Soy peligroso como una piraña en el bidet");
-
-                        } else {
-                            println!("No se pudo abrir el socket"); 
+                                };
+    
+    
+                                println!("Soy peligroso como una piraña en el bidet");
+    
+                            } else {
+                                println!("No se pudo abrir el socket"); 
+                            }
+                        },
+    
+                        DCCAnswerType::REJECTED => {
+                            println!("CANCELADA LA PICADITA");
                         }
-                    },
-
-                    DCCAnswerType::REJECTED => {
-                        println!("CANCELADA LA PICADITA");
                     }
                 }
             }
-            
         });
     }
 }
