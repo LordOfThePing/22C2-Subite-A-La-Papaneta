@@ -948,7 +948,7 @@ fn on_activate(app: &Application) {
                     dcc_answer_sender_hmap.insert(user.clone(), sender);
                     let ctcp = CtcpViewController::new(pipe_aux.clone());
                     println!("Size for {filename} is {} -> {}", metadata.len(), (metadata.len() as usize));
-                    client.start_ctcp_send(user.clone(), ip.clone(), port.clone(), 
+                    client.start_ctcp_send(port.clone(), 
                         (filename.clone(), metadata.len() as usize), 
                         Arc::new(Mutex::new(ctcp)), receiver);
                     let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, filename, ip, port, metadata.len(), c};
@@ -1216,6 +1216,7 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     let label = Label::new(Some("Usuario destino: "));
     vbox.add(&label);
     let uentry = Entry::new(); 
+    uentry.set_text("LaCobra2");
     vbox.add(&uentry);
 
     //IP
@@ -1225,6 +1226,7 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     let label2 = Label::new(Some("IP: "));
     vbox2.add(&label2);
     let uentry2 = Entry::new(); 
+    uentry2.set_text("186.130.104.56");
     vbox2.add(&uentry2);
     
     //Port
@@ -1234,6 +1236,7 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     let label3 = Label::new(Some("Puerto: "));
     vbox3.add(&label3);
     let uentry3 = Entry::new(); 
+    uentry3.set_text("5050");
     vbox3.add(&uentry3);
 
     //File Name
@@ -1243,6 +1246,7 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     let label4 = Label::new(Some("Archivo: "));
     vbox4.add(&label4);
     let uentry4 = Entry::new(); 
+    uentry4.set_text("picadita.md");
     vbox4.add(&uentry4);
 
     // if (resume) {

@@ -447,9 +447,9 @@ impl Client {
         }
     }
     
-    pub fn start_ctcp_send(&self, user: String, _ip: String, port:String,
+    pub fn start_ctcp_send(&self, port:String,
         file_name_and_size: (String, usize),
-        wrapped_observer: Arc<Mutex<CtcpViewController>>,
+        _wrapped_observer: Arc<Mutex<CtcpViewController>>,
         answer_receiver: Receiver<DCCAnswerType>
     ){
         let _handle = thread::spawn(move || {
@@ -464,12 +464,6 @@ impl Client {
                         //Tener una pipe para comunicarse con main context
                         if let Ok((mut new_stream, _address)) = listener.accept(){
                             println!("Socket Abierto");
-
-                            let mut observer = wrapped_observer.lock().unwrap();
-                            observer.start_ctcp_conn(user.clone());
-                            //Clonamos el stream 1 vez, para tener un stream escuchando y uno escribiendo.
-                            let stream_clone = new_stream.try_clone().unwrap();
-                            observer.new_user_ctcp(user.clone(), stream_clone);
 
                             let offset;
                             let total_bytes_to_read;
