@@ -23,8 +23,6 @@ pub enum DCCAnswerType {
 
 ///Its main methods are connection and listen
 pub struct Client {
-    // username: String,
-    // nickname: String,
     pub sv_hostname: Option<String>,
     pub socket: Option<TcpStream>,
     pub channels: Vec<Channel>,
