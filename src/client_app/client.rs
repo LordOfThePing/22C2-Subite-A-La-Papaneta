@@ -281,7 +281,7 @@ impl Client {
         wrapped_observer: Arc<Mutex<CtcpViewController>>,
     ) {
         println!("Conectandose a {address}");
-        if let Ok(socket) = TcpStream::connect(&address){            
+        if let Ok(socket) = TcpStream::connect(&address) {
             let new_ctcp = CtcpConnection::new(
                 user.clone(),
                 Arc::new(Mutex::new(socket.try_clone().unwrap())),
@@ -357,11 +357,11 @@ impl Client {
                         }
                         Some(offset) => {
                             //se hace resume
-                            file = match OpenOptions::new().append(true).open(&filename){
+                            file = match OpenOptions::new().append(true).open(&filename) {
                                 Ok(f) => f,
                                 Err(_) => return,
                             };
-                            
+
                             if offset < filesize {
                                 total_bytes_to_read = filesize - offset;
                             } else {
@@ -530,8 +530,6 @@ impl Client {
                                         let mut buf_ack = vec![0u8; 4];
                                         match new_stream.read(&mut buf_ack) {
                                             Ok(_) => {
-
-
                                                 let buf_ack_filtered: Vec<u8> = buf_ack
                                                     .into_iter()
                                                     .filter(|x| (48..58).contains(x))
@@ -556,7 +554,10 @@ impl Client {
                                                     break;
                                                 }
                                                 bytes_already_read += acumulador;
-                                                println!("Bytes already read: {} / Total: {}",bytes_already_read,total_bytes_to_read);
+                                                println!(
+                                                    "Bytes already read: {} / Total: {}",
+                                                    bytes_already_read, total_bytes_to_read
+                                                );
                                             }
                                             Err(_) => {
                                                 println!("Error en la recepción de bytes leidos");

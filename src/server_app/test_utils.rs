@@ -1,4 +1,3 @@
-
 //! Mocks and Setups for testing
 use std::sync::{
     mpsc::{Receiver, Sender},

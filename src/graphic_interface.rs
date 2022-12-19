@@ -746,7 +746,6 @@ fn on_activate(app: &Application) {
             },
             Event::CTCConnectionAccepted(nickname) => {
                 ctc_answer_popup(true, &nickname);
-                
                 match boolean_sender_hmap.remove(&nickname){
                     Some(sender) => {
                         if sender.send(true).is_err(){
@@ -811,7 +810,6 @@ fn on_activate(app: &Application) {
                     //Pone q si
                     let address = format!("{}:{}", ip, port);
                     let ctcp = CtcpViewController::new(pipe_aux.clone());
-                    
                     let msg = format!("PRIVMSG {user} :{}ACCEPT CTC CHAT{}", 1 as char, 1 as char);
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
                     client.connect_to_ctcp_chat(user, address,Arc::new(Mutex::new(ctcp)));
@@ -827,7 +825,7 @@ fn on_activate(app: &Application) {
                     if let Ok(metadata) = std::fs::metadata(&filename){
                         if resume_request_popup(){
                             let msg = format!("PRIVMSG {user} :{}DCC RESUME {filename} {port} {}{}", 
-                                1 as char, 
+                                1 as char,
                                 metadata.len(),
                                 1 as char);
                             if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
@@ -842,13 +840,13 @@ fn on_activate(app: &Application) {
                             pending_files.insert(user, file_info);
                         } else {
                             filesize.pop();
-                            connect_to_ctcp_send_wrapper(user, &ip, &port, 
+                            connect_to_ctcp_send_wrapper(user, &ip, &port,
                                 pipe_aux.clone(), &mut client, (filename, filesize), None);
                         }
                     //El archivo todavía no existe
                     } else {
                         filesize.pop();
-                        connect_to_ctcp_send_wrapper(user, &ip, &port, 
+                        connect_to_ctcp_send_wrapper(user, &ip, &port,
                             pipe_aux.clone(), &mut client, (filename, filesize), None);
                     }
                 //Rechaza la transferencia
@@ -861,7 +859,7 @@ fn on_activate(app: &Application) {
             Event::DCCResumeAccepted(user, filename) =>{
                 if let Some(file_data) = pending_files.remove(&user){
                     if filename == file_data.filename{
-                        connect_to_ctcp_send_wrapper(user, &file_data.sender_ip, &file_data.port, 
+                        connect_to_ctcp_send_wrapper(user, &file_data.sender_ip, &file_data.port,
                             pipe_aux.clone(), &mut client, (filename, file_data.filesize.to_string()), file_data.offset);
                     }
                 }
@@ -877,7 +875,7 @@ fn on_activate(app: &Application) {
                 }
             },
             Event::UiCTCPButtonClicked => {
-                create_ctcp_popup(&window_clone, sender.clone()); 
+                create_ctcp_popup(&window_clone, sender.clone());
             },
             Event::UiDCCSendButtonClicked => {
                 create_dcc_send_popup(&window_clone, sender.clone());
@@ -944,14 +942,14 @@ fn on_activate(app: &Application) {
                 let c = l as char;
                 //Validar si existe.
                 if let Ok(metadata) = std::fs::metadata(&filename){
-                    let (sender, receiver): 
+                    let (sender, receiver):
                         (mpsc::Sender<client::DCCAnswerType>, Receiver<client::DCCAnswerType>) = mpsc::channel();
 
                     dcc_answer_sender_hmap.insert(user.clone(), sender);
                     let ctcp = CtcpViewController::new(pipe_aux.clone());
                     println!("Size for {filename} is {} -> {}", metadata.len(), (metadata.len() as usize));
-                    client.start_ctcp_send(port.clone(), 
-                        (filename.clone(), metadata.len() as usize), 
+                    client.start_ctcp_send(port.clone(),
+                        (filename.clone(), metadata.len() as usize),
                         Arc::new(Mutex::new(ctcp)), receiver);
                     let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, filename, ip, port, metadata.len(), c};
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
