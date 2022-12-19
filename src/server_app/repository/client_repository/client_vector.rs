@@ -1,5 +1,7 @@
 use std::vec::IntoIter;
 
+use gtk::builders::CellRendererTextBuilder;
+
 use crate::server_app::{
     biblical_error::{BiblicalError, BiblicalError as BE, CustomError},
     client_info::ClientInfo,
@@ -53,7 +55,7 @@ impl ClientRepository for ClientVector {
         match self
             .clients
             .iter()
-            .find(|&client| client.get_nickname() == Some(nickname.clone()))
+            .find(|&client| client.get_nickname() == Some(nickname.clone()) && client.active)
         {
             None => {
                 let comment = format!("No client with nickname {nickname} in repository");
@@ -81,6 +83,7 @@ impl ClientRepository for ClientVector {
     }
 
     fn remove_by_id(&mut self, id: usize, reason: String) -> Result<(), BiblicalError> {
+        println!("REMOVING BY ID");
         let client = self.get_client_mut_by_id(id)?;
         client.set_quit_msg(reason);
         client.soft_delete();
@@ -89,11 +92,12 @@ impl ClientRepository for ClientVector {
     }
 
     fn remove_by_nickname(&mut self, nickname: String, reason: String) -> Result<(), BiblicalError> {
+        println!("REMOVING BY NICK");
         let mut id: i32 = -1;
 
         for i in 1..(self.clients.len()+1){
             if let Ok(client) = self.get_client_by_id(i){
-                if (client.get_nickname()) == Some(nickname.clone()){
+                if (client.get_nickname()) == Some(nickname.clone()) && client.active{
                     id = i as i32;
                     break;
                 }
