@@ -9,7 +9,11 @@ pub struct CtcpConnection {
 }
 impl CtcpConnection {
     pub fn new(user: String, stream: Arc<Mutex<TcpStream>>) -> CtcpConnection {
-        CtcpConnection { user, stream, log: vec![]}
+        CtcpConnection {
+            user,
+            stream,
+            log: vec![],
+        }
     }
     pub fn add_to_log(&mut self, message: String) {
         self.log.push(message);

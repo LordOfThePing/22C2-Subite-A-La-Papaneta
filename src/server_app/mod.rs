@@ -9,6 +9,6 @@ pub mod repository;
 pub mod server_factory;
 pub mod server_info;
 pub mod server_lib;
+pub mod test_utils;
 pub mod thread_pool;
 pub mod utils;
-pub mod test_utils;

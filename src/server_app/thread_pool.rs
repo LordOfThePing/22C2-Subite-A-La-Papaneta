@@ -30,10 +30,7 @@ impl ThreadPool {
             workers.push(Worker::new(id, Arc::clone(&receiver)));
         }
 
-        Ok(ThreadPool {
-            workers,
-            sender,
-        })
+        Ok(ThreadPool { workers, sender })
     }
 
     /// Executes a closure and returns the appropiate BiblicalError in case of failure
@@ -49,7 +46,7 @@ impl ThreadPool {
             }
         }
         if id != -1 {
-            return Err(BE::new(CustomError{}, "Threadpool shutdown."));
+            return Err(BE::new(CustomError {}, "Threadpool shutdown."));
         }
 
         let job = Box::new(f);
@@ -60,12 +57,12 @@ impl ThreadPool {
     }
 
     /// Graceful shutdown of the ThreadPool
-    pub fn shutdown(self){
+    pub fn shutdown(self) {
         println!("Shutting down ThreadPool");
         for _i in 0..self.workers.len() {
-            if self.sender.send(Msg::Halt).is_err(){};
+            if self.sender.send(Msg::Halt).is_err() {};
         }
-        for worker in self.workers{
+        for worker in self.workers {
             if worker.thread.join().is_err() {}
         }
     }
@@ -82,26 +79,25 @@ impl Worker {
             loop {
                 match receiver.lock() {
                     Ok(receiver) => {
-                        match receiver.recv().map_err(|err| -> BE { BE::new(err, "Channel Receiver Error") })? {
+                        match receiver
+                            .recv()
+                            .map_err(|err| -> BE { BE::new(err, "Channel Receiver Error") })?
+                        {
                             Msg::Job(job) => {
                                 // worker runs the Command
                                 if let Err(e) = job() {
                                     println!("Threadpool encountered an error while executing a command\n{}", e);
                                     return Err(e);
                                 }
-                            },
-                            Msg::Halt => return Ok(())
+                            }
+                            Msg::Halt => return Ok(()),
                         }
-                    },
+                    }
                     Err(err) => return Err(BE::new(err, "Channel Receiver Error")),
                 };
-
             }
         });
 
-        Worker {
-            _id: id,
-            thread,
-        }
+        Worker { _id: id, thread }
     }
 }

@@ -14,13 +14,17 @@ pub struct ClientVector {
 }
 
 pub fn new() -> ClientVector {
-    ClientVector { clients: vec![], max_channels_per_client: 10, size: 0}
+    ClientVector {
+        clients: vec![],
+        max_channels_per_client: 10,
+        size: 0,
+    }
 }
 
 impl ClientRepository for ClientVector {
     fn add_client(&mut self, new_client: ClientInfo) -> usize {
         self.clients.push(new_client);
-        self.size+=1;
+        self.size += 1;
         self.clients.len()
     }
 
@@ -85,17 +89,23 @@ impl ClientRepository for ClientVector {
         let client = self.get_client_mut_by_id(id)?;
         client.set_quit_msg(reason);
         client.soft_delete();
-        if self.size > 0 { self.size -=1; }
+        if self.size > 0 {
+            self.size -= 1;
+        }
         Ok(())
     }
 
-    fn remove_by_nickname(&mut self, nickname: String, reason: String) -> Result<(), BiblicalError> {
+    fn remove_by_nickname(
+        &mut self,
+        nickname: String,
+        reason: String,
+    ) -> Result<(), BiblicalError> {
         println!("REMOVING BY NICK");
         let mut id: i32 = -1;
 
-        for i in 1..(self.clients.len()+1){
-            if let Ok(client) = self.get_client_by_id(i){
-                if (client.get_nickname()) == Some(nickname.clone()) && client.active{
+        for i in 1..(self.clients.len() + 1) {
+            if let Ok(client) = self.get_client_by_id(i) {
+                if (client.get_nickname()) == Some(nickname.clone()) && client.active {
                     id = i as i32;
                     break;
                 }
@@ -107,7 +117,7 @@ impl ClientRepository for ClientVector {
         Ok(())
     }
 
-    fn set_max_channels_per_user(&mut self, max: u32){
+    fn set_max_channels_per_user(&mut self, max: u32) {
         self.max_channels_per_client = max;
     }
     fn get_max_channels_per_user(&self) -> u32 {
@@ -128,15 +138,26 @@ impl ClientRepository for ClientVector {
 
     fn get_clients_by_servername(&self, servername: String) -> Box<IntoIter<&ClientInfo>> {
         let mut matching = vec![];
-        for client in self.clients.iter().filter(|c| c.active && c.servername == Some(servername.clone())){
+        for client in self
+            .clients
+            .iter()
+            .filter(|c| c.active && c.servername == Some(servername.clone()))
+        {
             matching.push(client);
         }
         Box::new(matching.into_iter())
     }
 
-    fn get_mut_clients_by_servername(&mut self, servername: String) -> Box<IntoIter<&mut ClientInfo>> {
+    fn get_mut_clients_by_servername(
+        &mut self,
+        servername: String,
+    ) -> Box<IntoIter<&mut ClientInfo>> {
         let mut matching = vec![];
-        for client in self.clients.iter_mut().filter(|c| c.active && c.servername == Some(servername.clone())){
+        for client in self
+            .clients
+            .iter_mut()
+            .filter(|c| c.active && c.servername == Some(servername.clone()))
+        {
             matching.push(client);
         }
         Box::new(matching.into_iter())
@@ -150,20 +171,22 @@ impl ClientRepository for ClientVector {
         Box::new(vec.into_iter())
     }
 
-    fn get_active_client_by_nickname(&self, nickname: String) -> Result<&ClientInfo, BiblicalError> {
+    fn get_active_client_by_nickname(
+        &self,
+        nickname: String,
+    ) -> Result<&ClientInfo, BiblicalError> {
         match self
-        .clients
-        .iter()
-        .find(|&client| client.get_nickname() == Some(nickname.clone()) && client.active)
-    {
-        None => {
-            let comment = format!("No active client with nickname {nickname} in repository");
-            Err(BE::new(CustomError {}, &comment))
+            .clients
+            .iter()
+            .find(|&client| client.get_nickname() == Some(nickname.clone()) && client.active)
+        {
+            None => {
+                let comment = format!("No active client with nickname {nickname} in repository");
+                Err(BE::new(CustomError {}, &comment))
+            }
+            Some(client) => Ok(client),
         }
-        Some(client) => Ok(client),
     }
-    }
-
 }
 
 /*

@@ -1,16 +1,16 @@
 use super::CommandType;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::{BiblicalError as BE, BiblicalError};
+use crate::server_app::client_handler::ServerResponse;
 use crate::server_app::connection_info::ConnectionType;
 use crate::server_app::server_lib::{
     Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
 };
+use crate::server_app::utils::bnfgenerator;
 use std::{
     any::Any,
     sync::{Arc, Mutex},
 };
-use crate::server_app::client_handler::ServerResponse;
-use crate::server_app::utils::{bnfgenerator};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Part {
@@ -36,7 +36,7 @@ impl CommandType for Part {
             ConnectionType::NotLogged => {
                 //Si no esta logeado que no pueda mandar join.
                 return Ok(vec![cr::err_notlogged()]);
-            },
+            }
             ConnectionType::Server => {
                 //Ni idea por ahora.
                 let mut results = vec![];
@@ -53,8 +53,9 @@ impl CommandType for Part {
                         user_nickname.clone(),
                     )?);
                 }
-                (Ok(results),
-                 bnfgenerator::part_msg(&user_nickname, self.channels.clone())
+                (
+                    Ok(results),
+                    bnfgenerator::part_msg(&user_nickname, self.channels.clone()),
                 )
             }
             ConnectionType::User => {
@@ -68,25 +69,28 @@ impl CommandType for Part {
                         user_nickname.clone(),
                     )?);
                 }
-                (Ok(results),
-                 bnfgenerator::part_msg(&user_nickname, self.channels.clone())
+                (
+                    Ok(results),
+                    bnfgenerator::part_msg(&user_nickname, self.channels.clone()),
                 )
             }
-
-
         };
         let server_r_lock = _server_repository
             .read()
-            .map_err(|err| -> BE{BE::new(err, "Poisoned Server Repository")})?;
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Server Repository") })?;
 
-        for server in server_r_lock.as_iter(){
+        for server in server_r_lock.as_iter() {
             //Dont send it back to the same server
-            if server.server_name == connection.con_name.clone().unwrap(){
+            if server.server_name == connection.con_name.clone().unwrap() {
                 continue;
             }
-            let sender = server.sender_client.lock()
-                .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
-            sender.send(ServerResponse::Message(broadcast_msg.clone())).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
+            let sender = server
+                .sender_client
+                .lock()
+                .map_err(|err| -> BE { BE::new(err, "Poisoned Server Sender") })?;
+            sender
+                .send(ServerResponse::Message(broadcast_msg.clone()))
+                .map_err(|err| -> BE { BE::new(err, "Couldn't send to server via channel") })?;
         }
         result
         //No se parsearon canales?
@@ -109,7 +113,6 @@ impl Part {
         channel_name: String,
         con_name: String,
     ) -> Result<CommandResult, BiblicalError> {
-
         let mut clients = client_repository
             .write()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
@@ -150,29 +153,29 @@ impl Part {
     }
 }
 
-
 #[test]
-fn part_msg_parts_client_from_channel(){
+fn part_msg_parts_client_from_channel() {
+    use crate::server_app::channel::Channel;
+    use crate::server_app::client_info::ClientInfo;
+    use crate::server_app::connection_info::ConnectionInfo;
+    use crate::server_app::repository::channel_repository::ChannelRepository;
+    use crate::server_app::repository::client_repository::ClientRepository;
+    use crate::server_app::repository::connection_repository::ConnectionRepository;
+    use crate::server_app::repository::server_repository::ServerRepository;
+    use crate::server_app::server_info::ServerInfo;
+    use crate::server_app::utils::bnfparser;
+    use std::sync::mpsc::{Receiver, Sender};
+    use std::sync::RwLock;
 
-use crate::server_app::connection_info::{ConnectionInfo};
-use crate::server_app::client_info::ClientInfo;
-use crate::server_app::channel::Channel;
-use crate::server_app::repository::channel_repository::ChannelRepository;
-use crate::server_app::repository::client_repository::ClientRepository;
-use crate::server_app::repository::connection_repository::ConnectionRepository;
-use crate::server_app::repository::server_repository::ServerRepository;
-use crate::server_app::server_info::ServerInfo;
-use std::sync::mpsc::{Sender, Receiver};
-use std::sync::RwLock;
-use crate::server_app::utils::bnfparser;
-
-
-    let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
-    let mut channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
-    let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
+    let mut client_repository =
+        crate::server_app::repository::client_repository::client_vector::new();
+    let mut channel_repository =
+        crate::server_app::repository::channel_repository::channel_map::new();
+    let mut connection_repository =
+        crate::server_app::repository::connection_repository::connection_map::new();
     let mut server_repository = crate::server_app::repository::server_repository::server_map::new();
 
-    let client1 = ClientInfo{
+    let client1 = ClientInfo {
         filepath: "".to_string(),
         username: Some("USER1".to_string()),
         hostname: Some("123.456.789.100".to_string()),
@@ -192,7 +195,7 @@ use crate::server_app::utils::bnfparser;
         adyacent_servername: None,
     };
 
-    let client2 = ClientInfo{
+    let client2 = ClientInfo {
         filepath: "".to_string(),
         username: Some("USER2".to_string()),
         hostname: Some("123.332.789.100".to_string()),
@@ -215,29 +218,30 @@ use crate::server_app::utils::bnfparser;
     client_repository.add_client(client1.clone());
     client_repository.add_client(client2.clone());
 
-    let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
-        = std::sync::mpsc::channel();
-    
-    let (ss_sender, _ss_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
-        = std::sync::mpsc::channel();
+    let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>) =
+        std::sync::mpsc::channel();
+
+    let (ss_sender, _ss_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>) =
+        std::sync::mpsc::channel();
 
     let ss_sender = Arc::new(Mutex::new(ss_sender));
 
-    let connection_id_client = connection_repository.add_connection(ConnectionInfo{
+    let connection_id_client = connection_repository.add_connection(ConnectionInfo {
         sender_client: Arc::new(Mutex::new(sc_sender)),
         con_type: ConnectionType::User,
         con_name: Some("user1".to_string()),
         con_pass: None,
     });
 
-    /*let connection_id_sv = */connection_repository.add_connection(ConnectionInfo{
+    /*let connection_id_sv = */
+    connection_repository.add_connection(ConnectionInfo {
         sender_client: ss_sender.clone(),
         con_type: ConnectionType::Server,
         con_name: Some("server2".to_string()),
         con_pass: None,
     });
 
-    server_repository.add_server(ServerInfo{
+    server_repository.add_server(ServerInfo {
         sender_client: ss_sender,
         server_name: "server2".to_string(),
         adyacent_server_name: "server2".to_string(),
@@ -249,10 +253,11 @@ use crate::server_app::utils::bnfparser;
 
     let client_repository: SharedClientRepo = Arc::new(RwLock::new(Box::new(client_repository)));
     let channel_repository: SharedChannelRepo = Arc::new(RwLock::new(Box::new(channel_repository)));
-    let connection_repository: SharedConnectionRepo = Arc::new(RwLock::new(Box::new(connection_repository)));
+    let connection_repository: SharedConnectionRepo =
+        Arc::new(RwLock::new(Box::new(connection_repository)));
     let server_repository: SharedServerRepo = Arc::new(RwLock::new(Box::new(server_repository)));
 
-    let server = Server{
+    let server = Server {
         addresses: vec![String::from("0.0.0.0")],
         clients: client_repository.clone(),
         channels: channel_repository.clone(),
@@ -264,42 +269,57 @@ use crate::server_app::utils::bnfparser;
         servername: String::from("server"),
         name_server_principal: None,
     };
-    
-    assert!(
-        channel_repository.read().unwrap().
-            get_channel_by_name("#channel1".to_string()).unwrap().user_in_channel("user1".to_string()));
-    
-            let mut part_msg = bnfparser::parse("PART #channel1".to_string()).unwrap();    
-    part_msg.set_connection(connection_id_client)
-        .execute(Arc::new(Mutex::new(server)), connection_repository, client_repository, channel_repository.clone(), server_repository).unwrap();
 
-    assert!(
-        !channel_repository.read().unwrap().
-            get_channel_by_name("#channel1".to_string()).unwrap().user_in_channel("user1".to_string()));
+    assert!(channel_repository
+        .read()
+        .unwrap()
+        .get_channel_by_name("#channel1".to_string())
+        .unwrap()
+        .user_in_channel("user1".to_string()));
+
+    let mut part_msg = bnfparser::parse("PART #channel1".to_string()).unwrap();
+    part_msg
+        .set_connection(connection_id_client)
+        .execute(
+            Arc::new(Mutex::new(server)),
+            connection_repository,
+            client_repository,
+            channel_repository.clone(),
+            server_repository,
+        )
+        .unwrap();
+
+    assert!(!channel_repository
+        .read()
+        .unwrap()
+        .get_channel_by_name("#channel1".to_string())
+        .unwrap()
+        .user_in_channel("user1".to_string()));
 }
 
 #[test]
-fn part_msg_broadcasts_to_adyacent_svs(){
+fn part_msg_broadcasts_to_adyacent_svs() {
+    use crate::server_app::channel::Channel;
+    use crate::server_app::client_info::ClientInfo;
+    use crate::server_app::connection_info::ConnectionInfo;
+    use crate::server_app::repository::channel_repository::ChannelRepository;
+    use crate::server_app::repository::client_repository::ClientRepository;
+    use crate::server_app::repository::connection_repository::ConnectionRepository;
+    use crate::server_app::repository::server_repository::ServerRepository;
+    use crate::server_app::server_info::ServerInfo;
+    use crate::server_app::utils::bnfparser;
+    use std::sync::mpsc::{Receiver, Sender};
+    use std::sync::RwLock;
 
-use crate::server_app::connection_info::{ConnectionInfo};
-use crate::server_app::client_info::ClientInfo;
-use crate::server_app::channel::Channel;
-use crate::server_app::repository::channel_repository::ChannelRepository;
-use crate::server_app::repository::client_repository::ClientRepository;
-use crate::server_app::repository::connection_repository::ConnectionRepository;
-use crate::server_app::repository::server_repository::ServerRepository;
-use crate::server_app::server_info::ServerInfo;
-use std::sync::mpsc::{Sender, Receiver};
-use std::sync::RwLock;
-use crate::server_app::utils::bnfparser;
-
-
-    let mut client_repository = crate::server_app::repository::client_repository::client_vector::new();
-    let mut channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
-    let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
+    let mut client_repository =
+        crate::server_app::repository::client_repository::client_vector::new();
+    let mut channel_repository =
+        crate::server_app::repository::channel_repository::channel_map::new();
+    let mut connection_repository =
+        crate::server_app::repository::connection_repository::connection_map::new();
     let mut server_repository = crate::server_app::repository::server_repository::server_map::new();
 
-    let client1 = ClientInfo{
+    let client1 = ClientInfo {
         filepath: "".to_string(),
         username: Some("USER1".to_string()),
         hostname: Some("123.456.789.100".to_string()),
@@ -321,29 +341,29 @@ use crate::server_app::utils::bnfparser;
 
     client_repository.add_client(client1.clone());
 
-    let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
-        = std::sync::mpsc::channel();
-    
-    let (ss_sender, ss_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
-        = std::sync::mpsc::channel();
+    let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>) =
+        std::sync::mpsc::channel();
+
+    let (ss_sender, ss_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>) =
+        std::sync::mpsc::channel();
 
     let ss_sender = Arc::new(Mutex::new(ss_sender));
 
-    let connection_id_client = connection_repository.add_connection(ConnectionInfo{
+    let connection_id_client = connection_repository.add_connection(ConnectionInfo {
         sender_client: Arc::new(Mutex::new(sc_sender)),
         con_type: ConnectionType::User,
         con_name: Some("user1".to_string()),
         con_pass: None,
     });
 
-    connection_repository.add_connection(ConnectionInfo{
+    connection_repository.add_connection(ConnectionInfo {
         sender_client: ss_sender.clone(),
         con_type: ConnectionType::Server,
         con_name: Some("server2".to_string()),
         con_pass: None,
     });
 
-    server_repository.add_server(ServerInfo{
+    server_repository.add_server(ServerInfo {
         sender_client: ss_sender,
         server_name: "server2".to_string(),
         adyacent_server_name: "server2".to_string(),
@@ -354,10 +374,11 @@ use crate::server_app::utils::bnfparser;
 
     let client_repository: SharedClientRepo = Arc::new(RwLock::new(Box::new(client_repository)));
     let channel_repository: SharedChannelRepo = Arc::new(RwLock::new(Box::new(channel_repository)));
-    let connection_repository: SharedConnectionRepo = Arc::new(RwLock::new(Box::new(connection_repository)));
+    let connection_repository: SharedConnectionRepo =
+        Arc::new(RwLock::new(Box::new(connection_repository)));
     let server_repository: SharedServerRepo = Arc::new(RwLock::new(Box::new(server_repository)));
 
-    let server = Server{
+    let server = Server {
         addresses: vec![String::from("0.0.0.0")],
         clients: client_repository.clone(),
         channels: channel_repository.clone(),
@@ -369,15 +390,23 @@ use crate::server_app::utils::bnfparser;
         servername: String::from("server"),
         name_server_principal: None,
     };
-     
-    let mut part_msg = bnfparser::parse(":user1 PART #channel1".to_string()).unwrap();    
-    part_msg.set_connection(connection_id_client)
-        .execute(Arc::new(Mutex::new(server)), connection_repository, client_repository, channel_repository.clone(), server_repository).unwrap();
+
+    let mut part_msg = bnfparser::parse(":user1 PART #channel1".to_string()).unwrap();
+    part_msg
+        .set_connection(connection_id_client)
+        .execute(
+            Arc::new(Mutex::new(server)),
+            connection_repository,
+            client_repository,
+            channel_repository.clone(),
+            server_repository,
+        )
+        .unwrap();
 
     let broadcast_msg = ss_receiver.recv().unwrap();
-    
+
     assert_eq!(
         ServerResponse::Message(":user1 PART #channel1\n".to_string()),
         broadcast_msg
-    );  
+    );
 }

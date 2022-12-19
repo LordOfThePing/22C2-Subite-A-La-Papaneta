@@ -2,9 +2,8 @@
 use super::observer::Observer;
 
 use super::events::Event;
-use gtk::glib;
 use crate::server_app::utils;
-
+use gtk::glib;
 
 /// It receives messages from the client that it re-sent from the server. Then it parses them and sends
 /// an event to the GUI to be handled.
@@ -60,7 +59,7 @@ impl Observer for ClientViewController {
     fn on_notify(&mut self, event: String, _sender: String) {
         //Parsear el STRING
         println!("{:?}", event);
-        if event == *"ERROR EN LA CONEXION"{
+        if event == *"ERROR EN LA CONEXION" {
             match self.pipe.send(Event::ConnectionError) {
                 Ok(()) => println!("Mensaje enviado al pipe"),
                 Err(_) => println!("Error al enviar al pipe"),
@@ -125,39 +124,54 @@ impl Observer for ClientViewController {
             "473" => {
                 let indice_desc = event_parsed[1].clone().find(':').unwrap();
                 let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
-                match self.pipe.send(Event::CoudlntJoinChannelMessage(channel, event)) {
+                match self
+                    .pipe
+                    .send(Event::CouldntJoinChannelMessage(channel, event))
+                {
                     Ok(()) => println!("Mensaje enviado al pipe"),
                     Err(_) => println!("Error al enviar al pipe"),
                 }
-            },
+            }
             "471" => {
                 let indice_desc = event_parsed[1].clone().find(':').unwrap();
                 let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
-                match self.pipe.send(Event::CoudlntJoinChannelMessage(channel, event)) {
+                match self
+                    .pipe
+                    .send(Event::CouldntJoinChannelMessage(channel, event))
+                {
                     Ok(()) => println!("Mensaje enviado al pipe"),
                     Err(_) => println!("Error al enviar al pipe"),
                 }
-            },
+            }
             "474" => {
                 let indice_desc = event_parsed[1].clone().find(':').unwrap();
                 let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
-                match self.pipe.send(Event::CoudlntJoinChannelMessage(channel, event)) {
+                match self
+                    .pipe
+                    .send(Event::CouldntJoinChannelMessage(channel, event))
+                {
                     Ok(()) => println!("Mensaje enviado al pipe"),
                     Err(_) => println!("Error al enviar al pipe"),
                 }
-            },
+            }
             "475" => {
                 let indice_desc = event_parsed[1].clone().find(':').unwrap();
                 let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
-                match self.pipe.send(Event::CoudlntJoinChannelMessage(channel, event)) {
+                match self
+                    .pipe
+                    .send(Event::CouldntJoinChannelMessage(channel, event))
+                {
                     Ok(()) => println!("Mensaje enviado al pipe"),
                     Err(_) => println!("Error al enviar al pipe"),
                 }
-            },
+            }
             "405" => {
                 let indice_desc = event_parsed[1].clone().find(':').unwrap();
                 let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
-                match self.pipe.send(Event::CoudlntJoinChannelMessage(channel, event)) {
+                match self
+                    .pipe
+                    .send(Event::CouldntJoinChannelMessage(channel, event))
+                {
                     Ok(()) => println!("Mensaje enviado al pipe"),
                     Err(_) => println!("Error al enviar al pipe"),
                 }
@@ -182,7 +196,7 @@ impl Observer for ClientViewController {
             "929" => match self.pipe.send(Event::MessageFromServer(event)) {
                 Ok(()) => println!("Mensaje enviado al pipe"),
                 Err(_) => println!("Error al enviar al pipe"),
-            }
+            },
             "100" => {}
 
             _ => {
@@ -190,7 +204,8 @@ impl Observer for ClientViewController {
                 let privmsg_parse = ClientViewController::parse_privmsg(event.clone());
                 //Parsear y si es DCC CHAT
                 match privmsg_parse.len() {
-                    3 => {//User + Msg + Channel
+                    3 => {
+                        //User + Msg + Channel
                         match self.pipe.send(Event::MessageFromChannel(
                             privmsg_parse[1].clone(),
                             privmsg_parse[0].clone(),
@@ -200,90 +215,114 @@ impl Observer for ClientViewController {
                             Err(_) => println!("Error al enviar al pipe"),
                         }
                     }
-                    2 => { //User + Msg
-                        let l : u8 = 1;
+                    2 => {
+                        //User + Msg
+                        let l: u8 = 1;
                         let c = (l as char).to_string();
-                        if privmsg_parse[1].starts_with(&(" ".to_owned() + &c)) && privmsg_parse[1].ends_with(&c) {
+                        if privmsg_parse[1].starts_with(&(" ".to_owned() + &c))
+                            && privmsg_parse[1].ends_with(&c)
+                        {
                             // <user> :{}DCC CHAT chat ip port{}
                             let mut tkns = utils::tokenizer(privmsg_parse[1].clone(), ' ');
-                            if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "DCC CHAT chat ")) {
+                            if privmsg_parse[1]
+                                .starts_with(&(" ".to_owned() + &c + "DCC CHAT chat "))
+                            {
                                 tkns[4].pop();
                                 match self.pipe.send(Event::MessageToStartDCCChat(
-                                                                privmsg_parse[0].clone(), 
-                                                                tkns[3].clone(), 
-                                                                tkns[4].clone()
-                                                            )) 
-                                    {
+                                    privmsg_parse[0].clone(),
+                                    tkns[3].clone(),
+                                    tkns[4].clone(),
+                                )) {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "DCC SEND ")) {
+                            } else if privmsg_parse[1]
+                                .starts_with(&(" ".to_owned() + &c + "DCC SEND "))
+                            {
                                 match self.pipe.send(Event::MessageToStartDCCSend(
-                                                                privmsg_parse[0].clone(), 
-                                                                tkns[2].clone(),
-                                                                tkns[3].clone(), 
-                                                                tkns[4].clone(), 
-                                                                tkns[5].clone()
-                                                            )) 
-                                    {
+                                    privmsg_parse[0].clone(),
+                                    tkns[2].clone(),
+                                    tkns[3].clone(),
+                                    tkns[4].clone(),
+                                    tkns[5].clone(),
+                                )) {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "REJECT CTC CHAT")){
+                            } else if privmsg_parse[1]
+                                .starts_with(&(" ".to_owned() + &c + "REJECT CTC CHAT"))
+                            {
                                 println!("CTC Rejected by Receiving party");
-                                match self.pipe.send(Event::CTCConnectionRejected(privmsg_parse[0].clone())){
+                                match self
+                                    .pipe
+                                    .send(Event::CTCConnectionRejected(privmsg_parse[0].clone()))
+                                {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "ACCEPT CTC CHAT")){
+                            } else if privmsg_parse[1]
+                                .starts_with(&(" ".to_owned() + &c + "ACCEPT CTC CHAT"))
+                            {
                                 println!("CTC Accepted by Receiving party");
-                                match self.pipe.send(Event::CTCConnectionAccepted(privmsg_parse[0].clone())){
+                                match self
+                                    .pipe
+                                    .send(Event::CTCConnectionAccepted(privmsg_parse[0].clone()))
+                                {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "ACCEPT DCC SEND")){
+                            } else if privmsg_parse[1]
+                                .starts_with(&(" ".to_owned() + &c + "ACCEPT DCC SEND"))
+                            {
                                 println!("DCC Send Accepted by Receiving party");
                                 match self.pipe.send(Event::DCCSendConnectionAccepted(
-                                        privmsg_parse[0].clone(),
-                                        None,
-                                        None, 
-                                        None)){
+                                    privmsg_parse[0].clone(),
+                                    None,
+                                    None,
+                                    None,
+                                )) {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "REJECT DCC SEND")){
+                            } else if privmsg_parse[1]
+                                .starts_with(&(" ".to_owned() + &c + "REJECT DCC SEND"))
+                            {
                                 println!("DCC Send Accepted by Receiving party");
-                                match self.pipe.send(Event::DCCSendConnectionRejected(privmsg_parse[0].clone())){
+                                match self.pipe.send(Event::DCCSendConnectionRejected(
+                                    privmsg_parse[0].clone(),
+                                )) {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "DCC RESUME")){
+                            } else if privmsg_parse[1]
+                                .starts_with(&(" ".to_owned() + &c + "DCC RESUME"))
+                            {
                                 println!("DCC Resumed Requested by Receiving party");
                                 tkns[4].pop();
                                 let offset = tkns[4].parse::<usize>().unwrap();
                                 match self.pipe.send(Event::DCCSendConnectionAccepted(
-                                        privmsg_parse[0].clone(),
-                                        Some(tkns[2].clone()),
-                                        Some(tkns[3].clone()),
-                                        Some(offset))){
+                                    privmsg_parse[0].clone(),
+                                    Some(tkns[2].clone()),
+                                    Some(tkns[3].clone()),
+                                    Some(offset),
+                                )) {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "DCC ACCEPT")){
+                            } else if privmsg_parse[1]
+                                .starts_with(&(" ".to_owned() + &c + "DCC ACCEPT"))
+                            {
                                 println!("DCC Resume Confirmed by Sending party");
                                 tkns[4].pop();
                                 match self.pipe.send(Event::DCCResumeAccepted(
-                                        privmsg_parse[0].clone(),
-                                        tkns[2].clone())){
+                                    privmsg_parse[0].clone(),
+                                    tkns[2].clone(),
+                                )) {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            }
-
-                            
-                            else {
-                                todo!()
+                            } else {
+                                //a
                             }
                         } else {
                             match self.pipe.send(Event::MessageFromUser(
@@ -309,25 +348,29 @@ mod tests {
     use super::*;
     use crate::command_result as cr;
     #[test]
-    fn parsea_correctamente(){
+    fn parsea_correctamente() {
         let command = cr::rpl_liststart();
         let parse = ClientViewController::parse(command.to_string());
         assert_eq!(parse[0], "321".to_string());
-        assert_eq!(parse[1], format!(" {}\n",command.description));
+        assert_eq!(parse[1], format!(" {}\n", command.description));
 
-        let command = cr::rpl_list("Canal".to_string(),"Visible".to_string(), "No topic".to_string());
+        let command = cr::rpl_list(
+            "Canal".to_string(),
+            "Visible".to_string(),
+            "No topic".to_string(),
+        );
         let parse = ClientViewController::parse(command.to_string());
         assert_eq!(parse[0], "322".to_string());
-        assert_eq!(parse[1], format!(" {}\n",command.description));
+        assert_eq!(parse[1], format!(" {}\n", command.description));
 
         let command = cr::rpl_listend();
         let parse = ClientViewController::parse(command.to_string());
         assert_eq!(parse[0], "323".to_string());
-        assert_eq!(parse[1], format!(" {}\n",command.description));
+        assert_eq!(parse[1], format!(" {}\n", command.description));
     }
 
     #[test]
-    fn parsea_privmsg_correctamente(){
+    fn parsea_privmsg_correctamente() {
         let message = "Pedro: Hola que tal".to_string();
         let parse = ClientViewController::parse_privmsg(message);
         assert_eq!(parse[0], "Pedro".to_string());

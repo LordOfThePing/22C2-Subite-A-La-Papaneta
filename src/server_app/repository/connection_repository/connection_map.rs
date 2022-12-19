@@ -1,9 +1,9 @@
-use std::collections::HashMap;
 use super::ConnectionRepository;
-use crate::server_app::connection_info::ConnectionInfo;
 use crate::server_app::biblical_error::{BiblicalError, BiblicalError as BE, CustomError};
+use crate::server_app::connection_info::ConnectionInfo;
+use std::collections::HashMap;
 
-pub struct ConnectionMap{
+pub struct ConnectionMap {
     next_id: usize,
     connections: HashMap<usize, ConnectionInfo>,
 }
@@ -15,16 +15,18 @@ pub fn new() -> ConnectionMap {
     }
 }
 
-impl ConnectionRepository for ConnectionMap{
+impl ConnectionRepository for ConnectionMap {
     fn add_connection(&mut self, new_connection: ConnectionInfo) -> usize {
         let id = self.next_id;
         self.connections.insert(id, new_connection);
-        self.next_id +=1;
+        self.next_id += 1;
         id
     }
 
-    fn get_connection_mut_by_id(&mut self, id: usize)
-        -> Result<&mut ConnectionInfo, BiblicalError> {
+    fn get_connection_mut_by_id(
+        &mut self,
+        id: usize,
+    ) -> Result<&mut ConnectionInfo, BiblicalError> {
         match self.connections.get_mut(&id) {
             None => {
                 let comment = format!("No connection with id {id} in repository");
@@ -95,5 +97,4 @@ impl ConnectionRepository for ConnectionMap{
         }
         Box::new(vec.into_iter())
     }
-
 }

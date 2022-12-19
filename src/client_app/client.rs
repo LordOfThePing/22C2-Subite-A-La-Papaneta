@@ -2,21 +2,21 @@
 use super::client_view_controller::ClientViewController;
 use super::observer::Observer;
 use crate::client_app::channel::Channel;
+use crate::client_app::ctcp_connection::CtcpConnection;
+use crate::client_app::ctcp_view_controller::CtcpViewController;
 use crate::command_result as cr;
 use std::fs::{File, OpenOptions};
-use std::io::{Write, Read, Seek, SeekFrom};
 use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::process::Command;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{env, thread};
-use crate::client_app::ctcp_connection::CtcpConnection;
-use crate::client_app::ctcp_view_controller::CtcpViewController;
 
-pub enum DCCAnswerType{
+pub enum DCCAnswerType {
     ACCEPTED(Option<usize>),
     REJECTED,
 }
@@ -29,7 +29,7 @@ pub struct Client {
     pub socket: Option<TcpStream>,
     pub channels: Vec<Channel>,
     pub channels_trying_to_join: Vec<String>,
-    pub ctcp_connections: Vec<CtcpConnection>
+    pub ctcp_connections: Vec<CtcpConnection>,
 }
 
 impl Default for Client {
@@ -45,7 +45,7 @@ impl Client {
             socket: None,
             channels: vec![],
             channels_trying_to_join: vec![],
-            ctcp_connections: vec![]
+            ctcp_connections: vec![],
         }
     }
     /// Connects the client to a socket in the ip received
@@ -117,8 +117,8 @@ impl Client {
                 let command = format!(
                     "USER {} {} {} :{}\n",
                     user[0].replace(['\n', ' '], ""),
-                    "NA",//user[1].replace('\n', "").replace(' ', ""),
-                    "NA",//user[2].replace('\n', "").replace(' ', ""),
+                    "NA", //user[1].replace('\n', "").replace(' ', ""),
+                    "NA", //user[2].replace('\n', "").replace(' ', ""),
                     realn.replace('\n', "")
                 );
                 s.write_all(command.as_bytes())?;
@@ -137,13 +137,16 @@ impl Client {
     }
     pub fn add_trying_to_join_channel(&mut self, channel: String) {
         self.channels_trying_to_join.push(channel);
-
     }
     pub fn remove_trying_to_join_channel(&mut self, channel: String) {
-        let index = self.channels_trying_to_join.iter().position(|ch| *ch == channel).unwrap();
+        let index = self
+            .channels_trying_to_join
+            .iter()
+            .position(|ch| *ch == channel)
+            .unwrap();
         self.channels_trying_to_join.remove(index);
     }
-    pub fn is_trying_to_join_channel(&self, channel: String) -> bool{
+    pub fn is_trying_to_join_channel(&self, channel: String) -> bool {
         self.channels_trying_to_join.iter().any(|ch| *ch == channel)
     }
 
@@ -199,7 +202,8 @@ impl Client {
                             Err(e) => {
                                 println!("Se corto la conexion: {:?}", e);
                                 let mut observer = wrapped_observer.lock().unwrap();
-                                observer.on_notify("ERROR EN LA CONEXION".to_string(),"".to_string());
+                                observer
+                                    .on_notify("ERROR EN LA CONEXION".to_string(), "".to_string());
                                 break;
                             }
                         }
@@ -212,16 +216,21 @@ impl Client {
         }
     }
     //Sender
-    pub fn start_ctcp(&self, user: String, port:String, wrapped_observer: Arc<Mutex<CtcpViewController>>,
-        connection_answer: Receiver<bool>){
+    pub fn start_ctcp_chat(
+        &self,
+        user: String,
+        port: String,
+        wrapped_observer: Arc<Mutex<CtcpViewController>>,
+        connection_answer: Receiver<bool>,
+    ) {
         let _handle = thread::spawn(move || {
-            let addr = format!("0.0.0.0:{}",port);
-            println!("Escuchando en {addr}"); 
+            let addr = format!("0.0.0.0:{}", port);
+            println!("Escuchando en {addr}");
             let listener = TcpListener::bind(addr).unwrap();
-            if let Ok(has_accepted) = connection_answer.recv(){
+            if let Ok(has_accepted) = connection_answer.recv() {
                 if has_accepted {
                     //Tener una pipe para comunicarse con main context
-                    if let Ok((new_stream, _address)) = listener.accept(){
+                    if let Ok((new_stream, _address)) = listener.accept() {
                         println!("Socket Abierto");
                         let mut observer = wrapped_observer.lock().unwrap();
                         observer.start_ctcp_conn(user.clone());
@@ -234,11 +243,15 @@ impl Client {
                         for line in lines {
                             match line {
                                 Ok(line) => {
-                                    println!("Recibido del usuario x ctcp{}: {:?}",user.clone(), line);
-                                    let l : u8 = 1;
+                                    println!(
+                                        "Recibido del usuario x ctcp{}: {:?}",
+                                        user.clone(),
+                                        line
+                                    );
+                                    let l: u8 = 1;
                                     let c = l as char;
-                                    let message = format!("{} DCC CLOSE {}",c,c);
-                                    if line == message{
+                                    let message = format!("{} DCC CLOSE {}", c, c);
+                                    if line == message {
                                         //Si el cliente ctcp al q tamos conectamos nos pone DCC CLOSE
                                         //Tenemos q avisarle a la interfaz y salir del loop de lectura.
                                         observer.close_message(user.clone());
@@ -248,22 +261,33 @@ impl Client {
                                 }
                                 Err(e) => {
                                     println!("Se corto la conexion: {:?}", e);
-                                    observer.on_notify("ERROR EN LA CONEXION".to_string(),user.clone());
+                                    observer.on_notify(
+                                        "ERROR EN LA CONEXION".to_string(),
+                                        user.clone(),
+                                    );
                                     break;
                                 }
                             }
                         }
                     } else {
-                        println!("No se pudo abrir el socket"); 
+                        println!("No se pudo abrir el socket");
                     }
                 }
             }
         });
     }
-    pub fn connect_to_ctcp_chat(&mut self, user: String, address: String,wrapped_observer: Arc<Mutex<CtcpViewController>>){
+    pub fn connect_to_ctcp_chat(
+        &mut self,
+        user: String,
+        address: String,
+        wrapped_observer: Arc<Mutex<CtcpViewController>>,
+    ) {
         println!("Conectandose a {address}");
         let socket = TcpStream::connect(&address).unwrap();
-        let new_ctcp = CtcpConnection::new(user.clone(), Arc::new(Mutex::new(socket.try_clone().unwrap())));
+        let new_ctcp = CtcpConnection::new(
+            user.clone(),
+            Arc::new(Mutex::new(socket.try_clone().unwrap())),
+        );
         self.ctcp_connections.push(new_ctcp);
         let mut observer = wrapped_observer.lock().unwrap();
         observer.start_ctcp_conn(user.clone());
@@ -271,71 +295,78 @@ impl Client {
         let socket_aux = socket;
         let _handle = thread::spawn(move || {
             //Tener una pipe para comunicarse con main context
-                let reader = BufReader::new(socket_aux);
-                let lines = reader.lines();
-                // iteramos las lineas que recibimos de nuestro cliente
-                for line in lines {
-                    match line {
-                        Ok(line) => {
-                            println!("Recibido del usuario x ctcp{}: {:?}", user.clone(), line);
-                            let l : u8 = 1;
-                            let c = l as char;
-                            let message = format!("{} DCC CLOSE {}",c,c);
-                            let mut observer = wrapped_observer.lock().unwrap();
-                            if line == message{
-                                //Si el cliente ctcp al q tamos conectamos nos pone DCC CLOSE
-                                //Tenemos q avisarle a la interfaz y salir del loop de lectura.
-                                observer.close_message(user.clone());
-                                break;
-                            }
-                            observer.on_notify(line.clone(), user.clone());
-                        }
-                        Err(e) => {
-                            println!("Se corto la conexion: {:?}", e);
-                            let mut observer = wrapped_observer.lock().unwrap();
-                            observer.on_notify("ERROR EN LA CONEXION".to_string(), user.clone());
+            let reader = BufReader::new(socket_aux);
+            let lines = reader.lines();
+            // iteramos las lineas que recibimos de nuestro cliente
+            for line in lines {
+                match line {
+                    Ok(line) => {
+                        println!("Recibido del usuario x ctcp{}: {:?}", user.clone(), line);
+                        let l: u8 = 1;
+                        let c = l as char;
+                        let message = format!("{} DCC CLOSE {}", c, c);
+                        let mut observer = wrapped_observer.lock().unwrap();
+                        if line == message {
+                            //Si el cliente ctcp al q tamos conectamos nos pone DCC CLOSE
+                            //Tenemos q avisarle a la interfaz y salir del loop de lectura.
+                            observer.close_message(user.clone());
                             break;
                         }
+                        observer.on_notify(line.clone(), user.clone());
+                    }
+                    Err(e) => {
+                        println!("Se corto la conexion: {:?}", e);
+                        let mut observer = wrapped_observer.lock().unwrap();
+                        observer.on_notify("ERROR EN LA CONEXION".to_string(), user.clone());
+                        break;
                     }
                 }
+            }
         });
-
     }
-    
-    pub fn connect_to_ctcp_send(&mut self, user: String, address: String, filename:String, 
-        filesize:String, wrapped_observer: Arc<Mutex<CtcpViewController>>,
-        resume_offset: Option<usize>){
-        match TcpStream::connect(&address){
+
+    pub fn connect_to_ctcp_send(
+        &mut self,
+        user: String,
+        address: String,
+        filename: String,
+        filesize: String,
+        wrapped_observer: Arc<Mutex<CtcpViewController>>,
+        resume_offset: Option<usize>,
+    ) {
+        match TcpStream::connect(&address) {
             Ok(mut socket) => {
                 let filesize = filesize.parse::<usize>().unwrap();
                 //observer.event_start_ctcp_conn(user.clone());
                 //drop(observer);
-        
-        
+
                 let _handle = thread::spawn(move || {
                     let mut file;
-        
+
                     let total_bytes_to_read;
                     /* "resume_offset" llega como param segun se haga resume o no*/
-                    match resume_offset  {
-                        None => {  //no se hace resume
+                    match resume_offset {
+                        None => {
+                            //no se hace resume
                             total_bytes_to_read = filesize;
                             file = OpenOptions::new()
                                 .read(true)
                                 .write(true)
                                 .create(true)
-                                .open(&filename).unwrap();
-                        },
-                        Some(offset) => {  //se hace resume
+                                .open(&filename)
+                                .unwrap();
+                        }
+                        Some(offset) => {
+                            //se hace resume
                             file = OpenOptions::new().append(true).open(&filename).unwrap();
-                            if offset < filesize{
+                            if offset < filesize {
                                 total_bytes_to_read = filesize - offset;
                             } else {
                                 total_bytes_to_read = 0;
                             };
                         }
                     }
-        
+
                     let mut bytes_already_read = 0;
                     let mut contador: u64 = 0;
                     while bytes_already_read < total_bytes_to_read {
@@ -344,37 +375,35 @@ impl Client {
                         } else {
                             1024
                         };
-        
+
                         let mut buf = vec![0u8; bytes_to_read];
-                        match socket.read(&mut buf){
+                        match socket.read(&mut buf) {
                             Ok(n) => {
                                 let mut observer = wrapped_observer.lock().unwrap();
                                 observer.acknowledge(user.clone(), n);
-                                contador+=1;
+                                contador += 1;
                                 println!("{:?}", contador);
                                 println!("{:?}", n.to_string().as_bytes());
                                 file.write_all(&buf).unwrap();
-                                if socket.write_all(n.to_string().as_bytes()).is_err(){};
+                                if socket.write_all(n.to_string().as_bytes()).is_err() {};
                                 bytes_already_read += bytes_to_read;
-                            },
-                            Err(_) => println!("Error while reading file"),
+                            }
+                            Err(_) => {
+                                println!("Error while reading file");
+                                break;
+                            }
                         }
-        
                     }
                 });
-            },
+            }
             Err(_) => println!("Error de conexión, verifique que los puertos estén abiertos"),
         }
     }
-    
-    pub fn get_stream_from_ctcp(&mut self, user: String) -> Option<Arc<Mutex<TcpStream>>>{
+
+    pub fn get_stream_from_ctcp(&mut self, user: String) -> Option<Arc<Mutex<TcpStream>>> {
         match self.ctcp_connections.iter_mut().find(|c| c.user == user) {
-            None => {
-                None
-            }
-            Some(c) => {
-                Some(c.stream.clone())
-            }
+            None => None,
+            Some(c) => Some(c.stream.clone()),
         }
     }
     pub fn index_of_ctcp(&self, user: String) -> Option<i32> {
@@ -396,25 +425,25 @@ impl Client {
         aux.write_all("\n".as_bytes())?;
         Ok(())
     }
-    pub fn add_new_ctcp_connection(&mut self, user: String, stream: Arc<Mutex<TcpStream>>){
+    pub fn add_new_ctcp_connection(&mut self, user: String, stream: Arc<Mutex<TcpStream>>) {
         let new_ctcp = CtcpConnection::new(user, stream);
         self.ctcp_connections.push(new_ctcp);
     }
-    pub fn close_ctcp_connection(&mut self, user: String){
-        let l : u8 = 1;
+    pub fn close_ctcp_connection(&mut self, user: String) {
+        let l: u8 = 1;
         let c = l as char;
-        let message = format!("{} DCC CLOSE {}",c,c);
-        if self.write_to_ctcp(user.clone(), message).is_err(){};
+        let message = format!("{} DCC CLOSE {}", c, c);
+        if self.write_to_ctcp(user.clone(), message).is_err() {};
         let socket = self.get_stream_from_ctcp(user).unwrap();
         let aux = socket.lock().unwrap();
         aux.shutdown(Shutdown::Read).unwrap();
         aux.shutdown(Shutdown::Write).unwrap();
     }
-    pub fn remove_ctcp_connection(&mut self, user: String){
+    pub fn remove_ctcp_connection(&mut self, user: String) {
         let idx = self.index_of_ctcp(user).unwrap();
         self.remove_ctcp(idx as usize);
     }
-    pub fn add_log_to_ctcp(&mut self, user:String, message: String) {
+    pub fn add_log_to_ctcp(&mut self, user: String, message: String) {
         match self.ctcp_connections.iter_mut().find(|c| c.user == user) {
             None => {}
             Some(c) => c.add_to_log(message),
@@ -441,67 +470,85 @@ impl Client {
             None => Err(Error::new(ErrorKind::Other, "No hay socket para escribir")),
         }
     }
-    
-    pub fn start_ctcp_send(&self, port:String,
+
+    pub fn start_ctcp_send(
+        &self,
+        port: String,
         file_name_and_size: (String, usize),
         _wrapped_observer: Arc<Mutex<CtcpViewController>>,
-        answer_receiver: Receiver<DCCAnswerType>
-    ){
+        answer_receiver: Receiver<DCCAnswerType>,
+    ) {
         let _handle = thread::spawn(move || {
-            let addr = format!("0.0.0.0:{}",port);
-            println!("Escuchando en {addr}"); 
-            if let Ok(listener) = TcpListener::bind(addr){
-                if let Ok(answer_received) = answer_receiver.recv(){
-                    match answer_received{
+            let addr = format!("0.0.0.0:{}", port);
+            println!("Escuchando en {addr}");
+            if let Ok(listener) = TcpListener::bind(addr) {
+                if let Ok(answer_received) = answer_receiver.recv() {
+                    match answer_received {
                         DCCAnswerType::ACCEPTED(resume_offset) => {
                             //Tener una pipe para comunicarse con main context
-                            if let Ok((mut new_stream, _address)) = listener.accept(){
+                            if let Ok((mut new_stream, _address)) = listener.accept() {
                                 println!("Socket Abierto");
-    
+
                                 let offset;
                                 let total_bytes_to_read;
-                                
-                                match resume_offset  {
+
+                                match resume_offset {
                                     None => {
                                         offset = 0;
                                         total_bytes_to_read = file_name_and_size.1;
-                                    },
+                                    }
                                     Some(n) => {
                                         offset = n;
                                         total_bytes_to_read = file_name_and_size.1 - n;
                                     }
                                 }
-    
+
                                 /////Leer el archivo
                                 let mut f = File::open(&file_name_and_size.0).unwrap();
-                                if f.seek(SeekFrom::Start(offset as u64)).is_ok(){
+                                if f.seek(SeekFrom::Start(offset as u64)).is_ok() {
                                     let mut bytes_already_read = 0;
                                     while bytes_already_read < total_bytes_to_read {
-                                        let bytes_to_read = if total_bytes_to_read - bytes_already_read < 1024 {
-                                            total_bytes_to_read - bytes_already_read
-                                        } else {
-                                            1024
-                                        };
-        
+                                        let bytes_to_read =
+                                            if total_bytes_to_read - bytes_already_read < 1024 {
+                                                total_bytes_to_read - bytes_already_read
+                                            } else {
+                                                1024
+                                            };
+
                                         let mut buf = vec![0u8; bytes_to_read];
                                         match f.read(&mut buf) {
                                             Ok(_) => new_stream.write_all(&buf).unwrap(),
-                                            Err(_) => println!("Error while reading file"),
+                                            Err(_) => {
+                                                println!("Error while reading file");
+                                                break;
+                                            }
                                         }
                                         //if le llegaron todos seguir el loop;  si no ERR, break.
                                         let mut buf_ack = vec![0u8; 4];
                                         match new_stream.read(&mut buf_ack) {
                                             Ok(_) => {
                                                 println!("asd{:?}", buf_ack);
-        
-                                                let buf_ack_filtered: Vec<u8> = buf_ack.into_iter().filter(|x| (48..58).contains(x)).collect();
+
+                                                let buf_ack_filtered: Vec<u8> = buf_ack
+                                                    .into_iter()
+                                                    .filter(|x| (48..58).contains(x))
+                                                    .collect();
                                                 println!("woo{:?}", buf_ack_filtered);
                                                 let mut acumulador = 0;
                                                 for i in 0..buf_ack_filtered.len() {
-                                                    let digit = (buf_ack_filtered[i] as char).to_digit(10).unwrap() as usize;
+                                                    let digit = (buf_ack_filtered[i] as char)
+                                                        .to_digit(10)
+                                                        .unwrap()
+                                                        as usize;
                                                     println!("digitoo{:?}", digit);
-                                                    acumulador += digit * (10_usize.pow((buf_ack_filtered.len()-i-1) as u32));
-                                                    println!("wasta{:?}", (buf_ack_filtered.len()-i-1));
+                                                    acumulador += digit
+                                                        * (10_usize.pow(
+                                                            (buf_ack_filtered.len() - i - 1) as u32,
+                                                        ));
+                                                    println!(
+                                                        "wasta{:?}",
+                                                        (buf_ack_filtered.len() - i - 1)
+                                                    );
                                                     println!("{:?} acumulador{:?}", i, acumulador);
                                                 }
                                                 //let bytes_read = buf_ack_filtered.read_u32::<BigEndian>().unwrap();
@@ -512,21 +559,20 @@ impl Client {
                                                     break;
                                                 }
                                                 bytes_already_read += acumulador;
-                                            },
+                                            }
                                             Err(_) => {
                                                 println!("Error en la recepción de bytes leidos");
                                                 break;
-                                            },
+                                            }
                                         }
                                     }
                                 };
                             } else {
-                                println!("No se pudo abrir el socket"); 
+                                println!("No se pudo abrir el socket");
                             }
-                        },
-    
-                        DCCAnswerType::REJECTED => {
                         }
+
+                        DCCAnswerType::REJECTED => {}
                     }
                 }
             }
@@ -630,7 +676,7 @@ fn exec_linux() -> Result<Vec<String>, Error> {
 mod tests {
     use super::*;
     #[test]
-    fn se_crea_correctamente(){
+    fn se_crea_correctamente() {
         let client = Client::new();
         assert!(client.sv_hostname.is_none());
         assert!(client.socket.is_none());
@@ -638,7 +684,7 @@ mod tests {
         assert!(client.channels_trying_to_join.is_empty());
     }
     #[test]
-    fn se_agregan_channels_correctamente(){
+    fn se_agregan_channels_correctamente() {
         let mut client = Client::new();
         client.join_channel("Un channel".to_string());
         assert_eq!(client.channels.len(), 1);
@@ -646,39 +692,44 @@ mod tests {
     }
 
     #[test]
-    fn se_obtiene_indice_de_channel_correctamente(){
+    fn se_obtiene_indice_de_channel_correctamente() {
         let mut client = Client::new();
         client.join_channel("Un channel".to_string());
         let i = client.index_of_channel("Un channel".to_string()).unwrap();
         assert_eq!(i, 0);
     }
     #[test]
-    fn se_elimina_channel_correctamente(){
+    fn se_elimina_channel_correctamente() {
         let mut client = Client::new();
         client.join_channel("Un channel".to_string());
         client.join_channel("Otro channel".to_string());
         let i = client.index_of_channel("Otro channel".to_string()).unwrap();
         client.part_channel(i as usize);
         assert_eq!(client.channels.len(), 1);
-        assert_eq!(client.channels[0].name , "Un channel".to_string());
+        assert_eq!(client.channels[0].name, "Un channel".to_string());
     }
 
     #[test]
-    fn is_in_channel_devuelve_valor_correcto(){
+    fn is_in_channel_devuelve_valor_correcto() {
         let mut client = Client::new();
         client.join_channel("Un channel".to_string());
         assert!(client.is_in_channel("Un channel".to_string()));
         assert!(!client.is_in_channel("Otro channel".to_string()));
     }
     #[test]
-    fn se_agrega_log_correctamente(){
+    fn se_agrega_log_correctamente() {
         let mut client = Client::new();
         client.join_channel("Un channel".to_string());
         client.add_log_to_channel("Un channel".to_string(), "Mensaje".to_string());
-        assert_eq!(client.get_log_from_channel("Un channel".to_string()).unwrap()[0], "Mensaje".to_string());
+        assert_eq!(
+            client
+                .get_log_from_channel("Un channel".to_string())
+                .unwrap()[0],
+            "Mensaje".to_string()
+        );
     }
     #[test]
-    fn se_agregan_trying_to_join_channels_correctamente(){
+    fn se_agregan_trying_to_join_channels_correctamente() {
         let mut client = Client::new();
         client.add_trying_to_join_channel("Channel".to_string());
         assert_eq!(client.channels_trying_to_join.len(), 1);
@@ -686,16 +737,16 @@ mod tests {
     }
 
     #[test]
-    fn se_elimina_trying_to_join_channel_correctamente(){
+    fn se_elimina_trying_to_join_channel_correctamente() {
         let mut client = Client::new();
         client.add_trying_to_join_channel("Channel".to_string());
         client.add_trying_to_join_channel("Channel2".to_string());
         client.remove_trying_to_join_channel("Channel".to_string());
         assert_eq!(client.channels_trying_to_join.len(), 1);
-        assert_eq!(client.channels_trying_to_join[0] , "Channel2".to_string());
+        assert_eq!(client.channels_trying_to_join[0], "Channel2".to_string());
     }
     #[test]
-    fn is_trying_to_join_channel_devuelve_valor_correcto(){
+    fn is_trying_to_join_channel_devuelve_valor_correcto() {
         let mut client = Client::new();
         client.add_trying_to_join_channel("Channel".to_string());
         assert!(client.is_trying_to_join_channel("Channel".to_string()));

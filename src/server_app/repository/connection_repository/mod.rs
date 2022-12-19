@@ -5,8 +5,8 @@ use crate::server_app::connection_info::ConnectionInfo;
 
 pub type ThreadSafeConnectionRepo = dyn ConnectionRepository + Send + Sync;
 
-pub mod connection_vector;
 pub mod connection_map;
+pub mod connection_vector;
 
 pub trait ConnectionRepository {
     fn add_connection(&mut self, new_connection: ConnectionInfo) -> usize;

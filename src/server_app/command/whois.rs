@@ -46,7 +46,7 @@ impl CommandType for WhoIs {
                 let channel_repository = channel_repository
                     .read()
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-                
+
                 let mut matched: Vec<String> = Vec::new();
                 //Es seguro hacer unwrap
                 let sender_nick = connection.con_name.clone().unwrap();
@@ -59,21 +59,33 @@ impl CommandType for WhoIs {
                                 continue;
                             }
                         };
-                        let server_matched = match (self.server.clone(), client.get_servername()){
-                            (Some(a), Some(b)) => a==b, 
-                            (Some(_),None) => false, 
-                            (None, _) => true, 
+                        let server_matched = match (self.server.clone(), client.get_servername()) {
+                            (Some(a), Some(b)) => a == b,
+                            (Some(_), None) => false,
+                            (None, _) => true,
                         };
-                        if !client.is_valid() || sender_nick == cur_nickname || !client.has_info() || client.is_invisible() {
+                        if !client.is_valid()
+                            || sender_nick == cur_nickname
+                            || !client.has_info()
+                            || client.is_invisible()
+                        {
                             continue;
                         }
                         // let uinfo = client.get_username_info().clone();
-                        if cur_nickname.to_lowercase().contains(&matchname.to_lowercase()) && !matched.contains(&cur_nickname) && server_matched{
+                        if cur_nickname
+                            .to_lowercase()
+                            .contains(&matchname.to_lowercase())
+                            && !matched.contains(&cur_nickname)
+                            && server_matched
+                        {
                             matched.push(cur_nickname.clone());
                             vec.append(&mut (client.whois()));
                             for ch in channel_repository.as_iter() {
                                 if ch.user_in_channel(cur_nickname.clone()) {
-                                    vec.push(cr::rpl_whoischannels(cur_nickname.clone(), ch.name.clone()))
+                                    vec.push(cr::rpl_whoischannels(
+                                        cur_nickname.clone(),
+                                        ch.name.clone(),
+                                    ))
                                 }
                             }
                         }

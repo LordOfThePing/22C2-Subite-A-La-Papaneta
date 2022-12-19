@@ -3,37 +3,37 @@
 use super::server_lib::Server;
 use crate::command_result::{self as cr, CommandResult};
 use crate::server_app::biblical_error::BiblicalError;
-use std::fmt::Formatter;
 use crate::server_app::server_lib::{
     SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
 };
+use core::fmt::Debug;
+use std::fmt::Formatter;
 use std::{
     any::Any,
     sync::{Arc, Mutex},
 };
-use core::fmt::Debug; 
 
 pub mod away;
-pub mod join;
 pub mod invite;
+pub mod join;
+pub mod kick;
 pub mod list;
 pub mod mode;
 pub mod names;
 pub mod nick;
 pub mod nocmd;
 pub mod notice;
-pub mod topic;
 pub mod oper;
 pub mod part;
-pub mod kick; 
 pub mod pass;
 pub mod privmsg;
 pub mod quit;
 pub mod server;
+pub mod squit;
+pub mod topic;
 pub mod user;
 pub mod who;
 pub mod whois;
-pub mod squit;
 
 /// Wrapper of an executable CommandType to validate its requester.
 pub struct Command {
@@ -75,8 +75,6 @@ impl Command {
         }
         self
     }
-
-
 }
 impl Debug for Command {
     fn fmt(&self, _f: &mut Formatter<'_>) -> std::fmt::Result {

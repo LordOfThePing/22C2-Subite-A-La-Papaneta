@@ -230,42 +230,42 @@ pub fn err_unknownmode(character: String) -> CommandResult {
     CommandResult {
         code: 472,
         name: "ERR_UNKNOWNMODE".to_string(),
-        description: format!{"<{character}> :is unknown mode char to me"},
+        description: format! {"<{character}> :is unknown mode char to me"},
     }
 }
 pub fn err_chanoprivsneeded(channel: String) -> CommandResult {
     CommandResult {
         code: 482,
         name: "ERR_CHANOPRIVSNEEDED".to_string(),
-        description: format!{"<{channel}> :You're not channel operator"},
+        description: format! {"<{channel}> :You're not channel operator"},
     }
 }
 pub fn rpl_banlist(channel: String, banmask: String) -> CommandResult {
     CommandResult {
         code: 367,
         name: "RPL_BANLIST".to_string(),
-        description: format!{"<{channel}> <{banmask}>"},
+        description: format! {"<{channel}> <{banmask}>"},
     }
 }
 pub fn rpl_endofbanlist(channel: String) -> CommandResult {
     CommandResult {
         code: 368,
         name: "RPL_ENDOFBANLIST".to_string(),
-        description: format!{"<{channel}> :End of channel ban list"},
+        description: format! {"<{channel}> :End of channel ban list"},
     }
 }
 pub fn rpl_channelmodeis(channel: String, modes: String) -> CommandResult {
     CommandResult {
         code: 324,
         name: "RPL_CHANNELMODEIS".to_string(),
-        description: format!{"<{channel}> :{modes}"},
+        description: format! {"<{channel}> :{modes}"},
     }
 }
 pub fn rpl_umodeis(modes: String) -> CommandResult {
     CommandResult {
         code: 221,
         name: "RPL_UMODEIS".to_string(),
-        description: format!{"<{modes}>"},
+        description: format! {"<{modes}>"},
     }
 }
 pub fn err_umodeunknownflag() -> CommandResult {
@@ -300,7 +300,7 @@ pub fn err_keyset(channel: String) -> CommandResult {
     CommandResult {
         code: 467,
         name: "ERR_KEYSET".to_string(),
-        description: format!("<{channel}> :Channel key already set"), 
+        description: format!("<{channel}> :Channel key already set"),
     }
 }
 pub fn err_wildtoplevel() -> CommandResult {
@@ -384,7 +384,7 @@ pub fn rpl_namreply(channel_name: String, nicknames: Vec<String>) -> CommandResu
     }
 }
 
-pub fn rpl_youwereinvited(channel_name: String, inviter: String) -> CommandResult{
+pub fn rpl_youwereinvited(channel_name: String, inviter: String) -> CommandResult {
     CommandResult {
         code: 929,
         name: "RPL_YOUWEREINVITED".to_string(),
@@ -446,14 +446,14 @@ pub fn rpl_whoisreply(uinfo: String) -> CommandResult {
         description: uinfo,
     }
 }
-pub fn rpl_whoisuser(nick: String, user:String, hostn:String, realn:String) -> CommandResult {
+pub fn rpl_whoisuser(nick: String, user: String, hostn: String, realn: String) -> CommandResult {
     CommandResult {
         code: 311,
         name: "RPL_WHOISUSER".to_string(),
         description: format!("<{nick}> <{user}> <{hostn}> * :<{realn}>"),
     }
 }
-pub fn rpl_whoisserver(nick: String, server:String, sinfo:String) -> CommandResult {
+pub fn rpl_whoisserver(nick: String, server: String, sinfo: String) -> CommandResult {
     CommandResult {
         code: 312,
         name: "RPL_WHOISSERVER".to_string(),
@@ -467,14 +467,14 @@ pub fn rpl_whoisoperator(nick: String) -> CommandResult {
         description: format!("<{nick}> :is an IRC operator"),
     }
 }
-pub fn rpl_whoisidle(nick: String, integer:i32) -> CommandResult {
+pub fn rpl_whoisidle(nick: String, integer: i32) -> CommandResult {
     CommandResult {
         code: 317,
         name: "RPL_WHOISIDLE".to_string(),
-        description: format!("<{nick}> <{integer}>  :seconds idle")
+        description: format!("<{nick}> <{integer}>  :seconds idle"),
     }
 }
-pub fn rpl_whoischannels(nick: String, chan:String, ) -> CommandResult {
+pub fn rpl_whoischannels(nick: String, chan: String) -> CommandResult {
     CommandResult {
         code: 319,
         name: "RPL_WHOISCHANNELS".to_string(),
@@ -532,11 +532,14 @@ impl CommandResult {
         self.code == end_connection().code
     }
     pub fn is_ok(&self) -> bool {
-        self.code == ok().code 
+        self.code == ok().code
     }
     pub fn is_err(&self) -> bool {
-        let error_codes:Vec<u32> = vec![800,900,901,902,903,904,475,407,474,443,404,413,473,491,464,476,403,461,495,496,412,
-        401,499,498,436,432,462,472,482,501,411,442,481,467,414,405,433,471,431,421,800];
+        let error_codes: Vec<u32> = vec![
+            800, 900, 901, 902, 903, 904, 475, 407, 474, 443, 404, 413, 473, 491, 464, 476, 403,
+            461, 495, 496, 412, 401, 499, 498, 436, 432, 462, 472, 482, 501, 411, 442, 481, 467,
+            414, 405, 433, 471, 431, 421, 800,
+        ];
         error_codes.contains(&self.code)
     }
 }

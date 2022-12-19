@@ -44,7 +44,7 @@ impl CommandType for ServerMSG {
                     self.servername.clone(),
                     connection.con_pass.clone().unwrap(),
                 );
-                
+
                 match new_server {
                     None => Ok(vec![cr::err_passwdmismatch()]),
                     Some(new_sv) => {
@@ -53,19 +53,29 @@ impl CommandType for ServerMSG {
                             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
                         server_repository_lock.add_server(new_sv);
                         connection.con_type = ConnectionType::Server;
-                        
-                        let sender_lock = sender_client.lock()
-                            .map_err(|err| -> BE {BE::new(err, "Couldn't lock sender")})?;
-                          
-                        sender_lock.send(ServerResponse::Message(cr::ok().to_string()))
-                            .map_err(|err| -> BE {BE::new(err, "Couldn't send message through sender")})?;    
-                    
-                        let server_lock = server.lock()
-                            .map_err(|err| -> BE {BE::new(err, "Couldn't lock server")})?;
-                    
-                        for record in server_lock.get_all_records().into_iter().map(ServerResponse::Message){
-                            sender_lock.send(record)
-                                .map_err(|err| -> BE {BE::new(err, "Couldn't send message through sender")})?;
+
+                        let sender_lock = sender_client
+                            .lock()
+                            .map_err(|err| -> BE { BE::new(err, "Couldn't lock sender") })?;
+
+                        sender_lock
+                            .send(ServerResponse::Message(cr::ok().to_string()))
+                            .map_err(|err| -> BE {
+                                BE::new(err, "Couldn't send message through sender")
+                            })?;
+
+                        let server_lock = server
+                            .lock()
+                            .map_err(|err| -> BE { BE::new(err, "Couldn't lock server") })?;
+
+                        for record in server_lock
+                            .get_all_records()
+                            .into_iter()
+                            .map(ServerResponse::Message)
+                        {
+                            sender_lock.send(record).map_err(|err| -> BE {
+                                BE::new(err, "Couldn't send message through sender")
+                            })?;
                         }
 
                         Ok(vec![])

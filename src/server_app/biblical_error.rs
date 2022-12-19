@@ -49,7 +49,7 @@ impl BiblicalError {
         };
 
         let err_type = Other;
-        
+
         //Debug
         //println!("BIBLICAL ERROR! {}", error.to_string());
         //println!("Comment: {:?}", comment);
@@ -62,9 +62,7 @@ impl BiblicalError {
 }
 
 /// Alternative Error with a custom message to display
-pub struct CustomError {
-
-}
+pub struct CustomError {}
 
 impl Debug for CustomError {
     fn fmt(&self, _f: &mut Formatter<'_>) -> std::fmt::Result {

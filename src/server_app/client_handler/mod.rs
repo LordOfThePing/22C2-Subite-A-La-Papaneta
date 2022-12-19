@@ -7,19 +7,22 @@ use std::{
 
 pub mod default_client_handler;
 
-#[derive(Debug,PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum ServerResponse {
     Message(String),
     Result(Vec<CommandResult>),
 }
 
 pub trait ClientHandler {
-    fn handle_client<R,W>(
+    fn handle_client<R, W>(
         self,
         stream_in: R,
         stream_out: W,
         write_command: Sender<(usize, String)>,
         read_result: Receiver<ServerResponse>,
         client_id: usize,
-    ) -> Result<(), Error> where R: Read + Send + Sync + 'static, W: Write + Send + Sync + 'static;
+    ) -> Result<(), Error>
+    where
+        R: Read + Send + Sync + 'static,
+        W: Write + Send + Sync + 'static;
 }

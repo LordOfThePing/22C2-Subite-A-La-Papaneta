@@ -39,7 +39,7 @@ impl CommandType for List {
                 Ok(vec![cr::err_notlogged()])
             }
             ConnectionType::User => {
-                let client_nickname = match connection.con_name.clone(){
+                let client_nickname = match connection.con_name.clone() {
                     Some(nickname) => nickname,
                     None => {
                         return Ok(vec![cr::err_nonickname()]);
@@ -52,7 +52,7 @@ impl CommandType for List {
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Channel Repository") })?;
 
                 for channel in channel_repository.as_iter() {
-                    if let Some(res) = channel.list(client_nickname.clone()){
+                    if let Some(res) = channel.list(client_nickname.clone()) {
                         results.push(res);
                     }
                 }

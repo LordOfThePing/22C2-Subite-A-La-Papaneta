@@ -9,7 +9,15 @@ use crate::server_app::{
     repository::client_repository::ClientRepository, server_factory::ServerFactory,
     server_lib::Server, utils::tokenizer,
 };
-type SvSetup = (Vec<String>, usize, Option<String>, String, Option<String>, u32, Option<String>);
+type SvSetup = (
+    Vec<String>,
+    usize,
+    Option<String>,
+    String,
+    Option<String>,
+    u32,
+    Option<String>,
+);
 
 pub struct DefaultServerFactory {}
 
@@ -23,8 +31,19 @@ impl ServerFactory for DefaultServerFactory {
         connection_repository: Arc<RwLock<Box<dyn ConnectionRepository + Send + Sync>>>,
         server_repository: Arc<RwLock<Box<dyn ServerRepository + Send + Sync>>>,
     ) -> Server {
-        let (addresses, thread_pool_workers, sv_principal, servername, passwordsp, max_channels_per_user, name_server_principal) = Self::server_setup(file_path).unwrap();
-        client_repository.write().unwrap().set_max_channels_per_user(max_channels_per_user);
+        let (
+            addresses,
+            thread_pool_workers,
+            sv_principal,
+            servername,
+            passwordsp,
+            max_channels_per_user,
+            name_server_principal,
+        ) = Self::server_setup(file_path).unwrap();
+        client_repository
+            .write()
+            .unwrap()
+            .set_max_channels_per_user(max_channels_per_user);
         Server {
             addresses,
             clients: client_repository,
@@ -35,7 +54,7 @@ impl ServerFactory for DefaultServerFactory {
             server_principal: sv_principal,
             name_server_principal,
             servername,
-            password_to_connect: passwordsp
+            password_to_connect: passwordsp,
         }
     }
 }
@@ -94,9 +113,17 @@ impl DefaultServerFactory {
             addresses.push(address);
         }
 
-        if sv_principal.is_some() && nombre_sv_principal.is_none(){
+        if sv_principal.is_some() && nombre_sv_principal.is_none() {
             nombre_sv_principal = Some("PRINCIPAL".to_string())
         }
-        Ok((addresses, workers, sv_principal, servername, passwordsv, max_channels_per_user, nombre_sv_principal))
+        Ok((
+            addresses,
+            workers,
+            sv_principal,
+            servername,
+            passwordsv,
+            max_channels_per_user,
+            nombre_sv_principal,
+        ))
     }
 }

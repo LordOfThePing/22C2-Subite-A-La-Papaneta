@@ -3,7 +3,7 @@ use std::sync::{Arc, RwLock};
 use tp_papaneta::server_app::repository::channel_repository::ChannelRepository;
 use tp_papaneta::server_app::repository::client_repository::ClientRepository;
 use tp_papaneta::server_app::repository::connection_repository::{
-    ConnectionRepository, connection_map,
+    connection_map, ConnectionRepository,
 };
 use tp_papaneta::server_app::repository::server_repository::{server_map, ServerRepository};
 use tp_papaneta::server_app::repository::{

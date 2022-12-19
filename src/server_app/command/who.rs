@@ -60,8 +60,10 @@ impl CommandType for Who {
                                 Some(cur_nickname) => cur_nickname,
                             };
 
-                            
-                            if !client.is_valid() || sender_nick == cur_nickname || client.is_invisible() {
+                            if !client.is_valid()
+                                || sender_nick == cur_nickname
+                                || client.is_invisible()
+                            {
                                 continue;
                             }
 

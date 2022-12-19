@@ -19,13 +19,13 @@ impl Channel {
 mod tests {
     use super::*;
     #[test]
-    fn se_crea_correctamente(){
+    fn se_crea_correctamente() {
         let channel = Channel::new("Nombre".to_string());
         assert_eq!(channel.name, "Nombre".to_string());
         assert!(channel.log.is_empty());
     }
     #[test]
-    fn se_agregan_logs_correctamente(){
+    fn se_agregan_logs_correctamente() {
         let mut channel = Channel::new("Nombre".to_string());
         channel.add_to_log("Mensaje".to_string());
         channel.add_to_log("Otro mensaje".to_string());

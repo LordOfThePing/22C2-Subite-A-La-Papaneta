@@ -21,7 +21,7 @@ impl ServerRepository for ServerMap {
     fn add_server(&mut self, new_connection: ServerInfo) -> usize {
         let id = self.next_id;
         self.servers.insert(id, new_connection);
-        self.next_id +=1;
+        self.next_id += 1;
         id
     }
 
@@ -95,7 +95,6 @@ impl ServerRepository for ServerMap {
         let comment = format!("No server with name {name} in repository");
         Err(BE::new(CustomError {}, &comment))
     }
-
 
     fn remove_by_name(&mut self, name: String) -> Result<(), BiblicalError> {
         let mut id = 0;

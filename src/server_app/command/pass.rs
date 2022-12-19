@@ -56,26 +56,27 @@ mod test {
         Server, SharedChannelRepo, SharedClientRepo, SharedConnectionRepo, SharedServerRepo,
     };
 
-    use std::{
-        sync::{Arc, Mutex},
-    };
+    use std::sync::{Arc, Mutex};
 
     use crate::server_app::client_handler::ServerResponse;
-    use crate::server_app::repository::connection_repository::ConnectionRepository;
-    use std::sync::mpsc::{Receiver, Sender};
     use crate::server_app::connection_info::ConnectionInfo;
-    use std::sync::RwLock;
+    use crate::server_app::repository::connection_repository::ConnectionRepository;
     use crate::server_app::utils::bnfparser;
+    use std::sync::mpsc::{Receiver, Sender};
+    use std::sync::RwLock;
 
     #[test]
     fn sets_the_password_correctly() {
-        let client_repository = crate::server_app::repository::client_repository::client_vector::new();
-        let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
-        let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
+        let client_repository =
+            crate::server_app::repository::client_repository::client_vector::new();
+        let channel_repository =
+            crate::server_app::repository::channel_repository::channel_map::new();
+        let mut connection_repository =
+            crate::server_app::repository::connection_repository::connection_map::new();
         let server_repository = crate::server_app::repository::server_repository::server_map::new();
 
-        let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
-            = std::sync::mpsc::channel();
+        let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>) =
+            std::sync::mpsc::channel();
 
         let connection_id = connection_repository.add_connection(ConnectionInfo {
             sender_client: Arc::new(Mutex::new(sc_sender)),
@@ -84,11 +85,14 @@ mod test {
             con_pass: None,
         });
 
-
-        let client_repository: SharedClientRepo = Arc::new(RwLock::new(Box::new(client_repository)));
-        let channel_repository: SharedChannelRepo = Arc::new(RwLock::new(Box::new(channel_repository)));
-        let connection_repository: SharedConnectionRepo = Arc::new(RwLock::new(Box::new(connection_repository)));
-        let server_repository: SharedServerRepo = Arc::new(RwLock::new(Box::new(server_repository)));
+        let client_repository: SharedClientRepo =
+            Arc::new(RwLock::new(Box::new(client_repository)));
+        let channel_repository: SharedChannelRepo =
+            Arc::new(RwLock::new(Box::new(channel_repository)));
+        let connection_repository: SharedConnectionRepo =
+            Arc::new(RwLock::new(Box::new(connection_repository)));
+        let server_repository: SharedServerRepo =
+            Arc::new(RwLock::new(Box::new(server_repository)));
 
         let server = Server {
             addresses: vec![String::from("0.0.0.0")],
@@ -105,31 +109,35 @@ mod test {
 
         let mut priv_msg = bnfparser::parse("PASS micontra".to_string()).unwrap();
         assert_eq!(
-            priv_msg.set_connection(connection_id)
-                .execute(Arc::new(Mutex::new(server)),
-                         connection_repository.clone(),
-                         client_repository.clone(),
-                         channel_repository.clone(),
-                         server_repository).unwrap(),
+            priv_msg
+                .set_connection(connection_id)
+                .execute(
+                    Arc::new(Mutex::new(server)),
+                    connection_repository.clone(),
+                    client_repository.clone(),
+                    channel_repository.clone(),
+                    server_repository
+                )
+                .unwrap(),
             vec![cr::ok()]
         );
         let conn_lock = connection_repository.read().unwrap();
         let client = conn_lock.get_connection_by_id(connection_id).unwrap();
-        assert_eq!(
-            client.con_pass.clone().unwrap(),
-            "micontra".to_string()
-        );
+        assert_eq!(client.con_pass.clone().unwrap(), "micontra".to_string());
     }
 
     #[test]
     fn cant_change_password_if_logged() {
-        let client_repository = crate::server_app::repository::client_repository::client_vector::new();
-        let channel_repository = crate::server_app::repository::channel_repository::channel_map::new();
-        let mut connection_repository = crate::server_app::repository::connection_repository::connection_map::new();
+        let client_repository =
+            crate::server_app::repository::client_repository::client_vector::new();
+        let channel_repository =
+            crate::server_app::repository::channel_repository::channel_map::new();
+        let mut connection_repository =
+            crate::server_app::repository::connection_repository::connection_map::new();
         let server_repository = crate::server_app::repository::server_repository::server_map::new();
 
-        let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>)
-            = std::sync::mpsc::channel();
+        let (sc_sender, _sc_receiver): (Sender<ServerResponse>, Receiver<ServerResponse>) =
+            std::sync::mpsc::channel();
 
         let connection_id = connection_repository.add_connection(ConnectionInfo {
             sender_client: Arc::new(Mutex::new(sc_sender)),
@@ -138,11 +146,14 @@ mod test {
             con_pass: None,
         });
 
-
-        let client_repository: SharedClientRepo = Arc::new(RwLock::new(Box::new(client_repository)));
-        let channel_repository: SharedChannelRepo = Arc::new(RwLock::new(Box::new(channel_repository)));
-        let connection_repository: SharedConnectionRepo = Arc::new(RwLock::new(Box::new(connection_repository)));
-        let server_repository: SharedServerRepo = Arc::new(RwLock::new(Box::new(server_repository)));
+        let client_repository: SharedClientRepo =
+            Arc::new(RwLock::new(Box::new(client_repository)));
+        let channel_repository: SharedChannelRepo =
+            Arc::new(RwLock::new(Box::new(channel_repository)));
+        let connection_repository: SharedConnectionRepo =
+            Arc::new(RwLock::new(Box::new(connection_repository)));
+        let server_repository: SharedServerRepo =
+            Arc::new(RwLock::new(Box::new(server_repository)));
 
         let server = Server {
             addresses: vec![String::from("0.0.0.0")],
@@ -159,12 +170,16 @@ mod test {
 
         let mut priv_msg = bnfparser::parse("PASS micontra".to_string()).unwrap();
         assert_eq!(
-            priv_msg.set_connection(connection_id)
-                .execute(Arc::new(Mutex::new(server)),
-                         connection_repository,
-                         client_repository.clone(),
-                         channel_repository.clone(),
-                         server_repository).unwrap(),
+            priv_msg
+                .set_connection(connection_id)
+                .execute(
+                    Arc::new(Mutex::new(server)),
+                    connection_repository,
+                    client_repository.clone(),
+                    channel_repository.clone(),
+                    server_repository
+                )
+                .unwrap(),
             vec![cr::err_alreadyregistred()]
         );
     }

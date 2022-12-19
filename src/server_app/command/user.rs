@@ -64,29 +64,35 @@ impl CommandType for User {
                     connection.con_type = ConnectionType::User;
                 }
 
-                (Ok(vec![result]), 
-                bnfgenerator::user_msg(
-                    &connection.con_name.clone().unwrap(), 
-                    &self.username,
-                    &self.hostname,
-                    &self.servername, 
-                    &self.realname))   
+                (
+                    Ok(vec![result]),
+                    bnfgenerator::user_msg(
+                        &connection.con_name.clone().unwrap(),
+                        &self.username,
+                        &self.hostname,
+                        &self.servername,
+                        &self.realname,
+                    ),
+                )
             }
             ConnectionType::Server => {
                 //Si me lo manda un server wasu wasol (Por ahora le dejamos eso)
                 let client_nickname = self.prefix.clone().unwrap();
                 println!("###########################################################");
-                println!("New user: {} {} {} {} {}:", client_nickname, self.username, self.hostname, self.servername, self.realname);
+                println!(
+                    "New user: {} {} {} {} {}:",
+                    client_nickname, self.username, self.hostname, self.servername, self.realname
+                );
                 println!("###########################################################");
-                
-                let mut client_r_lock = client_repository.write()
+
+                let mut client_r_lock = client_repository
+                    .write()
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-                
-                match client_r_lock.get_client_by_nickname(client_nickname.clone()){
-                    Ok(_) => {
-                        return Ok(vec![cr::err_nickcollision(client_nickname)])},
+
+                match client_r_lock.get_client_by_nickname(client_nickname.clone()) {
+                    Ok(_) => return Ok(vec![cr::err_nickcollision(client_nickname)]),
                     Err(_) => {
-                        let new_dummy_client = ClientInfo{
+                        let new_dummy_client = ClientInfo {
                             filepath: "file/remote-clients.csv".to_string(),
                             username: Some(self.username.clone()),
                             hostname: Some(self.hostname.clone()),
@@ -105,37 +111,44 @@ impl CommandType for User {
                             quit_msg: None,
                             invisible: false,
                         };
-                        
+
                         client_r_lock.add_client(new_dummy_client);
-                        (Ok(vec![cr::ok()]),
+                        (
+                            Ok(vec![cr::ok()]),
                             bnfgenerator::user_msg(
-                                &client_nickname, 
+                                &client_nickname,
                                 &self.username,
                                 &self.hostname,
-                                &self.servername, 
-                                &self.realname))
+                                &self.servername,
+                                &self.realname,
+                            ),
+                        )
                     }
                 }
             }
             ConnectionType::User => {
                 //Si un user ya logeado me manda un user le digo que ya se registro
-                return Ok(vec![cr::err_alreadyregistred()])
+                return Ok(vec![cr::err_alreadyregistred()]);
             }
         };
 
         //Broadcast to other servers
         let server_r_lock = _server_repository
-        .read()
-        .map_err(|err| -> BE{BE::new(err, "Poisoned Server Repository")})?;
-        
-        for server in server_r_lock.as_iter(){
+            .read()
+            .map_err(|err| -> BE { BE::new(err, "Poisoned Server Repository") })?;
+
+        for server in server_r_lock.as_iter() {
             //Dont send it back to the same server
-            if server.server_name == connection.con_name.clone().unwrap(){
+            if server.server_name == connection.con_name.clone().unwrap() {
                 continue;
-            }            
-            let sender = server.sender_client.lock()
-            .map_err(|err| -> BE{BE::new(err, "Poisoned Server Sender")})?;
-            sender.send(ServerResponse::Message(broadcast_msg.clone())).map_err(|err| -> BE{ BE::new(err, "Couldn't send to server via channel")})?;
+            }
+            let sender = server
+                .sender_client
+                .lock()
+                .map_err(|err| -> BE { BE::new(err, "Poisoned Server Sender") })?;
+            sender
+                .send(ServerResponse::Message(broadcast_msg.clone()))
+                .map_err(|err| -> BE { BE::new(err, "Couldn't send to server via channel") })?;
         }
         //println!("result: {:?}", result);
         result
@@ -151,107 +164,143 @@ impl CommandType for User {
 }
 
 #[cfg(test)]
-mod test{
-    use std::sync::{mpsc::{Sender, Receiver}, Mutex, Arc};
-    use crate::command_result::{self as cr};  
-    use crate::server_app::{test_utils::*, client_handler::ServerResponse, connection_info::{ConnectionInfo, ConnectionType}, utils::bnfparser}; 
-   #[test]
-   fn user_works_if_sent_by_user(){
-        let (server_b, 
-            _mock_sv_a, 
-            _mock_sv_c, 
-            _client1, 
+mod test {
+    use crate::command_result::{self as cr};
+    use crate::server_app::{
+        client_handler::ServerResponse,
+        connection_info::{ConnectionInfo, ConnectionType},
+        test_utils::*,
+        utils::bnfparser,
+    };
+    use std::sync::{
+        mpsc::{Receiver, Sender},
+        Arc, Mutex,
+    };
+    #[test]
+    fn user_works_if_sent_by_user() {
+        let (
+            server_b,
+            _mock_sv_a,
+            _mock_sv_c,
+            _client1,
             client_repository_b,
-            channel_repository_b, 
-            server_repository_b, 
-            connection_repository_b)= init();
-        
-            let (sender, _receiver): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
-            let s = Arc::new(Mutex::new(sender)); 
+            channel_repository_b,
+            server_repository_b,
+            connection_repository_b,
+        ) = init();
 
-            let conn_id = connection_repository_b.write().unwrap()
-                .add_connection(ConnectionInfo{
+        let (sender, _receiver): (Sender<ServerResponse>, Receiver<ServerResponse>) =
+            std::sync::mpsc::channel();
+        let s = Arc::new(Mutex::new(sender));
+
+        let conn_id = connection_repository_b
+            .write()
+            .unwrap()
+            .add_connection(ConnectionInfo {
+                sender_client: s,
+                con_type: ConnectionType::NotLogged,
+                con_name: Some("usernew".to_string()),
+                con_pass: Some("pass".to_string()),
+            });
+        let mut user_msg = bnfparser::parse("USER u1 u2 u3 :rn".to_string()).unwrap();
+        assert_eq!(
+            user_msg
+                .set_connection(conn_id)
+                .execute(
+                    server_b,
+                    connection_repository_b,
+                    client_repository_b.clone(),
+                    channel_repository_b.clone(),
+                    server_repository_b
+                )
+                .unwrap(),
+            vec![cr::ok()]
+        );
+    }
+    #[test]
+    fn user_works_if_sent_by_server() {
+        let (
+            server_b,
+            _mock_sv_a,
+            _mock_sv_c,
+            _client1,
+            client_repository_b,
+            channel_repository_b,
+            server_repository_b,
+            connection_repository_b,
+        ) = init();
+
+        let mut user_msg = bnfparser::parse(":usernew USER u1 u2 u3 :rn".to_string()).unwrap();
+        assert_eq!(
+            user_msg
+                .set_connection(_mock_sv_c.con_id)
+                .execute(
+                    server_b,
+                    connection_repository_b,
+                    client_repository_b.clone(),
+                    channel_repository_b.clone(),
+                    server_repository_b
+                )
+                .unwrap(),
+            vec![cr::ok()]
+        );
+    }
+    #[test]
+    fn user_broadcast() {
+        let (
+            server_b,
+            _mock_sv_a,
+            _mock_sv_c,
+            _client1,
+            client_repository_b,
+            channel_repository_b,
+            server_repository_b,
+            connection_repository_b,
+        ) = init();
+
+        let (sender, _receiver): (Sender<ServerResponse>, Receiver<ServerResponse>) =
+            std::sync::mpsc::channel();
+        let s = Arc::new(Mutex::new(sender));
+
+        let connection_c_mock =
+            connection_repository_b
+                .write()
+                .unwrap()
+                .add_connection(ConnectionInfo {
                     sender_client: s,
                     con_type: ConnectionType::NotLogged,
                     con_name: Some("usernew".to_string()),
                     con_pass: Some("pass".to_string()),
                 });
-            let mut user_msg = bnfparser::parse("USER u1 u2 u3 :rn".to_string()).unwrap();    
-            assert_eq!(
-                user_msg.set_connection(conn_id)
-                    .execute(server_b, 
-                            connection_repository_b,  
-                            client_repository_b.clone(),  
-                            channel_repository_b.clone(), 
-                            server_repository_b).unwrap(),
-                vec![cr::ok()]
-            ); 
-   }
-    #[test]
-   fn user_works_if_sent_by_server(){
-        let (server_b, 
-            _mock_sv_a, 
-            _mock_sv_c, 
-            _client1, 
-            client_repository_b,
-            channel_repository_b, 
-            server_repository_b, 
-            connection_repository_b)= init();
-            
-            let mut user_msg = bnfparser::parse(":usernew USER u1 u2 u3 :rn".to_string()).unwrap();    
-            assert_eq!(
-                user_msg.set_connection(_mock_sv_c.con_id)
-                    .execute(server_b, 
-                            connection_repository_b,  
-                            client_repository_b.clone(),  
-                            channel_repository_b.clone(), 
-                            server_repository_b).unwrap(),
-                vec![cr::ok()]
-            ); 
-   }
-    #[test]
-    fn user_broadcast(){
-            let (server_b, 
-                _mock_sv_a, 
-                _mock_sv_c, 
-                _client1, 
-                client_repository_b,
-                channel_repository_b, 
-                server_repository_b, 
-                connection_repository_b)= init();
-            
-                let (sender, _receiver): (Sender<ServerResponse>, Receiver<ServerResponse>) = std::sync::mpsc::channel();
-                let s = Arc::new(Mutex::new(sender)); 
+        let mut user_msg = bnfparser::parse("USER u1 u2 u3 :rn".to_string()).unwrap();
+        user_msg
+            .set_connection(connection_c_mock)
+            .execute(
+                server_b,
+                connection_repository_b,
+                client_repository_b.clone(),
+                channel_repository_b.clone(),
+                server_repository_b,
+            )
+            .unwrap();
 
-                let connection_c_mock = connection_repository_b.write().unwrap()
-                    .add_connection(ConnectionInfo{
-                        sender_client: s,
-                        con_type: ConnectionType::NotLogged,
-                        con_name: Some("usernew".to_string()),
-                        con_pass: Some("pass".to_string()),
-                    });
-                let mut user_msg = bnfparser::parse("USER u1 u2 u3 :rn".to_string()).unwrap();    
-                user_msg.set_connection(connection_c_mock)
-                    .execute(server_b, 
-                            connection_repository_b,  
-                            client_repository_b.clone(),  
-                            channel_repository_b.clone(), 
-                            server_repository_b).unwrap(); 
+        let recv_by_a = _mock_sv_a.receiver.recv().unwrap();
+        assert_eq!(
+            ServerResponse::Message(":usernew USER u1 u2 u3 :rn\n".to_string()),
+            recv_by_a,
+        );
 
-                let recv_by_a = _mock_sv_a.receiver.recv().unwrap();
-                assert_eq!(
-                    ServerResponse::Message(":usernew USER u1 u2 u3 :rn\n".to_string()),
-                    recv_by_a,
-                );
+        let recv_by_c = _mock_sv_c.receiver.recv().unwrap();
+        assert_eq!(
+            ServerResponse::Message(":usernew USER u1 u2 u3 :rn\n".to_string()),
+            recv_by_c,
+        );
 
-                let recv_by_c = _mock_sv_c.receiver.recv().unwrap();
-                assert_eq!(
-                    ServerResponse::Message(":usernew USER u1 u2 u3 :rn\n".to_string()),
-                    recv_by_c,
-                );
-
-                assert!(client_repository_b.read().unwrap().get_client_by_nickname("usernew".to_string()).unwrap().is_valid());
-
-
+        assert!(client_repository_b
+            .read()
+            .unwrap()
+            .get_client_by_nickname("usernew".to_string())
+            .unwrap()
+            .is_valid());
     }
 }
