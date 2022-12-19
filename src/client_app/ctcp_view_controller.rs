@@ -1,3 +1,4 @@
+//! Controller in charge of triggering events related to a CTCP connection
 use std::net::TcpStream;
 use gtk::glib;
 use crate::client_app::events::Event;
