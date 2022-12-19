@@ -12,7 +12,6 @@ use std::process::Command;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
-use std::time::Duration;
 use std::{env, thread};
 use crate::client_app::ctcp_connection::CtcpConnection;
 use crate::client_app::ctcp_view_controller::CtcpViewController;

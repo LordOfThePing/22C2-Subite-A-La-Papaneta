@@ -1,7 +1,5 @@
 use std::vec::IntoIter;
 
-use gtk::builders::CellRendererTextBuilder;
-
 use crate::server_app::{
     biblical_error::{BiblicalError, BiblicalError as BE, CustomError},
     client_info::ClientInfo,

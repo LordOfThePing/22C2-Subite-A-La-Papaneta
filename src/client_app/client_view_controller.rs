@@ -206,7 +206,7 @@ impl Observer for ClientViewController {
                         if privmsg_parse[1].starts_with(&(" ".to_owned() + &c)) && privmsg_parse[1].ends_with(&c) {
                             // <user> :{}DCC CHAT chat ip port{}
                             let mut tkns = utils::tokenizer(privmsg_parse[1].clone(), ' ');
-                            if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC CHAT chat ")) {
+                            if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "DCC CHAT chat ")) {
                                 tkns[4].pop();
                                 match self.pipe.send(Event::MessageToStartDCCChat(
                                                                 privmsg_parse[0].clone(), 
@@ -218,7 +218,7 @@ impl Observer for ClientViewController {
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
 
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC SEND ")) {
+                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "DCC SEND ")) {
                                 match self.pipe.send(Event::MessageToStartDCCSend(
                                                                 privmsg_parse[0].clone(), 
                                                                 tkns[2].clone(),
@@ -230,19 +230,19 @@ impl Observer for ClientViewController {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"REJECT CTC CHAT")){
+                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "REJECT CTC CHAT")){
                                 println!("CTC Rejected by Receiving party");
                                 match self.pipe.send(Event::CTCConnectionRejected(privmsg_parse[0].clone())){
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"ACCEPT CTC CHAT")){
+                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "ACCEPT CTC CHAT")){
                                 println!("CTC Accepted by Receiving party");
                                 match self.pipe.send(Event::CTCConnectionAccepted(privmsg_parse[0].clone())){
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"ACCEPT DCC SEND")){
+                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "ACCEPT DCC SEND")){
                                 println!("DCC Send Accepted by Receiving party");
                                 match self.pipe.send(Event::DCCSendConnectionAccepted(
                                         privmsg_parse[0].clone(),
@@ -252,13 +252,13 @@ impl Observer for ClientViewController {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"REJECT DCC SEND")){
+                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "REJECT DCC SEND")){
                                 println!("DCC Send Accepted by Receiving party");
                                 match self.pipe.send(Event::DCCSendConnectionRejected(privmsg_parse[0].clone())){
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC RESUME")){
+                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "DCC RESUME")){
                                 println!("DCC Resumed Requested by Receiving party");
                                 tkns[4].pop();
                                 let offset = tkns[4].parse::<usize>().unwrap();
@@ -270,10 +270,9 @@ impl Observer for ClientViewController {
                                     Ok(()) => println!("Mensaje enviado al pipe"),
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
-                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC ACCEPT")){
+                            } else if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + "DCC ACCEPT")){
                                 println!("DCC Resume Confirmed by Sending party");
                                 tkns[4].pop();
-                                let offset = tkns[4].parse::<usize>().unwrap(); 
                                 match self.pipe.send(Event::DCCResumeAccepted(
                                         privmsg_parse[0].clone(),
                                         tkns[2].clone())){

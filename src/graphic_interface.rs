@@ -1,13 +1,11 @@
-use gtk::ffi::{gtk_about_dialog_new, gtk_window_set_modal, GTK_RESPONSE_REJECT, GTK_RESPONSE_ACCEPT, gtk_dialog_get_action_area, GTK_ALIGN_CENTER};
 use gtk::glib::Sender;
-use gtk::{prelude::*, gdk, Notebook, ScrolledWindow, Dialog};
+use gtk::{prelude::*, gdk, Dialog};
 use gtk::{
     glib, Application, ApplicationWindow, Builder, Button, ButtonsType, DialogFlags, Entry,
     InputPurpose, Label, ListBox, Menu, MenuItem, MessageDialog, MessageType, Orientation,
     SelectionMode, TextView,
 };
 use std::collections::HashMap;
-use std::future::Pending;
 use std::sync::mpsc::{Receiver};
 use std::sync::{Arc, Mutex, mpsc};
 use tp_papaneta::client_app::client;
@@ -18,7 +16,6 @@ use tp_papaneta::server_app::utils::tokenizer;
 
 
 pub struct FileToReceive{
-    sender_nickname: String,
     sender_ip: String,
     port: String,
     filename: String,
@@ -259,20 +256,15 @@ fn on_activate(app: &Application) {
     let list_box_ctcp: ListBox = builder
         .object("listctcp")
         .expect("Couldn't get listcanales");
-    let notebook: Notebook = builder.object("notebook").expect("Couldn't get notebook");
-    let tab1: ScrolledWindow = builder.object("channel-container").expect("Couldn't get cc");
-    let tab2: ScrolledWindow = builder.object("ctcp-container").expect("Couldn't get ctcp");
 
     let label = gtk::Label::new(Some("Canales"));
     let tab = gtk::Box::new(Orientation::Horizontal, 0);
     tab.pack_start(&label, false, false, 0);
     tab.show_all();
-    let index = notebook.append_page(&tab1, Some(&tab));
     let label = gtk::Label::new(Some("CTCP"));
     let tab = gtk::Box::new(Orientation::Horizontal, 0);
     tab.pack_start(&label, false, false, 0);
     tab.show_all();
-    let index = notebook.append_page(&tab2, Some(&tab));
 
     chat_box.hide();
     main_box.add(&chat_box);
@@ -824,7 +816,6 @@ fn on_activate(app: &Application) {
                             if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                             filesize.pop();
                             let file_info = FileToReceive{
-                                sender_nickname: user.clone(),
                                 sender_ip: ip.clone(),
                                 port: port.clone(),
                                 filename,
@@ -835,13 +826,13 @@ fn on_activate(app: &Application) {
                         } else {
                             filesize.pop();
                             connect_to_ctcp_send_wrapper(user, &ip, &port, 
-                                pipe_aux.clone(), &mut client, filename, filesize, None);
+                                pipe_aux.clone(), &mut client, (filename, filesize), None);
                         }
                     //El archivo todavía no existe
                     } else {
                         filesize.pop();
                         connect_to_ctcp_send_wrapper(user, &ip, &port, 
-                            pipe_aux.clone(), &mut client, filename, filesize, None);
+                            pipe_aux.clone(), &mut client, (filename, filesize), None);
                     }
                 //Rechaza la transferencia
                 } else {
@@ -854,7 +845,7 @@ fn on_activate(app: &Application) {
                 if let Some(file_data) = pending_files.remove(&user){
                     if filename == file_data.filename{
                         connect_to_ctcp_send_wrapper(user, &file_data.sender_ip, &file_data.port, 
-                            pipe_aux.clone(), &mut client, filename, file_data.filesize.to_string(), file_data.offset);
+                            pipe_aux.clone(), &mut client, (filename, file_data.filesize.to_string()), file_data.offset);
                     }
                 }
             },
@@ -883,7 +874,7 @@ fn on_activate(app: &Application) {
                 currctcp = ctcp_name.clone();
                 currchannel = String::from("");
                 let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
-                let vec = client.get_log_from_ctcp(ctcp_name.clone()).unwrap();
+                let vec = client.get_log_from_ctcp(ctcp_name).unwrap();
                 let mut text: String = String::new();
                 for message in vec {
                     text = format!("{} \n {}", text, message);
@@ -963,14 +954,15 @@ fn on_activate(app: &Application) {
 
 fn connect_to_ctcp_send_wrapper(nickname: String, ip: &str, port: &str, 
     pipe: Sender<Event>, client: &mut client::Client,
-    filename: String, filesize: String, resume_offset: Option<usize>){
+    file_name_and_size: (String, String), resume_offset: Option<usize>){
     let address = format!("{}:{}", ip, port);
     let ctcp = CtcpViewController::new(pipe);
     if resume_offset.is_none(){
         let msg = format!("PRIVMSG {nickname} :{}ACCEPT DCC SEND{}", 1 as char, 1 as char);
         if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
     }
-    client.connect_to_ctcp_send(nickname, address, filename, filesize, Arc::new(Mutex::new(ctcp)), resume_offset);
+    client.connect_to_ctcp_send(nickname, address, file_name_and_size.0, 
+        file_name_and_size.1, Arc::new(Mutex::new(ctcp)), resume_offset);
 }
 
 fn create_channel_button(channel: String, pipe: glib::Sender<Event>) -> gtk::MenuButton {
@@ -1037,7 +1029,6 @@ fn create_ctcp_dcc_button(pipe: glib::Sender<Event>) -> gtk::MenuButton {
             .send(Event::UiCTCPButtonClicked)
             .unwrap();
     });
-    let pipe_aux2 = pipe.clone();
     let pipe_aux2 = pipe;
     file.connect_activate(move |_| {
         pipe_aux2
@@ -1078,7 +1069,7 @@ fn create_ctcp_button(ctcp_conn_name: String, pipe: glib::Sender<Event>) -> gtk:
             .unwrap();
     });
 
-    let aux = ctcp_conn_name.clone();
+    let aux = ctcp_conn_name;
     let pipe_aux2 = pipe;
     close.connect_activate(move |_| {
         pipe_aux2
