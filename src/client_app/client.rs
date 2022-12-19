@@ -281,46 +281,47 @@ impl Client {
         wrapped_observer: Arc<Mutex<CtcpViewController>>,
     ) {
         println!("Conectandose a {address}");
-        let socket = TcpStream::connect(&address).unwrap();
-        let new_ctcp = CtcpConnection::new(
-            user.clone(),
-            Arc::new(Mutex::new(socket.try_clone().unwrap())),
-        );
-        self.ctcp_connections.push(new_ctcp);
-        let mut observer = wrapped_observer.lock().unwrap();
-        observer.start_ctcp_conn(user.clone());
-        drop(observer);
-        let socket_aux = socket;
-        let _handle = thread::spawn(move || {
-            //Tener una pipe para comunicarse con main context
-            let reader = BufReader::new(socket_aux);
-            let lines = reader.lines();
-            // iteramos las lineas que recibimos de nuestro cliente
-            for line in lines {
-                match line {
-                    Ok(line) => {
-                        println!("Recibido del usuario x ctcp{}: {:?}", user.clone(), line);
-                        let l: u8 = 1;
-                        let c = l as char;
-                        let message = format!("{} DCC CLOSE {}", c, c);
-                        let mut observer = wrapped_observer.lock().unwrap();
-                        if line == message {
-                            //Si el cliente ctcp al q tamos conectamos nos pone DCC CLOSE
-                            //Tenemos q avisarle a la interfaz y salir del loop de lectura.
-                            observer.close_message(user.clone());
+        if let Ok(socket) = TcpStream::connect(&address){            
+            let new_ctcp = CtcpConnection::new(
+                user.clone(),
+                Arc::new(Mutex::new(socket.try_clone().unwrap())),
+            );
+            self.ctcp_connections.push(new_ctcp);
+            let mut observer = wrapped_observer.lock().unwrap();
+            observer.start_ctcp_conn(user.clone());
+            drop(observer);
+            let socket_aux = socket;
+            let _handle = thread::spawn(move || {
+                //Tener una pipe para comunicarse con main context
+                let reader = BufReader::new(socket_aux);
+                let lines = reader.lines();
+                // iteramos las lineas que recibimos de nuestro cliente
+                for line in lines {
+                    match line {
+                        Ok(line) => {
+                            println!("Recibido del usuario x ctcp{}: {:?}", user.clone(), line);
+                            let l: u8 = 1;
+                            let c = l as char;
+                            let message = format!("{} DCC CLOSE {}", c, c);
+                            let mut observer = wrapped_observer.lock().unwrap();
+                            if line == message {
+                                //Si el cliente ctcp al q tamos conectamos nos pone DCC CLOSE
+                                //Tenemos q avisarle a la interfaz y salir del loop de lectura.
+                                observer.close_message(user.clone());
+                                break;
+                            }
+                            observer.on_notify(line.clone(), user.clone());
+                        }
+                        Err(e) => {
+                            println!("Se corto la conexion: {:?}", e);
+                            let mut observer = wrapped_observer.lock().unwrap();
+                            observer.on_notify("ERROR EN LA CONEXION".to_string(), user.clone());
                             break;
                         }
-                        observer.on_notify(line.clone(), user.clone());
-                    }
-                    Err(e) => {
-                        println!("Se corto la conexion: {:?}", e);
-                        let mut observer = wrapped_observer.lock().unwrap();
-                        observer.on_notify("ERROR EN LA CONEXION".to_string(), user.clone());
-                        break;
                     }
                 }
-            }
-        });
+            });
+        }
     }
 
     pub fn connect_to_ctcp_send(
@@ -356,7 +357,11 @@ impl Client {
                         }
                         Some(offset) => {
                             //se hace resume
-                            file = OpenOptions::new().append(true).open(&filename).unwrap();
+                            file = match OpenOptions::new().append(true).open(&filename){
+                                Ok(f) => f,
+                                Err(_) => return,
+                            };
+                            
                             if offset < filesize {
                                 total_bytes_to_read = filesize - offset;
                             } else {
