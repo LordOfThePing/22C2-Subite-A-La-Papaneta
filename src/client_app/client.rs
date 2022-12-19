@@ -308,7 +308,6 @@ impl Client {
         println!("Conectandose a {address}");
         let mut socket = TcpStream::connect(&address).unwrap();
         println!("{:?}", filesize);
-        filesize.pop();
         let filesize = filesize.parse::<usize>().unwrap();
         //observer.event_start_ctcp_conn(user.clone());
         //drop(observer);
@@ -330,13 +329,15 @@ impl Client {
                 },
                 Some(offset) => {  //se hace resume
                     file = OpenOptions::new().append(true).open(&filename).unwrap();
+                    println!("frodo{:?}", offset);
                     if offset < filesize{
                         total_bytes_to_read = filesize - offset;
                     } else {
                         total_bytes_to_read = 0;
-                    }
+                    };
                 }
             }
+            println!("fruu{:?}", total_bytes_to_read);
 
             let mut bytes_already_read = 0;
             let mut contador: u64 = 0;
@@ -346,6 +347,7 @@ impl Client {
                 } else {
                     1024
                 };
+                println!("{:?} {:?} {:?} {:?}", filesize, total_bytes_to_read, bytes_already_read, bytes_to_read);
 
                 let mut buf = vec![0u8; bytes_to_read];
                 match socket.read(&mut buf){

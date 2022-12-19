@@ -837,12 +837,14 @@ fn on_activate(app: &Application) {
                             pending_files.insert(user, file_info);
                         } else {
                             println!("NIIII HAHOOO");
+                            filesize.pop();
                             connect_to_ctcp_send_wrapper(user, &ip, &port, 
                                 pipe_aux.clone(), &mut client, filename, filesize, None);
                         }
                     //El archivo todavía no existe
                     } else {
                         println!("ZAAAI JIAAAN");
+                        filesize.pop();
                         connect_to_ctcp_send_wrapper(user, &ip, &port, 
                             pipe_aux.clone(), &mut client, filename, filesize, None);
                     }
