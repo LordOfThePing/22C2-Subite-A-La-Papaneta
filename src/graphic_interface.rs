@@ -151,7 +151,6 @@ fn ctc_answer_popup(has_accepted: bool, nickname: &str){
     vbox.set_margin(40);
     vbox.set_halign(gtk::Align::Center);
     vbox.add(&label);
-    vbox.show();
     for widget in dialog.children() {
         let p = widget.downcast::<gtk::Box>().unwrap();
         p.add(&vbox);
@@ -167,6 +166,7 @@ fn ctc_answer_popup(has_accepted: bool, nickname: &str){
 }
 
 fn dcc_send_answer_popup(has_accepted: bool, nickname: &str){
+    println!("Abrazo de jabali");
     let dialog = Dialog::new();
     dialog.set_width_request(300);
     dialog.set_height_request(30);
@@ -184,12 +184,11 @@ fn dcc_send_answer_popup(has_accepted: bool, nickname: &str){
     vbox.set_margin(40);
     vbox.set_halign(gtk::Align::Center);
     vbox.add(&label);
-    vbox.show();
     for widget in dialog.children() {
         let p = widget.downcast::<gtk::Box>().unwrap();
         p.add(&vbox);
     }
-    dialog.show_all();
+    vbox.show_all();
     dialog.set_title(&title);
     // dialog.add(&label);
     GtkWindowExt::set_modal(&dialog, true);
@@ -750,7 +749,6 @@ fn on_activate(app: &Application) {
                 }
             },
             Event::DCCSendConnectionAccepted(nickname, filename, port, resume_offset) => {
-                dcc_send_answer_popup(true, &nickname);
                 if let Some(off) = resume_offset{
                     println!("CONFIRMANDO LA PICADITA");
                     let msg = format!("PRIVMSG {nickname} :{}DCC ACCEPT {} {} {off}{}", 
@@ -769,6 +767,7 @@ fn on_activate(app: &Application) {
                     },
                     None => {println!("Sender not found for user {nickname}");}
                 }
+                dcc_send_answer_popup(true, &nickname);
             },
             Event::DCCSendConnectionRejected(nickname) => {
                 dcc_send_answer_popup(false, &nickname);
@@ -803,17 +802,18 @@ fn on_activate(app: &Application) {
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 }
             }, 
-            Event::MessageToStartDCCSend(user, filename, ip, port, filesize) => {
+            Event::MessageToStartDCCSend(user, filename, ip, port, mut filesize) => {
                 //Acepta la transferencia
                 if ctc_file_request_popup(&user, &filename, &ip, &port) {
                     //Si el archivo ya existe
                     if let Ok(metadata) = std::fs::metadata(&filename){
-                        if false{ //ctc_file_resume_popup()
+                        if true{ //ctc_file_resume_popup()
                             let msg = format!("PRIVMSG {user} :{}DCC RESUME {filename} {port} {}{}", 
                                 1 as char, 
                                 metadata.len(),
                                 1 as char);
                             if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
+                            // filesize.pop();
                             let file_info = FileToReceive{
                                 sender_nickname: user.clone(),
                                 sender_ip: ip.clone(),
@@ -824,35 +824,19 @@ fn on_activate(app: &Application) {
                             };
                             pending_files.insert(user, file_info);
                         } else {
-                            // let file_info = FileToReceive{
-                            //     sender_nickname: user.clone(),
-                            //     sender_ip: ip.clone(),
-                            //     port: port.clone(),
-                            //     filename: filename.clone(),
-                            //     filesize: filesize.parse::<usize>().unwrap(),
-                            //     offset: None,
-                            // };
-                            // pending_files.insert(user.clone(), file_info);
+                            println!("NIIII HAHOOO");
                             connect_to_ctcp_send_wrapper(user, &ip, &port, 
                                 pipe_aux.clone(), &mut client, filename, filesize, None);
                         }
                     //El archivo todavía no existe
                     } else {
-                        // let file_info = FileToReceive{
-                        //     sender_nickname: user.clone(),
-                        //     sender_ip: ip.clone(),
-                        //     port: port.clone(),
-                        //     filename: filename.clone(),
-                        //     filesize: filesize.parse::<usize>().unwrap(),
-                        //     offset: None,
-                        // };
-                        // pending_files.insert(user.clone(), file_info);
+                        println!("ZAAAI JIAAAN");
                         connect_to_ctcp_send_wrapper(user, &ip, &port, 
                             pipe_aux.clone(), &mut client, filename, filesize, None);
                     }
                 //Rechaza la transferencia
                 } else {
-                    let msg = format!("PRIVMSG {user} :{}DCC SEND{}", 1 as char, 1 as char);
+                    let msg = format!("PRIVMSG {user} :{}REJECT DCC SEND{}", 1 as char, 1 as char);
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 }
             },
@@ -977,8 +961,10 @@ fn connect_to_ctcp_send_wrapper(nickname: String, ip: &str, port: &str,
     filename: String, filesize: String, resume_offset: Option<usize>){
     let address = format!("{}:{}", ip, port);
     let ctcp = CtcpViewController::new(pipe);
-    let msg = format!("PRIVMSG {nickname} :{}ACCEPT DCC SEND{}", 1 as char, 1 as char);
-    if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
+    if resume_offset.is_none(){
+        let msg = format!("PRIVMSG {nickname} :{}ACCEPT DCC SEND{}", 1 as char, 1 as char);
+        if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
+    }
     client.connect_to_ctcp_send(nickname, address, filename, filesize, Arc::new(Mutex::new(ctcp)), resume_offset);
 }
 

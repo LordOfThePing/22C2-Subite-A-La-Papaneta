@@ -3,7 +3,7 @@ use super::client_view_controller::ClientViewController;
 use super::observer::Observer;
 use crate::client_app::channel::Channel;
 use crate::command_result as cr;
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::io::{Write, Read, Seek, SeekFrom};
 use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
@@ -309,27 +309,28 @@ impl Client {
         println!("Conectandose a {address}");
         let mut socket = TcpStream::connect(&address).unwrap();
         println!("{:?}", filesize);
-        filesize.pop();
         let filesize = filesize.parse::<usize>().unwrap();
         //observer.event_start_ctcp_conn(user.clone());
         //drop(observer);
 
 
         let _handle = thread::spawn(move || {
-            let mut file = File::create(&filename).unwrap();
+            let mut file;
 
-            let offset;
             let total_bytes_to_read;
             /* "resume_offset" llega como param segun se haga resume o no*/
             match resume_offset  {
                 None => {  //no se hace resume
-                    offset = 0;
                     total_bytes_to_read = filesize;
+                    file = OpenOptions::new()
+                        .read(true)
+                        .write(true)
+                        .create(true)
+                        .open(&filename).unwrap();
                 },
-                Some(n) => {  //se hace resume
-                    file.seek(SeekFrom::End(0));
-                    offset = n;
-                    total_bytes_to_read = filesize - (n as usize);
+                Some(offset) => {  //se hace resume
+                    file = OpenOptions::new().append(true).open(&filename).unwrap();
+                    total_bytes_to_read = filesize - offset;
                 }
             }
 
