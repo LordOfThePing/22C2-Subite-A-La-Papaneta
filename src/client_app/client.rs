@@ -308,7 +308,6 @@ impl Client {
         resume_offset: Option<usize>){
         match TcpStream::connect(&address){
             Ok(mut socket) => {
-                println!("{:?}", filesize);
                 let filesize = filesize.parse::<usize>().unwrap();
                 //observer.event_start_ctcp_conn(user.clone());
                 //drop(observer);
@@ -330,7 +329,6 @@ impl Client {
                         },
                         Some(offset) => {  //se hace resume
                             file = OpenOptions::new().append(true).open(&filename).unwrap();
-                            println!("frodo{:?}", offset);
                             if offset < filesize{
                                 total_bytes_to_read = filesize - offset;
                             } else {
@@ -338,7 +336,6 @@ impl Client {
                             };
                         }
                     }
-                    println!("fruu{:?}", total_bytes_to_read);
         
                     let mut bytes_already_read = 0;
                     let mut contador: u64 = 0;
@@ -348,12 +345,10 @@ impl Client {
                         } else {
                             1024
                         };
-                        println!("{:?} {:?} {:?} {:?}", filesize, total_bytes_to_read, bytes_already_read, bytes_to_read);
         
                         let mut buf = vec![0u8; bytes_to_read];
                         match socket.read(&mut buf){
                             Ok(n) => {
-                                println!("{:?}", buf);
                                 let mut observer = wrapped_observer.lock().unwrap();
                                 observer.acknowledge(user.clone(), n);
                                 contador+=1;
@@ -367,7 +362,6 @@ impl Client {
                         }
         
                     }
-                    println!("El aire se espesa y se corta con gillette");
                 });
             },
             Err(_) => println!("Error de conexión, verifique que los puertos estén abiertos"),
@@ -408,7 +402,6 @@ impl Client {
         self.ctcp_connections.push(new_ctcp);
     }
     pub fn close_ctcp_connection(&mut self, user: String){
-        println!("DALEEE");
         let l : u8 = 1;
         let c = l as char;
         let message = format!("{} DCC CLOSE {}",c,c);
@@ -462,7 +455,6 @@ impl Client {
                 if let Ok(answer_received) = answer_receiver.recv(){
                     match answer_received{
                         DCCAnswerType::ACCEPTED(resume_offset) => {
-                            println!("SALIENDO LA PICADITA hacia Av del Libertador {:?}", resume_offset);
                             //Tener una pipe para comunicarse con main context
                             if let Ok((mut new_stream, _address)) = listener.accept(){
                                 println!("Socket Abierto");
@@ -529,17 +521,12 @@ impl Client {
                                         }
                                     }
                                 };
-    
-    
-                                println!("Soy peligroso como una piraña en el bidet");
-    
                             } else {
                                 println!("No se pudo abrir el socket"); 
                             }
                         },
     
                         DCCAnswerType::REJECTED => {
-                            println!("CANCELADA LA PICADITA");
                         }
                     }
                 }

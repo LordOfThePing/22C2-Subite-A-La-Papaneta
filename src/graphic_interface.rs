@@ -177,7 +177,6 @@ fn ctc_answer_popup(has_accepted: bool, nickname: &str){
 }
 
 fn dcc_send_answer_popup(has_accepted: bool, nickname: &str){
-    println!("Abrazo de jabali");
     let dialog = Dialog::new();
     dialog.set_width_request(300);
     dialog.set_height_request(30);
@@ -761,7 +760,6 @@ fn on_activate(app: &Application) {
             },
             Event::DCCSendConnectionAccepted(nickname, filename, port, resume_offset) => {
                 if let Some(off) = resume_offset{
-                    println!("CONFIRMANDO LA PICADITA");
                     let msg = format!("PRIVMSG {nickname} :{}DCC ACCEPT {} {} {off}{}", 
                         1 as char,
                         filename.unwrap(),
@@ -771,7 +769,6 @@ fn on_activate(app: &Application) {
                 }
                 match dcc_answer_sender_hmap.remove(&nickname){
                     Some(sender) => {
-                        println!("DESPACHANDO LA PICADITA");
                         if sender.send(client::DCCAnswerType::ACCEPTED(resume_offset)).is_err(){
                             println!("Channel error in event: DCCSendConnectionAccepted");
                         };
@@ -836,14 +833,12 @@ fn on_activate(app: &Application) {
                             };
                             pending_files.insert(user, file_info);
                         } else {
-                            println!("NIIII HAHOOO");
                             filesize.pop();
                             connect_to_ctcp_send_wrapper(user, &ip, &port, 
                                 pipe_aux.clone(), &mut client, filename, filesize, None);
                         }
                     //El archivo todavía no existe
                     } else {
-                        println!("ZAAAI JIAAAN");
                         filesize.pop();
                         connect_to_ctcp_send_wrapper(user, &ip, &port, 
                             pipe_aux.clone(), &mut client, filename, filesize, None);
@@ -972,7 +967,6 @@ fn connect_to_ctcp_send_wrapper(nickname: String, ip: &str, port: &str,
     let address = format!("{}:{}", ip, port);
     let ctcp = CtcpViewController::new(pipe);
     if resume_offset.is_none(){
-        println!("SALUDOS MESSI");
         let msg = format!("PRIVMSG {nickname} :{}ACCEPT DCC SEND{}", 1 as char, 1 as char);
         if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
     }
@@ -1087,7 +1081,6 @@ fn create_ctcp_button(ctcp_conn_name: String, pipe: glib::Sender<Event>) -> gtk:
     let aux = ctcp_conn_name.clone();
     let pipe_aux2 = pipe;
     close.connect_activate(move |_| {
-        println!("PEPA Y AGUA PA LA SECA");
         pipe_aux2
             .send(Event::UiCloseCTCPButtonClicked(aux.clone()))
             .unwrap();

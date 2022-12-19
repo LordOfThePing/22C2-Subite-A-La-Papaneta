@@ -189,7 +189,6 @@ impl Observer for ClientViewController {
                 //Si estoy aca significa q llego un mensaje privado, puedo parsear de nuevo para ver de quien es.
                 let privmsg_parse = ClientViewController::parse_privmsg(event.clone());
                 //Parsear y si es DCC CHAT
-                println!("PRIVMSG PARSE{:?}", privmsg_parse);
                 match privmsg_parse.len() {
                     3 => {//User + Msg + Channel
                         match self.pipe.send(Event::MessageFromChannel(
@@ -204,10 +203,8 @@ impl Observer for ClientViewController {
                     2 => { //User + Msg
                         let l : u8 = 1;
                         let c = (l as char).to_string();
-                        println!("CARACTER: {c}"); 
                         if privmsg_parse[1].starts_with(&(" ".to_owned() + &c)) && privmsg_parse[1].ends_with(&c) {
                             // <user> :{}DCC CHAT chat ip port{}
-                            println!("CONDICION CUMPLIDA"); 
                             let mut tkns = utils::tokenizer(privmsg_parse[1].clone(), ' ');
                             if privmsg_parse[1].starts_with(&(" ".to_owned() + &c + &"DCC CHAT chat ")) {
                                 tkns[4].pop();
