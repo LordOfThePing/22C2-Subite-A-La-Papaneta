@@ -937,7 +937,7 @@ fn on_activate(app: &Application) {
                             //Si queremos descargar el archivo de nuevo, borramos el viejo.
                             filesize.pop();
                             let pb = create_download_progress_popup(&window_clone,pipe_aux.clone(),user.clone(),filesize.clone(),
-                                                                    String::from("0"),filename.clone(), format!("{ip}:{port}"));
+                                                                    String::from("0"),filename.clone(), format!("{ip}:{port}"),"Descargando archivo de".to_string());
                             let ctcp_info = CtcpInfo::new(user.clone(), format!("{ip}:{port}"));
                             download_progress.insert(ctcp_info, pb);
                             connect_to_ctcp_send_wrapper(user, &ip, &port,
@@ -947,7 +947,7 @@ fn on_activate(app: &Application) {
                     } else {
                         filesize.pop();
                         let pb = create_download_progress_popup(&window_clone,pipe_aux.clone(),user.clone(),filesize.clone(),
-                                                                String::from("0"),filename.clone(), format!("{ip}:{port}"));
+                                                                String::from("0"),filename.clone(), format!("{ip}:{port}"), "Descargando archivo de".to_string());
                         let ctcp_info = CtcpInfo::new(user.clone(), format!("{ip}:{port}"));
                         download_progress.insert(ctcp_info, pb);
                         connect_to_ctcp_send_wrapper(user, &ip, &port,
@@ -968,7 +968,7 @@ fn on_activate(app: &Application) {
                                                                 user.clone(), file_data.filesize.clone().to_string(),
                                                                 file_data.offset.unwrap().to_string(),
                                                                 filename.clone(),
-                                                                format!("{}:{}", file_data.sender_ip, file_data.port));
+                                                                format!("{}:{}", file_data.sender_ip, file_data.port), "Descargando archivo de".to_string());
                         let ctcp_info = CtcpInfo::new(user.clone(), format!("{}:{}", file_data.sender_ip, file_data.port));
                         download_progress.insert(ctcp_info, pb);
                         connect_to_ctcp_send_wrapper(user, &file_data.sender_ip, &file_data.port,
@@ -1150,7 +1150,7 @@ fn on_activate(app: &Application) {
                                                         user.clone(), filesize,
                                                         offset,
                                                         filename,
-                                                        address.clone());
+                                                        address.clone(), "Enviando archivo a".to_string());
                 let ctcp_info = CtcpInfo::new(user.clone(), address);
                 download_progress.insert(ctcp_info, pb);
             }
@@ -1407,7 +1407,7 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
 }
 
 fn create_download_progress_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Event>, user:String,
-                                  filesize:String, offset:String, filename: String, address: String) -> ProgressDialogInfo {
+                                  filesize:String, offset:String, filename: String, address: String, msg: String) -> ProgressDialogInfo {
     let w = MessageDialog::new(
         Some(parent_window),
         DialogFlags::DESTROY_WITH_PARENT,
@@ -1420,7 +1420,7 @@ fn create_download_progress_popup(parent_window: &gtk::ApplicationWindow, pipe_a
     let vbox = gtk::Box::new(Orientation::Horizontal, 0);
     vbox.set_margin(10);
     vbox.set_halign(gtk::Align::End);
-    let text = format!("Descargando archivo {} de usuario {}",user,filename);
+    let text = format!("{} usuario {}:{}",msg,user,filename);
     let label = Label::new(Some(&text));
     vbox.add(&label);
 
