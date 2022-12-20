@@ -85,7 +85,6 @@ impl ClientRepository for ClientVector {
     }
 
     fn remove_by_id(&mut self, id: usize, reason: String) -> Result<(), BiblicalError> {
-        println!("REMOVING BY ID");
         let client = self.get_client_mut_by_id(id)?;
         client.set_quit_msg(reason);
         client.soft_delete();
@@ -100,7 +99,6 @@ impl ClientRepository for ClientVector {
         nickname: String,
         reason: String,
     ) -> Result<(), BiblicalError> {
-        println!("REMOVING BY NICK");
         let mut id: i32 = -1;
 
         for i in 1..(self.clients.len() + 1) {
