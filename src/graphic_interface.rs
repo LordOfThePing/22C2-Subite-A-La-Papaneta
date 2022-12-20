@@ -448,7 +448,7 @@ fn on_activate(app: &Application) {
     });
     let pipe_aux = sender.clone();
     server.connect_clicked(move |_| {
-        //Probably change this shit
+        
         pipe_aux.send(Event::UiServerButtonClicked).unwrap();
     });
     // let pipe_aux = sender.clone();
@@ -1385,7 +1385,7 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
 
     let w_clone = w.clone();
     button.connect_clicked(move |_| {
-        //Probably change this shit
+        
         if uentry.text().len() != 0 && uentry2.text().len() != 0 && uentry3.text().len() != 0 {
             pipe_aux
                 .send(Event::UiStartCTCPWith(
@@ -1533,16 +1533,6 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     vbox5.set_margin_end(10);
     vbox5.set_margin_bottom(10);
     vbox5.add(&checkbutton);
-    // if (resume) {
-    //     let vbox5 = gtk::Box::new(Orientation::Horizontal, 0);
-    //     vbox5.set_halign(gtk::Align::End);
-    //     vbox5.set_margin(10);
-    //     let label5 = Label::new(Some("Archivo: "));
-    //     vbox5.add(&label5);
-    //     let uentry5 = Entry::new();
-    //     vbox5.add(&uentry5);
-    // }
-
     //Button
     let button = Button::new();
     button.set_label("Enviar");
@@ -1556,7 +1546,7 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
 
     let w_clone = w.clone();
     button.connect_clicked(move |_| {
-        //Probably change this shit
+        
         if uentry.text().len() != 0 && uentry2.text().len() != 0 && uentry3.text().len() != 0 {
             pipe_aux
                 .send(Event::UiStartDCCSendWith(
