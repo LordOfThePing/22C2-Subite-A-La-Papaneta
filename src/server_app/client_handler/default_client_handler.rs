@@ -114,7 +114,7 @@ impl DefaultClientHandler {
                         ServerResponse::Result(results) => {
                             for result in results {
                                 //Debug
-                                println!("[OUT {client_id}]: {:?}", result);
+                                println!("[OUT {client_id}]: {}", result);
                                 if result.is_quit() {
                                     //println!("[ServerToClient {client_id}] «Quitting»");
                                     return Ok(());
@@ -128,10 +128,10 @@ impl DefaultClientHandler {
                         }
                         ServerResponse::Message(message) => {
                             //Debug
-                            println!("[OUT {client_id} (MSG)]: {:?}", message);
+                            println!("[OUT {client_id}]: (MSG) {:?}", message);
                             stream_out.write_all(message.as_bytes()).map_err(
                                 |err| -> BiblicalError {
-                                    BiblicalError::new(err, "Error writing MSGon TcpStream (3)")
+                                    BiblicalError::new(err, "Error writing MSG on TcpStream (3)")
                                 },
                             )?;
                         }
