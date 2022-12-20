@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{env, thread};
 
-static DCC_PACKET_SIZE_IN_BYTES: usize = 1024;
+static DCC_PACKET_SIZE_IN_BYTES: usize = 8192;
 
 pub enum DCCAnswerType {
     ACCEPTED(Option<usize>),
