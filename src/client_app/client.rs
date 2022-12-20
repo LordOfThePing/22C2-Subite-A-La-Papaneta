@@ -17,6 +17,8 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{env, thread};
 
+static DCC_PACKET_SIZE_IN_BYTES: usize = 100000;
+
 pub enum DCCAnswerType {
     ACCEPTED(Option<usize>),
     REJECTED,
@@ -384,10 +386,10 @@ impl Client {
                     let mut bytes_already_read = 0;
                     let mut contador: u64 = 0;
                     while bytes_already_read < total_bytes_to_read {
-                        let bytes_to_read = if total_bytes_to_read - bytes_already_read < 1024 {
+                        let bytes_to_read = if total_bytes_to_read - bytes_already_read < DCC_PACKET_SIZE_IN_BYTES {
                             total_bytes_to_read - bytes_already_read
                         } else {
-                            1024
+                            DCC_PACKET_SIZE_IN_BYTES
                         };
                         let mut buf = vec![0u8; bytes_to_read];
                         match socket.read(&mut buf) {
@@ -541,10 +543,10 @@ impl Client {
                                     let mut bytes_already_read = 0;
                                     while bytes_already_read < total_bytes_to_read {
                                         let bytes_to_read =
-                                            if total_bytes_to_read - bytes_already_read < 1024 {
+                                            if total_bytes_to_read - bytes_already_read < DCC_PACKET_SIZE_IN_BYTES {
                                                 total_bytes_to_read - bytes_already_read
                                             } else {
-                                                1024
+                                                DCC_PACKET_SIZE_IN_BYTES
                                             };
 
                                         let mut buf = vec![0u8; bytes_to_read];
