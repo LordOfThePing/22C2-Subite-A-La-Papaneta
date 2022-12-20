@@ -179,7 +179,7 @@ impl PrivMsg {
             .read()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
 
-        match clients.get_client_by_nickname(addressee_nick.clone()) {
+        match clients.get_active_client_by_nickname(addressee_nick.clone()) {
             Err(_) => Ok(cr::err_nosuchnick(addressee_nick)),
             Ok(client) => {
                 if client.get_away_msg().is_none() {

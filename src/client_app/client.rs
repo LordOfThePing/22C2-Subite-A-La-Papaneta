@@ -387,7 +387,10 @@ impl Client {
                                 contador += 1;
                                 println!("{:?}", contador);
                                 println!("{:?}", n.to_string().as_bytes());
-                                file.write_all(&buf).unwrap();
+                                if file.write_all(&buf).is_err(){
+                                    println!("Error en la conexión CTC");
+                                    return;
+                                };
                                 if socket.write_all(n.to_string().as_bytes()).is_err() {};
                                 bytes_already_read += bytes_to_read;
                             }
@@ -520,7 +523,12 @@ impl Client {
 
                                         let mut buf = vec![0u8; bytes_to_read];
                                         match f.read(&mut buf) {
-                                            Ok(_) => new_stream.write_all(&buf).unwrap(),
+                                            Ok(_) => {
+                                                if new_stream.write_all(&buf).is_err(){
+                                                    println!("Error en la conexión DCC");
+                                                    return;
+                                                }
+                                            },
                                             Err(_) => {
                                                 println!("Error while reading file");
                                                 break;
