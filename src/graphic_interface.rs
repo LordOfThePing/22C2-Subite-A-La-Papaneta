@@ -825,13 +825,17 @@ fn on_activate(app: &Application) {
             Event::UiStartCTCPWith(user, ip, port) => {
                 let l : u8 = 1;
                 let c = l as char;
-                //Validar si existe.
-                let ctcp = CtcpViewController::new(pipe_aux.clone());
-                let (sender, receiver): (mpsc::Sender<bool>, Receiver<bool>)  = mpsc::channel();
-                boolean_sender_hmap.insert(user.clone(), sender);
-                client.start_ctcp_chat(user.clone(), port.clone(), Arc::new(Mutex::new(ctcp)), receiver);
-                let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", user, c, ip, port, c};
-                if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
+                if let Some(i) = client.index_of_ctcp(user.clone()){
+                    create_error_message(&window_clone, &("Ya esta chateando con la persona.".to_string()));
+                }else{
+                    //Validar si existe.
+                    let ctcp = CtcpViewController::new(pipe_aux.clone());
+                    let (sender, receiver): (mpsc::Sender<bool>, Receiver<bool>)  = mpsc::channel();
+                    boolean_sender_hmap.insert(user.clone(), sender);
+                    client.start_ctcp_chat(user.clone(), port.clone(), Arc::new(Mutex::new(ctcp)), receiver);
+                    let msg = format!{"PRIVMSG {} :{}DCC CHAT chat {} {}{}", user, c, ip, port, c};
+                    if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
+                }
             },
             Event::CTCConnectionAccepted(nickname) => {
                 ctc_answer_popup(true, &nickname);
@@ -886,11 +890,11 @@ fn on_activate(app: &Application) {
                 }
             },
             Event::MessageFromCTCP(message, user) =>{
-                client.add_log_to_ctcp(user.clone(), message.clone());
+                let st = format!("\n{}:{}", user.clone(),message);
+                client.add_log_to_ctcp(user.clone(), st.clone());
                 if currctcp == user {
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
                     let (_start, mut end) = buf.bounds();
-                    let st = format!("\n{}:{}", user,message);
                     buf.insert(&mut end, &st);
                 }
             },
