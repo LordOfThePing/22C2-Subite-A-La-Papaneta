@@ -403,7 +403,7 @@ impl Client {
                                 let mut observer = wrapped_observer.lock().unwrap();
                                 observer.acknowledge(user.clone(),address.clone(), n);
                                 contador += 1;
-                                println!("{:?}", contador);
+                                println!("Packet N°: {:?}", contador);
                                 println!("Bytes recibidos {:?}", n.to_string());
                                 if file.write_all(&buf).is_err(){
                                     println!("Error en la conexión CTC");
