@@ -430,7 +430,7 @@ impl Client {
             Err(_) => {
                 println!("Error de conexión, verifique que los puertos estén abiertos");
                 let mut observer = wrapped_observer.lock().unwrap();
-                observer.download_failed(user.clone(),address.clone());
+                observer.download_failed(user,address);
             },
         }
     }
@@ -553,7 +553,7 @@ impl Client {
                                     Ok(f) => f,
                                     Err(_) => {
                                         let mut observer = wrapped_observer.lock().unwrap();
-                                        observer.download_failed(user.clone(),addr.clone());
+                                        observer.download_failed(user.clone(),addr);
                                         println!("Error opening file for sending");
                                         return;
                                     }
@@ -573,7 +573,7 @@ impl Client {
                                             Ok(_) => {
                                                 if new_stream.write_all(&buf).is_err(){
                                                     let mut observer = wrapped_observer.lock().unwrap();
-                                                    observer.download_failed(user.clone(),addr.clone());
+                                                    observer.download_failed(user.clone(),addr);
                                                     println!("Error en la conexión DCC");
                                                     return;
                                                 }
@@ -637,7 +637,7 @@ impl Client {
                                         }
                                     }
                                     let mut observer = wrapped_observer.lock().unwrap();
-                                    observer.download_finish(user.clone(),addr.clone());
+                                    observer.download_finish(user.clone(),addr);
                                     //Delete temp file
                                     if compress {
                                         drop(f);

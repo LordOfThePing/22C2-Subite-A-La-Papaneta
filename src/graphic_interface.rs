@@ -1,5 +1,5 @@
 use gtk::glib::Sender;
-use gtk::{gdk, prelude::*, Dialog, Notebook, ScrolledWindow, ProgressBar};
+use gtk::{gdk, prelude::*, Dialog, Notebook, ScrolledWindow};
 use gtk::{
     glib, Application, ApplicationWindow, Builder, Button, ButtonsType, DialogFlags, Entry,
     InputPurpose, Label, ListBox, Menu, MenuItem, MessageDialog, MessageType, Orientation,
@@ -7,7 +7,6 @@ use gtk::{
 };
 use zip::write::FileOptions;
 use std::collections::HashMap;
-use std::fs;
 use std::io::{Read, Write};
 use std::path::{PathBuf, Path};
 use std::sync::mpsc::Receiver;
@@ -825,8 +824,8 @@ fn on_activate(app: &Application) {
             Event::UiStartCTCPWith(user, ip, port) => {
                 let l : u8 = 1;
                 let c = l as char;
-                if let Some(i) = client.index_of_ctcp(user.clone()){
-                    create_error_message(&window_clone, &("Ya esta chateando con la persona.".to_string()));
+                if client.index_of_ctcp(user.clone()).is_some(){
+                    create_error_message(&window_clone, &("Ya está chateando con la persona.".to_string()));
                 }else{
                     //Validar si existe.
                     let ctcp = CtcpViewController::new(pipe_aux.clone());
@@ -890,7 +889,7 @@ fn on_activate(app: &Application) {
                 }
             },
             Event::MessageFromCTCP(message, user) =>{
-                let st = format!("\n{}:{}", user.clone(),message);
+                let st = format!("\n{}:{}", user,message);
                 client.add_log_to_ctcp(user.clone(), st.clone());
                 if currctcp == user {
                     let buf = respuesta_clone.buffer().expect("Couldn't get buffer");
@@ -936,7 +935,7 @@ fn on_activate(app: &Application) {
                         } else {
                             //Si queremos descargar el archivo de nuevo, borramos el viejo.
                             filesize.pop();
-                            let pb = create_download_progress_popup(&window_clone,pipe_aux.clone(),user.clone(),filesize.clone(),
+                            let pb = create_download_progress_popup((&window_clone,pipe_aux.clone()),user.clone(),filesize.clone(),
                                                                     String::from("0"),filename.clone(), format!("{ip}:{port}"),"Descargando archivo de".to_string());
                             let ctcp_info = CtcpInfo::new(user.clone(), format!("{ip}:{port}"));
                             download_progress.insert(ctcp_info, pb);
@@ -946,7 +945,7 @@ fn on_activate(app: &Application) {
                     //El archivo todavía no existe
                     } else {
                         filesize.pop();
-                        let pb = create_download_progress_popup(&window_clone,pipe_aux.clone(),user.clone(),filesize.clone(),
+                        let pb = create_download_progress_popup((&window_clone,pipe_aux.clone()),user.clone(),filesize.clone(),
                                                                 String::from("0"),filename.clone(), format!("{ip}:{port}"), "Descargando archivo de".to_string());
                         let ctcp_info = CtcpInfo::new(user.clone(), format!("{ip}:{port}"));
                         download_progress.insert(ctcp_info, pb);
@@ -964,7 +963,7 @@ fn on_activate(app: &Application) {
             Event::DCCResumeAccepted(user, filename) =>{
                 if let Some(file_data) = pending_files.remove(&user){
                     if filename == file_data.filename{
-                        let pb = create_download_progress_popup(&window_clone, pipe_aux.clone(),
+                        let pb = create_download_progress_popup((&window_clone, pipe_aux.clone()),
                                                                 user.clone(), file_data.filesize.clone().to_string(),
                                                                 file_data.offset.unwrap().to_string(),
                                                                 filename.clone(),
@@ -1062,7 +1061,7 @@ fn on_activate(app: &Application) {
                         },
                         Err(_) => {
                             println!("ABUELA");
-                            glib::Continue(true);
+                            return glib::Continue(true);
                         }
                     }
                 }
@@ -1095,7 +1094,7 @@ fn on_activate(app: &Application) {
                     None => {
                         println!("Se cerro la ventana");
                     }
-                    Some(mut pb) => {
+                    Some(pb) => {
                         if !pb.is_closed{
                             let fract = pb.progress_bar.fraction();
                             let sum = f64::from(bytes_read.parse::<i32>().unwrap()) / pb.filesize;
@@ -1146,12 +1145,12 @@ fn on_activate(app: &Application) {
                 }
             },
             Event::UiStartProgressWindowForSender(user, address, filename, filesize, offset) => {
-                let pb = create_download_progress_popup(&window_clone, pipe_aux.clone(),
+                let pb = create_download_progress_popup((&window_clone, pipe_aux.clone()),
                                                         user.clone(), filesize,
                                                         offset,
                                                         filename,
                                                         address.clone(), "Enviando archivo a".to_string());
-                let ctcp_info = CtcpInfo::new(user.clone(), address);
+                let ctcp_info = CtcpInfo::new(user, address);
                 download_progress.insert(ctcp_info, pb);
             }
         }
@@ -1406,10 +1405,10 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
     w.show_all();
 }
 
-fn create_download_progress_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Event>, user:String,
+fn create_download_progress_popup(parent_window_and_pipe: (&gtk::ApplicationWindow, Sender<Event>), user:String,
                                   filesize:String, offset:String, filename: String, address: String, msg: String) -> ProgressDialogInfo {
     let w = MessageDialog::new(
-        Some(parent_window),
+        Some(parent_window_and_pipe.0),
         DialogFlags::DESTROY_WITH_PARENT,
         MessageType::Info,
         ButtonsType::None,
@@ -1441,7 +1440,7 @@ fn create_download_progress_popup(parent_window: &gtk::ApplicationWindow, pipe_a
         p.add(&vbox_main);
     }
     w.connect_destroy(move |_| {
-        pipe_aux
+        parent_window_and_pipe.1
             .send(Event::UiCloseProgressWindow(user.clone(), address.clone()))
             .unwrap();
     });
