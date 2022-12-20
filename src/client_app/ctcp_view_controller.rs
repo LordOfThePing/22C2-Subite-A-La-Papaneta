@@ -14,7 +14,7 @@ impl CtcpViewController {
     }
     pub fn start_ctcp_conn(&mut self, sender: String) {
         match self.pipe.send(Event::NewCTCPConnection(sender)) {
-            Ok(()) => println!("Mensaje enviado al pipe"),
+            Ok(()) => if false { println!("Mensaje enviado al pipe")},
             Err(_) => println!("Error al enviar al pipe"),
         }
     }
@@ -23,13 +23,13 @@ impl CtcpViewController {
             .pipe
             .send(Event::ReceivedCTCPConnection(sender, stream))
         {
-            Ok(()) => println!("Mensaje enviado al pipe"),
+            Ok(()) => if false { println!("Mensaje enviado al pipe")},
             Err(_) => println!("Error al enviar al pipe"),
         }
     }
     pub fn close_message(&mut self, sender: String) {
         match self.pipe.send(Event::CloseMessageFromCtcp(sender)) {
-            Ok(()) => println!("Mensaje enviado al pipe"),
+            Ok(()) => if false { println!("Mensaje enviado al pipe")},
             Err(_) => println!("Error al enviar al pipe"),
         }
     }
@@ -43,7 +43,7 @@ impl CtcpViewController {
             .pipe
             .send(Event::DCCSendDownloadFinished(sender, address))
         {
-            Ok(()) => println!("Mensaje enviado al pipe"),
+            Ok(()) => if false { println!("Mensaje enviado al pipe")},
             Err(_) => println!("Error al enviar al pipe"),
         }
     }
@@ -52,7 +52,7 @@ impl CtcpViewController {
             .pipe
             .send(Event::DCCSendDownloadFailed(sender, address))
         {
-            Ok(()) => println!("Mensaje enviado al pipe"),
+            Ok(()) => if false { println!("Mensaje enviado al pipe")},
             Err(_) => println!("Error al enviar al pipe"),
         }
     }
@@ -61,7 +61,7 @@ impl CtcpViewController {
             .pipe
             .send(Event::UiStartProgressWindowForSender(receiver, address, filename,filesize,offset))
         {
-            Ok(()) => println!("Mensaje enviado al pipe"),
+            Ok(()) => if false { println!("Mensaje enviado al pipe")},
             Err(_) => println!("Error al enviar al pipe"),
         }
     }
@@ -71,7 +71,7 @@ impl CtcpViewController {
 impl Observer for CtcpViewController {
     fn on_notify(&mut self, event: String, sender: String) {
         match self.pipe.send(Event::MessageFromCTCP(event, sender)) {
-            Ok(()) => println!("Mensaje enviado al pipe"),
+            Ok(()) => if false { println!("Mensaje enviado al pipe")},
             Err(_) => println!("Error al enviar al pipe"),
         }
     }

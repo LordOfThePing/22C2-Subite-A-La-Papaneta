@@ -61,15 +61,14 @@ impl Observer for ClientViewController {
         println!("{:?}", event);
         if event == *"ERROR EN LA CONEXION" {
             match self.pipe.send(Event::ConnectionError) {
-                Ok(()) => println!("Mensaje enviado al pipe"),
+                Ok(()) => if false { println!("Mensaje enviado al pipe")},
                 Err(_) => println!("Error al enviar al pipe"),
             }
         }
         let event_parsed = ClientViewController::parse(event.clone());
-        //println!("SIU: {:?}", event_parsed);
         match event_parsed[0].as_str() {
             "321" => match self.pipe.send(Event::ListStartMessage) {
-                Ok(()) => println!("Mensaje enviado al pipe"),
+                Ok(()) => if false { println!("Mensaje enviado al pipe")},
                 Err(_) => println!("Error al enviar al pipe"),
             },
             "322" => {
@@ -77,19 +76,19 @@ impl Observer for ClientViewController {
                     .pipe
                     .send(Event::ListItemMessage(event_parsed[1].clone()))
                 {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
             "323" => match self.pipe.send(Event::ListEndMessage) {
-                Ok(()) => println!("Mensaje enviado al pipe"),
+                Ok(()) => if false { println!("Mensaje enviado al pipe")},
                 Err(_) => println!("Error al enviar al pipe"),
             },
             "331" => {
                 let indice_desc = event_parsed[1].clone().find(':').unwrap();
                 let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
                 match self.pipe.send(Event::NoTopicMessage(channel)) {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
@@ -97,7 +96,7 @@ impl Observer for ClientViewController {
                 let indice_desc = event_parsed[1].clone().find(':').unwrap();
                 let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
                 match self.pipe.send(Event::NoTopicMessage(channel)) {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
@@ -106,7 +105,7 @@ impl Observer for ClientViewController {
                 let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc - 1]);
                 let users = String::from(&event_parsed[1].clone().as_str()[indice_desc + 1..]);
                 match self.pipe.send(Event::NamesMessage(channel, users)) {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
@@ -114,11 +113,11 @@ impl Observer for ClientViewController {
                 //Nada x ahora
             }
             "377" => match self.pipe.send(Event::MessageFromServer(event)) {
-                Ok(()) => println!("Mensaje enviado al pipe"),
+                Ok(()) => if false { println!("Mensaje enviado al pipe")},
                 Err(_) => println!("Error al enviar al pipe"),
             },
             "315" => match self.pipe.send(Event::MessageFromServer(event)) {
-                Ok(()) => println!("Mensaje enviado al pipe"),
+                Ok(()) => if false { println!("Mensaje enviado al pipe")},
                 Err(_) => println!("Error al enviar al pipe"),
             },
             "473" => {
@@ -128,7 +127,7 @@ impl Observer for ClientViewController {
                     .pipe
                     .send(Event::CouldntJoinChannelMessage(channel, event))
                 {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
@@ -139,7 +138,7 @@ impl Observer for ClientViewController {
                     .pipe
                     .send(Event::CouldntJoinChannelMessage(channel, event))
                 {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
@@ -150,7 +149,7 @@ impl Observer for ClientViewController {
                     .pipe
                     .send(Event::CouldntJoinChannelMessage(channel, event))
                 {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
@@ -161,7 +160,7 @@ impl Observer for ClientViewController {
                     .pipe
                     .send(Event::CouldntJoinChannelMessage(channel, event))
                 {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
@@ -172,7 +171,7 @@ impl Observer for ClientViewController {
                     .pipe
                     .send(Event::CouldntJoinChannelMessage(channel, event))
                 {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
@@ -181,20 +180,20 @@ impl Observer for ClientViewController {
                 let channel = String::from(&event_parsed[1].clone().as_str()[1..indice_desc]);
                 println!("{:?}", channel);
                 match self.pipe.send(Event::MessageFromServer(event)) {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
                 match self.pipe.send(Event::KickMessageFromServer(channel)) {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
             "341" => match self.pipe.send(Event::MessageFromServer(event)) {
-                Ok(()) => println!("Mensaje enviado al pipe"),
+                Ok(()) => if false { println!("Mensaje enviado al pipe")},
                 Err(_) => println!("Error al enviar al pipe"),
             },
             "929" => match self.pipe.send(Event::MessageFromServer(event)) {
-                Ok(()) => println!("Mensaje enviado al pipe"),
+                Ok(()) => if false { println!("Mensaje enviado al pipe")},
                 Err(_) => println!("Error al enviar al pipe"),
             },
             "100" => {}
@@ -211,7 +210,7 @@ impl Observer for ClientViewController {
                             privmsg_parse[0].clone(),
                             privmsg_parse[2].clone(),
                         )) {
-                            Ok(()) => println!("Mensaje enviado al pipe"),
+                            Ok(()) => if false { println!("Mensaje enviado al pipe")},
                             Err(_) => println!("Error al enviar al pipe"),
                         }
                     }
@@ -233,7 +232,7 @@ impl Observer for ClientViewController {
                                     tkns[3].clone(),
                                     tkns[4].clone(),
                                 )) {
-                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
                             } else if privmsg_parse[1]
@@ -246,7 +245,7 @@ impl Observer for ClientViewController {
                                     tkns[4].clone(),
                                     tkns[5].clone(),
                                 )) {
-                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
                             } else if privmsg_parse[1]
@@ -257,7 +256,7 @@ impl Observer for ClientViewController {
                                     .pipe
                                     .send(Event::CTCConnectionRejected(privmsg_parse[0].clone()))
                                 {
-                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
                             } else if privmsg_parse[1]
@@ -268,7 +267,7 @@ impl Observer for ClientViewController {
                                     .pipe
                                     .send(Event::CTCConnectionAccepted(privmsg_parse[0].clone()))
                                 {
-                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
                             } else if privmsg_parse[1]
@@ -281,7 +280,7 @@ impl Observer for ClientViewController {
                                     None,
                                     None,
                                 )) {
-                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
                             } else if privmsg_parse[1]
@@ -291,7 +290,7 @@ impl Observer for ClientViewController {
                                 match self.pipe.send(Event::DCCSendConnectionRejected(
                                     privmsg_parse[0].clone(),
                                 )) {
-                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
                             } else if privmsg_parse[1]
@@ -306,7 +305,7 @@ impl Observer for ClientViewController {
                                     Some(tkns[3].clone()),
                                     Some(offset),
                                 )) {
-                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
                             } else if privmsg_parse[1]
@@ -318,7 +317,7 @@ impl Observer for ClientViewController {
                                     privmsg_parse[0].clone(),
                                     tkns[2].clone(),
                                 )) {
-                                    Ok(()) => println!("Mensaje enviado al pipe"),
+                                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                                     Err(_) => println!("Error al enviar al pipe"),
                                 }
                             } else {
@@ -329,13 +328,13 @@ impl Observer for ClientViewController {
                                 privmsg_parse[0].clone(),
                                 privmsg_parse[1].clone(),
                             )) {
-                                Ok(()) => println!("Mensaje enviado al pipe"),
+                                Ok(()) => if false { println!("Mensaje enviado al pipe")},
                                 Err(_) => println!("Error al enviar al pipe"),
                             }
                         }
                     }
                     _ => match self.pipe.send(Event::MessageFromServer(event)) {
-                        Ok(()) => println!("Mensaje enviado al pipe"),
+                        Ok(()) => if false { println!("Mensaje enviado al pipe")},
                         Err(_) => println!("Error al enviar al pipe"),
                     },
                 }

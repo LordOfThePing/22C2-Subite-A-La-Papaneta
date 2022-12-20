@@ -597,7 +597,7 @@ fn on_activate(app: &Application) {
                 let message = format!("PART {}", channel);
                 client.write(message).unwrap();
                 match pipe_aux.send(Event::UiServerButtonClicked) {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
@@ -611,14 +611,14 @@ fn on_activate(app: &Application) {
                 }
                 client.part_channel(idx as usize);
                 match pipe_aux.send(Event::UiServerButtonClicked) {
-                    Ok(()) => println!("Mensaje enviado al pipe"),
+                    Ok(()) => if false { println!("Mensaje enviado al pipe")},
                     Err(_) => println!("Error al enviar al pipe"),
                 }
             }
             Event::UiNamesChannelButtonClicked(channel) => {
                 if currchannel != channel {
                     match pipe_aux.send(Event::MessageChannelButtonClicked(channel.clone())) {
-                        Ok(()) => println!("Mensaje enviado al pipe"),
+                        Ok(()) => if false { println!("Mensaje enviado al pipe")},
                         Err(_) => println!("Error al enviar al pipe"),
                     }
                 }
@@ -661,7 +661,7 @@ fn on_activate(app: &Application) {
                 } else {
                     let respuesta = format!("Usuarios en {} : {}", channel, users);
                     match pipe_aux.send(Event::MessageFromServer(respuesta)) {
-                        Ok(()) => println!("Mensaje enviado al pipe"),
+                        Ok(()) => if false { println!("Mensaje enviado al pipe")},
                         Err(_) => println!("Error al enviar al pipe"),
                     }
                 }
@@ -1024,7 +1024,7 @@ fn on_activate(app: &Application) {
                 }
                 if currctcp == user{
                     match pipe_aux.send(Event::UiServerButtonClicked) {
-                        Ok(()) => println!("Mensaje enviado al pipe"),
+                        Ok(()) => if false { println!("Mensaje enviado al pipe")},
                         Err(_) => println!("Error al enviar al pipe"),
                     }
                 }
@@ -1042,7 +1042,7 @@ fn on_activate(app: &Application) {
                 }
                 if currctcp == user{
                     match pipe_aux.send(Event::UiServerButtonClicked) {
-                        Ok(()) => println!("Mensaje enviado al pipe"),
+                        Ok(()) => if false { println!("Mensaje enviado al pipe")},
                         Err(_) => println!("Error al enviar al pipe"),
                     }
                 }
@@ -1060,7 +1060,6 @@ fn on_activate(app: &Application) {
                             filename = std::path::Path::new(&zipped_file_string).to_string_lossy().to_string();
                         },
                         Err(_) => {
-                            println!("ABUELA");
                             return glib::Continue(true);
                         }
                     }
@@ -1116,32 +1115,23 @@ fn on_activate(app: &Application) {
             },
             Event::DCCSendDownloadFinished(user, address) => {
                 let ctcpinfo = CtcpInfo::new(user, address);
-                match download_progress.remove(&ctcpinfo){
-                    None => {
-                        println!("Err");
+                if let Some(progress_info) = download_progress.remove(&ctcpinfo){
+                    if !progress_info.is_closed{
+                        progress_info.window.close();
                     }
-                    Some(progress_info) => {
-                        if !progress_info.is_closed{
-                            progress_info.window.close();
-                        }
-                        create_popup(&window_clone,
-                                     &format!("Se termino la descaga del archivo {}", progress_info.filename));
-                    }
-                }
+                    create_popup(&window_clone,
+                                    &format!("Se terminó la descarga del archivo {}", progress_info.filename));
+                 }
             },
             Event::DCCSendDownloadFailed(user, address) => {
                 let ctcpinfo = CtcpInfo::new(user, address);
-                match download_progress.remove(&ctcpinfo){
-                    None => {
-                        println!("Err");
+                if let Some(progress_info) = download_progress.remove(&ctcpinfo){
+                    if !progress_info.is_closed{
+                        progress_info.window.close();
                     }
-                    Some(progress_info) => {
-                        if !progress_info.is_closed{
-                            progress_info.window.close();
-                        }
-                        create_error_message(&window_clone,
-                                             &format!("Hubo un error en la descarga del archivo {}", progress_info.filename));
-                    }
+                    create_error_message(&window_clone,
+                                            &format!("Hubo un error en la descarga del archivo {}", progress_info.filename));
+                    
                 }
             },
             Event::UiStartProgressWindowForSender(user, address, filename, filesize, offset) => {
@@ -1574,7 +1564,7 @@ fn create_popup(parent_window: &gtk::ApplicationWindow, message: &String) {
         DialogFlags::DESTROY_WITH_PARENT,
         MessageType::Info,
         ButtonsType::None,
-        "Finalizo",
+        "Finalizó",
     );
     let vbox = gtk::Box::new(Orientation::Horizontal, 0);
     let label = gtk::Label::new(Some(message));
