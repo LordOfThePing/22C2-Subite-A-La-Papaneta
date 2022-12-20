@@ -1,3 +1,4 @@
+use gtk::atk::glib::clone;
 use gtk::glib::Sender;
 use gtk::{gdk, prelude::*, Dialog, Notebook, ScrolledWindow};
 use gtk::{
@@ -5,19 +6,18 @@ use gtk::{
     InputPurpose, Label, ListBox, Menu, MenuItem, MessageDialog, MessageType, Orientation,
     SelectionMode, TextView,
 };
-use zip::write::FileOptions;
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::path::{PathBuf, Path};
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 use std::sync::{mpsc, Arc, Mutex};
-use gtk::atk::glib::clone;
 use tp_papaneta::client_app::client;
 use tp_papaneta::client_app::client_view_controller::*;
 use tp_papaneta::client_app::ctcp_connection::CtcpInfo;
 use tp_papaneta::client_app::ctcp_view_controller::CtcpViewController;
 use tp_papaneta::client_app::events::Event;
 use tp_papaneta::server_app::utils::tokenizer;
+use zip::write::FileOptions;
 
 pub struct FileToReceive {
     sender_ip: String,
@@ -31,15 +31,14 @@ pub struct ProgressDialogInfo {
     is_closed: bool,
     progress_bar: gtk::ProgressBar,
     filesize: f64,
-    filename: String
+    filename: String,
 }
 
-
 #[allow(unused_assignments)]
-fn zip_file(target_file_path: &Path) -> Result<(), ()>{
+fn zip_file(target_file_path: &Path) -> Result<(), ()> {
     println!("Compressing file...");
     let temp_path = Path::new("./temp");
-    if !temp_path.exists() && std::fs::create_dir(temp_path).is_err(){
+    if !temp_path.exists() && std::fs::create_dir(temp_path).is_err() {
         println!("Couldn't create Temp folder");
         return Err(());
     }
@@ -48,7 +47,7 @@ fn zip_file(target_file_path: &Path) -> Result<(), ()>{
     let zipped_file_path = String::from("./temp/") + file_name.to_str().unwrap() + ".zip";
     let zipped_file_path = Path::new(&zipped_file_path);
 
-    let zip_file = match std::fs::File::create(zipped_file_path){
+    let zip_file = match std::fs::File::create(zipped_file_path) {
         Ok(f) => f,
         Err(_) => {
             println!("Error creating zipped file");
@@ -56,7 +55,7 @@ fn zip_file(target_file_path: &Path) -> Result<(), ()>{
         }
     };
     let mut zip = zip::ZipWriter::new(zip_file);
-    if zip.add_directory("/", FileOptions::default()).is_err(){
+    if zip.add_directory("/", FileOptions::default()).is_err() {
         println!("Error adding dir to zip file");
         return Err(());
     };
@@ -64,23 +63,25 @@ fn zip_file(target_file_path: &Path) -> Result<(), ()>{
     let options = FileOptions::default()
         .compression_method(zip::CompressionMethod::Deflated)
         .unix_permissions(0o755);
-    if zip.start_file(file_name.to_str().unwrap(), options).is_err(){
+    if zip
+        .start_file(file_name.to_str().unwrap(), options)
+        .is_err()
+    {
         println!("Error creating file in zipped file");
         return Err(());
     };
 
-    let mut original_file = match std::fs::File::open(target_file_path){
+    let mut original_file = match std::fs::File::open(target_file_path) {
         Ok(f) => f,
         Err(_) => {
             println!("Error opening target file for compressing");
-            return Err(());  
+            return Err(());
         }
     };
 
-    
     let mut bytes_copied: usize = 0;
     let original_file_size = std::fs::metadata(target_file_path).unwrap().len() as usize;
-    
+
     while bytes_copied < original_file_size {
         let partition_size = 1000000;
         let remaining_size = (original_file_size - bytes_copied) as usize;
@@ -94,13 +95,13 @@ fn zip_file(target_file_path: &Path) -> Result<(), ()>{
         // println!("bufsize {buf_size}");
         match original_file.read(&mut buf) {
             Ok(_) => {
-                if zip.write_all(&buf).is_err(){
+                if zip.write_all(&buf).is_err() {
                     println!("Error while writing zip file");
                     return Err(());
                 }
                 // println!("bytes copied: {bytes_copied}");
                 bytes_copied += buf_size;
-            },
+            }
             Err(_) => {
                 println!("Error reading target file for compressing");
                 return Err(());
@@ -447,7 +448,6 @@ fn on_activate(app: &Application) {
     });
     let pipe_aux = sender.clone();
     server.connect_clicked(move |_| {
-        
         pipe_aux.send(Event::UiServerButtonClicked).unwrap();
     });
     // let pipe_aux = sender.clone();
@@ -1131,7 +1131,6 @@ fn on_activate(app: &Application) {
                     }
                     create_error_message(&window_clone,
                                             &format!("Hubo un error en la descarga del archivo {}", progress_info.filename));
-                    
                 }
             },
             Event::UiStartProgressWindowForSender(user, address, filename, filesize, offset) => {
@@ -1374,7 +1373,6 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
 
     let w_clone = w.clone();
     button.connect_clicked(move |_| {
-        
         if uentry.text().len() != 0 && uentry2.text().len() != 0 && uentry3.text().len() != 0 {
             pipe_aux
                 .send(Event::UiStartCTCPWith(
@@ -1395,8 +1393,15 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
     w.show_all();
 }
 
-fn create_download_progress_popup(parent_window_and_pipe: (&gtk::ApplicationWindow, Sender<Event>), user:String,
-                                  filesize:String, offset:String, filename: String, address: String, msg: String) -> ProgressDialogInfo {
+fn create_download_progress_popup(
+    parent_window_and_pipe: (&gtk::ApplicationWindow, Sender<Event>),
+    user: String,
+    filesize: String,
+    offset: String,
+    filename: String,
+    address: String,
+    msg: String,
+) -> ProgressDialogInfo {
     let w = MessageDialog::new(
         Some(parent_window_and_pipe.0),
         DialogFlags::DESTROY_WITH_PARENT,
@@ -1409,7 +1414,7 @@ fn create_download_progress_popup(parent_window_and_pipe: (&gtk::ApplicationWind
     let vbox = gtk::Box::new(Orientation::Horizontal, 0);
     vbox.set_margin(10);
     vbox.set_halign(gtk::Align::End);
-    let text = format!("{} usuario {}:{}",msg,user,filename);
+    let text = format!("{} usuario {}:{}", msg, user, filename);
     let label = Label::new(Some(&text));
     vbox.add(&label);
 
@@ -1419,7 +1424,7 @@ fn create_download_progress_popup(parent_window_and_pipe: (&gtk::ApplicationWind
     let progress_bar = gtk::ProgressBar::new();
     let offset_aux = f64::from(offset.parse::<i32>().unwrap());
     let filesize_aux = f64::from(filesize.parse::<i32>().unwrap());
-    let progress_actual = offset_aux/filesize_aux;
+    let progress_actual = offset_aux / filesize_aux;
     progress_bar.set_fraction(progress_actual);
     vbox2.add(&progress_bar);
     vbox_main.add(&vbox);
@@ -1430,12 +1435,19 @@ fn create_download_progress_popup(parent_window_and_pipe: (&gtk::ApplicationWind
         p.add(&vbox_main);
     }
     w.connect_destroy(move |_| {
-        parent_window_and_pipe.1
+        parent_window_and_pipe
+            .1
             .send(Event::UiCloseProgressWindow(user.clone(), address.clone()))
             .unwrap();
     });
     w.show_all();
-    ProgressDialogInfo{window:w, is_closed: false, progress_bar, filesize: filesize_aux, filename}
+    ProgressDialogInfo {
+        window: w,
+        is_closed: false,
+        progress_bar,
+        filesize: filesize_aux,
+        filename,
+    }
 }
 
 fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Event>) {
@@ -1510,10 +1522,9 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
         file_chooser.show_all();
     }));
 
-    
     vbox4.add(&uentry4);
     vbox4.add(&open_button);
-    
+
     let vbox5 = gtk::Box::new(Orientation::Horizontal, 0);
     let label5 = Label::new(Some("Comprimir: "));
     let checkbutton = gtk::CheckButton::new();
@@ -1535,7 +1546,6 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
 
     let w_clone = w.clone();
     button.connect_clicked(move |_| {
-        
         if uentry.text().len() != 0 && uentry2.text().len() != 0 && uentry3.text().len() != 0 {
             pipe_aux
                 .send(Event::UiStartDCCSendWith(

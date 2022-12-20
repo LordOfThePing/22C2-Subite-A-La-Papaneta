@@ -45,5 +45,5 @@ pub enum Event {
     UiCloseProgressWindow(String, String),
     DCCSendDownloadFinished(String, String),
     DCCSendDownloadFailed(String, String),
-    UiStartProgressWindowForSender(String, String, String, String, String)
+    UiStartProgressWindowForSender(String, String, String, String, String),
 }

@@ -9,13 +9,13 @@ pub struct CtcpConnection {
 }
 
 #[derive(Hash, Eq, PartialEq, Debug)]
-pub struct CtcpInfo{
+pub struct CtcpInfo {
     pub user: String,
-    pub address: String
+    pub address: String,
 }
-impl CtcpInfo{
+impl CtcpInfo {
     pub fn new(user: String, address: String) -> CtcpInfo {
-        CtcpInfo{user, address}
+        CtcpInfo { user, address }
     }
 }
 impl CtcpConnection {
