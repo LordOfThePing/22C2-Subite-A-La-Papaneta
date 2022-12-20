@@ -378,10 +378,13 @@ impl Client {
                         } else {
                             1024
                         };
-
                         let mut buf = vec![0u8; bytes_to_read];
                         match socket.read(&mut buf) {
                             Ok(n) => {
+                                if n != bytes_to_read {
+                                    println!("Error while receiving bytes");
+                                    break;
+                                }
                                 let mut observer = wrapped_observer.lock().unwrap();
                                 observer.acknowledge(user.clone(), n);
                                 contador += 1;
