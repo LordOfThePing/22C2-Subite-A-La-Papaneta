@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{env, thread};
 
-static DCC_PACKET_SIZE_IN_BYTES: usize = 10000;
+static DCC_PACKET_SIZE_IN_BYTES: usize = 1024;
 
 pub enum DCCAnswerType {
     ACCEPTED(Option<usize>),
@@ -563,7 +563,8 @@ impl Client {
                                             }
                                         }
                                         //if le llegaron todos seguir el loop;  si no ERR, break.
-                                        let mut buf_ack = vec![0u8; 6];
+                                        let buflen: usize = DCC_PACKET_SIZE_IN_BYTES.to_string().len();
+                                        let mut buf_ack = vec![0u8; buflen];
                                         match new_stream.read(&mut buf_ack) {
                                             Ok(_) => {
                                                 let buf_ack_filtered: Vec<u8> = buf_ack
