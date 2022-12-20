@@ -1274,6 +1274,7 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
             Some(&w),
             gtk::FileChooserAction::Open,
         );
+        file_chooser.set_widget_name("filechooser");
         file_chooser.add_buttons(&[
             ("Open", gtk::ResponseType::Ok),
             ("Cancel", gtk::ResponseType::Cancel),

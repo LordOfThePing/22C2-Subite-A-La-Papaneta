@@ -3,6 +3,7 @@
     color: white;
 }
 
+
 #chat-view-box {
     /* padding: 20px 20px 0px 20px; */
     color: white;
@@ -225,4 +226,43 @@ menuitem:hover label{
 
 #ctcpdcccontainer {
     background: #C72C41;
+}
+
+#filechooser {
+    background: green;
+}
+
+#filechooser label{
+    background:#C72C41;
+    padding: 5px;
+}
+
+#filechooser button{
+    background:#C72C41;
+    padding: 5;
+    margin: 2.5px;
+    transition:ease-in 150ms;
+}
+
+#filechooser button label{
+    background:#C72C41;
+    transition:ease-in 150ms;
+}
+
+#filechooser button:hover{
+    background: #801336;
+    transition:ease-in 150ms;
+}
+
+#filechooser button:hover label{
+    background:#801336;
+    transition:ease-in 150ms;
+}
+
+#filechooser box {
+    background:#C72C41;
+}
+
+#filechooser combobox:focus *{
+    background:#C72C41;
 }
