@@ -943,7 +943,7 @@ fn on_activate(app: &Application) {
                 }
                 client.remove_ctcp_connection(user);
             }
-            Event::UiStartDCCSendWith(user, ip, port, filename) => {
+            Event::UiStartDCCSendWith(user, ip, port, filename, compress) => {
                 let l : u8 = 1;
                 let c = l as char;
                 //Validar si existe.
@@ -954,11 +954,17 @@ fn on_activate(app: &Application) {
                     dcc_answer_sender_hmap.insert(user.clone(), sender);
                     let ctcp = CtcpViewController::new(pipe_aux.clone());
                     println!("Size for {filename} is {} -> {}", metadata.len(), (metadata.len() as usize));
-                    client.start_ctcp_send(port.clone(),
-                        (filename.clone(), metadata.len() as usize),
-                        Arc::new(Mutex::new(ctcp)), receiver);
+                    client.start_ctcp_send(
+                        port.clone(),
+                        (filename.clone(),metadata.len() as usize),
+                        Arc::new(Mutex::new(ctcp)),
+                        receiver,
+                        compress);
                     let filepath = PathBuf::from(filename);
-                    let file_aux = filepath.file_name().unwrap().to_str().unwrap();
+                    let mut file_aux = filepath.file_name().unwrap().to_string_lossy();
+                    if compress {
+                        file_aux += ".zip";
+                    }
                     let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, file_aux, ip, port, metadata.len(), c};
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 } else {
@@ -1292,8 +1298,18 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
         file_chooser.show_all();
     }));
 
+    
     vbox4.add(&uentry4);
     vbox4.add(&open_button);
+    
+    let vbox5 = gtk::Box::new(Orientation::Horizontal, 0);
+    let label5 = Label::new(Some("Comprimir: "));
+    let checkbutton = gtk::CheckButton::new();
+    vbox5.add(&label5);
+    vbox5.set_halign(gtk::Align::End);
+    vbox5.set_margin_end(10);
+    vbox5.set_margin_bottom(10);
+    vbox5.add(&checkbutton);
     // if (resume) {
     //     let vbox5 = gtk::Box::new(Orientation::Horizontal, 0);
     //     vbox5.set_halign(gtk::Align::End);
@@ -1312,6 +1328,7 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     vbox_main.add(&vbox2);
     vbox_main.add(&vbox3);
     vbox_main.add(&vbox4);
+    vbox_main.add(&vbox5);
     vbox_main.add(&button);
 
     let w_clone = w.clone();
@@ -1324,6 +1341,7 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
                     uentry2.text().to_string(),
                     uentry3.text().to_string(),
                     uentry4.text().to_string(),
+                    checkbutton.is_active(),
                 ))
                 .unwrap();
             w_clone.close();
