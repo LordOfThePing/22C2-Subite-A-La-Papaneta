@@ -825,7 +825,9 @@ fn on_activate(app: &Application) {
                 //Acepta la transferencia
                 if ctc_file_request_popup(&user, &filename, &ip, &port) {
                     //Si el archivo ya existe
-                    if let Ok(metadata) = std::fs::metadata(&filename){
+                    let path_str = "./Downloads/".to_string() + &filename;
+                    let path = std::path::Path::new(&path_str);
+                    if let Ok(metadata) = std::fs::metadata(path.as_os_str()){
                         if resume_request_popup(){
                             let msg = format!("PRIVMSG {user} :{}DCC RESUME {filename} {port} {}{}", 
                                 1 as char,
@@ -843,7 +845,6 @@ fn on_activate(app: &Application) {
                             pending_files.insert(user, file_info);
                         } else {
                             //Si queremos descargar el archivo de nuevo, borramos el viejo.
-                            fs::remove_file(&filename).unwrap();
                             filesize.pop();
                             connect_to_ctcp_send_wrapper(user, &ip, &port,
                                 pipe_aux.clone(), &mut client, (filename, filesize), None);

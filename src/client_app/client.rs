@@ -10,6 +10,7 @@ use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
+use std::path::Path;
 use std::process::Command;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
@@ -343,21 +344,31 @@ impl Client {
                     let mut file;
 
                     let total_bytes_to_read;
+                    let downloads_path = Path::new("./Downloads");
+                    if !downloads_path.exists() && std::fs::create_dir(downloads_path).is_err(){
+                        return println!("Couldn't create Downloads folder");
+                    }
+                    let dir = "./Downloads/".to_string() + &filename;
+                    let path = Path::new(&dir);
+
                     /* "resume_offset" llega como param segun se haga resume o no*/
                     match resume_offset {
                         None => {
                             //no se hace resume
+                            if path.exists(){
+                                std::fs::remove_file(path.as_os_str()).unwrap();
+                            }
                             total_bytes_to_read = filesize;
                             file = OpenOptions::new()
                                 .read(true)
                                 .write(true)
                                 .create(true)
-                                .open(&filename)
+                                .open(path.as_os_str())
                                 .unwrap();
                         }
                         Some(offset) => {
                             //se hace resume
-                            file = match OpenOptions::new().append(true).open(&filename) {
+                            file = match OpenOptions::new().append(true).open(path.as_os_str()) {
                                 Ok(f) => f,
                                 Err(_) => return,
                             };
