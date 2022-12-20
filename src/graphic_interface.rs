@@ -6,8 +6,11 @@ use gtk::{
     SelectionMode, TextView,
 };
 use std::collections::HashMap;
+use std::fs;
+use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 use std::sync::{mpsc, Arc, Mutex};
+use gtk::atk::glib::clone;
 use tp_papaneta::client_app::client;
 use tp_papaneta::client_app::client_view_controller::*;
 use tp_papaneta::client_app::ctcp_view_controller::CtcpViewController;
@@ -131,7 +134,7 @@ fn ctc_file_request_popup(nickname: &str, filename: &str, ip: &str, port: &str) 
     let content =
         format!("{nickname} desea compartir el archivo {filename} contigo. ({ip}:{port})");
     let label = gtk::Label::new(Some(&content));
-    let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+    let vbox = gtk::Box::new(Orientation::Vertical, 0);
     vbox.add(&label);
     vbox.set_margin(40);
     vbox.set_halign(gtk::Align::Center);
@@ -839,6 +842,8 @@ fn on_activate(app: &Application) {
                             };
                             pending_files.insert(user, file_info);
                         } else {
+                            //Si queremos descargar el archivo de nuevo, borramos el viejo.
+                            fs::remove_file(&filename).unwrap();
                             filesize.pop();
                             connect_to_ctcp_send_wrapper(user, &ip, &port,
                                 pipe_aux.clone(), &mut client, (filename, filesize), None);
@@ -951,7 +956,9 @@ fn on_activate(app: &Application) {
                     client.start_ctcp_send(port.clone(),
                         (filename.clone(), metadata.len() as usize),
                         Arc::new(Mutex::new(ctcp)), receiver);
-                    let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, filename, ip, port, metadata.len(), c};
+                    let filepath = PathBuf::from(filename);
+                    let file_aux = filepath.file_name().unwrap().to_str().unwrap();
+                    let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, file_aux, ip, port, metadata.len(), c};
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 } else {
                     println!("File doesn't exist");
@@ -1257,8 +1264,34 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     let label4 = Label::new(Some("Archivo: "));
     vbox4.add(&label4);
     let uentry4 = Entry::new();
-    vbox4.add(&uentry4);
+    uentry4.set_editable(false);
+    let open_button = gtk::Button::new();
+    open_button.set_label("File");
+    let filename_entry = uentry4.clone();
+    open_button.connect_clicked(clone!(@weak w => move |_| {
+        let file_chooser = gtk::FileChooserDialog::new(
+            Some("Open File"),
+            Some(&w),
+            gtk::FileChooserAction::Open,
+        );
+        file_chooser.add_buttons(&[
+            ("Open", gtk::ResponseType::Ok),
+            ("Cancel", gtk::ResponseType::Cancel),
+        ]);
+        file_chooser.connect_response(clone!(@weak filename_entry => move |file_chooser, response| {
+            if response == gtk::ResponseType::Ok {
+                let filename = file_chooser.filename().expect("Couldn't get filename");
+                filename_entry.set_text(filename.to_str().unwrap());
 
+            }
+            file_chooser.close();
+        }));
+
+        file_chooser.show_all();
+    }));
+
+    vbox4.add(&uentry4);
+    vbox4.add(&open_button);
     // if (resume) {
     //     let vbox5 = gtk::Box::new(Orientation::Horizontal, 0);
     //     vbox5.set_halign(gtk::Align::End);
