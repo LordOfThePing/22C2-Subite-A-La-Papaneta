@@ -15,6 +15,7 @@ use std::process::Command;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
+use std::time::Duration;
 use std::{env, thread};
 
 static DCC_PACKET_SIZE_IN_BYTES: usize = 8192;
@@ -228,7 +229,7 @@ impl Client {
             let addr = format!("0.0.0.0:{}", port);
             println!("Escuchando en {addr}");
             let listener = TcpListener::bind(addr).unwrap();
-            if let Ok(has_accepted) = connection_answer.recv() {
+            if let Ok(has_accepted) = connection_answer.recv_timeout(Duration::from_secs(60)) {
                 if has_accepted {
                     //Tener una pipe para comunicarse con main context
                     if let Ok((new_stream, _address)) = listener.accept() {
@@ -518,7 +519,7 @@ impl Client {
             let addr = format!("0.0.0.0:{}", port);
             println!("Escuchando en {addr}");
             if let Ok(listener) = TcpListener::bind(addr.clone()) {
-                if let Ok(answer_received) = answer_receiver.recv() {
+                if let Ok(answer_received) = answer_receiver.recv_timeout(Duration::from_secs(60)) {
                     match answer_received {
                         DCCAnswerType::ACCEPTED(resume_offset) => {
                             //Tener una pipe para comunicarse con main context
