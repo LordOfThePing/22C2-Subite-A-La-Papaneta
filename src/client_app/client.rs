@@ -395,16 +395,20 @@ impl Client {
                         match socket.read(&mut buf) {
                             Ok(n) => {
                                 if n != bytes_to_read {
+                                    let mut observer = wrapped_observer.lock().unwrap();
+                                    observer.download_failed(user.clone(),address.clone());
                                     println!("Error while receiving bytes");
                                     break;
                                 }
                                 let mut observer = wrapped_observer.lock().unwrap();
-                                observer.acknowledge(user.clone(), n);
+                                observer.acknowledge(user.clone(),address.clone(), n);
                                 contador += 1;
                                 println!("{:?}", contador);
                                 println!("Bytes recibidos {:?}", n.to_string());
                                 if file.write_all(&buf).is_err(){
                                     println!("Error en la conexión CTC");
+                                    let mut observer = wrapped_observer.lock().unwrap();
+                                    observer.download_failed(user.clone(),address.clone());
                                     return;
                                 };
                                 if socket.write_all(n.to_string().as_bytes()).is_err() {};
@@ -412,13 +416,21 @@ impl Client {
                             }
                             Err(_) => {
                                 println!("Error while reading file");
+                                let mut observer = wrapped_observer.lock().unwrap();
+                                observer.download_failed(user.clone(),address.clone());
                                 break;
                             }
                         }
                     }
+                    let mut observer = wrapped_observer.lock().unwrap();
+                    observer.download_finish(user.clone(),address.clone());
                 });
             }
-            Err(_) => println!("Error de conexión, verifique que los puertos estén abiertos"),
+            Err(_) => {
+                println!("Error de conexión, verifique que los puertos estén abiertos");
+                let mut observer = wrapped_observer.lock().unwrap();
+                observer.download_failed(user.clone(),address.clone());
+            },
         }
     }
 
@@ -497,14 +509,15 @@ impl Client {
         &self,
         port: String,
         file_name_and_size: (String, usize),
-        _wrapped_observer: Arc<Mutex<CtcpViewController>>,
+        wrapped_observer: Arc<Mutex<CtcpViewController>>,
         answer_receiver: Receiver<DCCAnswerType>,
-        compress: bool
+        compress: bool,
+        user: String
     ) {
         let _handle = thread::spawn(move || {
             let addr = format!("0.0.0.0:{}", port);
             println!("Escuchando en {addr}");
-            if let Ok(listener) = TcpListener::bind(addr) {
+            if let Ok(listener) = TcpListener::bind(addr.clone()) {
                 if let Ok(answer_received) = answer_receiver.recv() {
                     match answer_received {
                         DCCAnswerType::ACCEPTED(resume_offset) => {
@@ -531,14 +544,19 @@ impl Client {
                                 // let aux: String;
                                 // let mut zipped_file_path: &Path = Path::new("");
 
+                                let mut observer = wrapped_observer.lock().unwrap();
+                                observer.start_progress_info(user.clone(),addr.clone(),file_name_and_size.0.clone(),file_name_and_size.1.to_string(),offset.to_string());
+                                drop(observer);
+
                                 let mut f = match File::open(&file_name_and_size.0){
                                     Ok(f) => f,
                                     Err(_) => {
+                                        let mut observer = wrapped_observer.lock().unwrap();
+                                        observer.download_failed(user.clone(),addr.clone());
                                         println!("Error opening file for sending");
                                         return;
                                     }
                                 };
-
                                 if f.seek(SeekFrom::Start(offset as u64)).is_ok() {
                                     let mut bytes_already_read = 0;
                                     while bytes_already_read < total_bytes_to_read {
@@ -553,11 +571,15 @@ impl Client {
                                         match f.read(&mut buf) {
                                             Ok(_) => {
                                                 if new_stream.write_all(&buf).is_err(){
+                                                    let mut observer = wrapped_observer.lock().unwrap();
+                                                    observer.download_failed(user.clone(),addr.clone());
                                                     println!("Error en la conexión DCC");
                                                     return;
                                                 }
                                             },
                                             Err(_) => {
+                                                let mut observer = wrapped_observer.lock().unwrap();
+                                                observer.download_failed(user.clone(),addr.clone());
                                                 println!("Error while reading file");
                                                 break;
                                             }
@@ -577,8 +599,8 @@ impl Client {
                                                         .to_digit(10)
                                                         .unwrap()
                                                         as usize;
-                                                    
-                                                        
+
+
 
                                                     acumulador += digit
                                                         * (10_usize.pow(
@@ -588,9 +610,16 @@ impl Client {
                                                 //let bytes_read = buf_ack_filtered.read_u32::<BigEndian>().unwrap();
                                                 //let bytes_read = u32::from_be_bytes(buf_ack_filtered);
                                                 if acumulador != bytes_to_read {
+                                                    let mut observer = wrapped_observer.lock().unwrap();
+                                                    observer.download_failed(user.clone(),addr.clone());
+                                                    println!("Se recibieron menos bytes de los que se enviaron");
                                                     println!("Se recibieron menos bytes de los que se enviaron {acumulador}/{bytes_to_read}");
                                                     break;
                                                 }
+
+                                                let mut observer = wrapped_observer.lock().unwrap();
+                                                observer.acknowledge(user.clone(),addr.clone(), acumulador);
+
                                                 bytes_already_read += acumulador;
                                                 println!(
                                                     "Sent: {:.3}MB / {:.3}MB",
@@ -598,11 +627,15 @@ impl Client {
                                                 );
                                             }
                                             Err(_) => {
+                                                let mut observer = wrapped_observer.lock().unwrap();
+                                                observer.download_failed(user.clone(),addr.clone());
                                                 println!("Error en la recepción de bytes leidos");
                                                 break;
                                             }
                                         }
                                     }
+                                    let mut observer = wrapped_observer.lock().unwrap();
+                                    observer.download_finish(user.clone(),addr.clone());
                                     //Delete temp file
                                     if compress {
                                         drop(f);
