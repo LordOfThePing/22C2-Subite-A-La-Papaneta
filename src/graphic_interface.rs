@@ -5,9 +5,11 @@ use gtk::{
     InputPurpose, Label, ListBox, Menu, MenuItem, MessageDialog, MessageType, Orientation,
     SelectionMode, TextView,
 };
+use zip::write::FileOptions;
 use std::collections::HashMap;
 use std::fs;
-use std::path::PathBuf;
+use std::io::{Read, Write};
+use std::path::{PathBuf, Path};
 use std::sync::mpsc::Receiver;
 use std::sync::{mpsc, Arc, Mutex};
 use gtk::atk::glib::clone;
@@ -23,6 +25,82 @@ pub struct FileToReceive {
     filename: String,
     filesize: usize,
     offset: Option<usize>,
+}
+
+
+#[allow(unused_assignments)]
+fn zip_file(target_file_path: &Path) -> Result<(), ()>{
+    println!("Compressing file...");
+    let temp_path = Path::new("./temp");
+    if !temp_path.exists() && std::fs::create_dir(temp_path).is_err(){
+        println!("Couldn't create Temp folder");
+        return Err(());
+    }
+
+    let file_name = target_file_path.file_name().unwrap();
+    let zipped_file_path = String::from("./temp/") + file_name.to_str().unwrap() + ".zip";
+    let zipped_file_path = Path::new(&zipped_file_path);
+
+    let zip_file = match std::fs::File::create(zipped_file_path){
+        Ok(f) => f,
+        Err(_) => {
+            println!("Error creating zipped file");
+            return Err(());
+        }
+    };
+    let mut zip = zip::ZipWriter::new(zip_file);
+    if zip.add_directory("/", FileOptions::default()).is_err(){
+        println!("Error adding dir to zip file");
+        return Err(());
+    };
+
+    let options = FileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated)
+        .unix_permissions(0o755);
+    if zip.start_file(file_name.to_str().unwrap(), options).is_err(){
+        println!("Error creating file in zipped file");
+        return Err(());
+    };
+
+    let mut original_file = match std::fs::File::open(target_file_path){
+        Ok(f) => f,
+        Err(_) => {
+            println!("Error opening target file for compressing");
+            return Err(());  
+        }
+    };
+
+    
+    let mut bytes_copied: usize = 0;
+    let original_file_size = std::fs::metadata(target_file_path).unwrap().len() as usize;
+    
+    while bytes_copied < original_file_size {
+        let partition_size = 1000000;
+        let remaining_size = (original_file_size - bytes_copied) as usize;
+        let buf_size = if partition_size <= remaining_size {
+            partition_size
+        } else {
+            remaining_size
+        };
+
+        let mut buf = vec![0u8; buf_size];
+        // println!("bufsize {buf_size}");
+        match original_file.read(&mut buf) {
+            Ok(_) => {
+                if zip.write_all(&buf).is_err(){
+                    println!("Error while writing zip file");
+                    return Err(());
+                }
+                // println!("bytes copied: {bytes_copied}");
+                bytes_copied += buf_size;
+            },
+            Err(_) => {
+                println!("Error reading target file for compressing");
+                return Err(());
+            }
+        }
+    }
+    Ok(())
 }
 
 fn main() {
@@ -943,9 +1021,23 @@ fn on_activate(app: &Application) {
                 }
                 client.remove_ctcp_connection(user);
             }
-            Event::UiStartDCCSendWith(user, ip, port, filename, compress) => {
+            Event::UiStartDCCSendWith(user, ip, port, mut filename, compress) => {
                 let l : u8 = 1;
                 let c = l as char;
+                if compress {
+                    let filepath = std::path::Path::new(&filename);
+                    match zip_file(filepath){
+                        Ok(_) => {
+                            let fname = filepath.file_name().unwrap().to_string_lossy();
+                            let zipped_file_string = "./temp/".to_string() + &fname + ".zip";
+                            filename = std::path::Path::new(&zipped_file_string).to_string_lossy().to_string();
+                        },
+                        Err(_) => {
+                            println!("ABUELA");
+                            glib::Continue(true);
+                        }
+                    }
+                }
                 //Validar si existe.
                 if let Ok(metadata) = std::fs::metadata(&filename){
                     let (sender, receiver):
@@ -961,10 +1053,7 @@ fn on_activate(app: &Application) {
                         receiver,
                         compress);
                     let filepath = PathBuf::from(filename);
-                    let mut file_aux = filepath.file_name().unwrap().to_string_lossy();
-                    if compress {
-                        file_aux += ".zip";
-                    }
+                    let file_aux = filepath.file_name().unwrap().to_string_lossy();
                     let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, file_aux, ip, port, metadata.len(), c};
                     if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}
                 } else {

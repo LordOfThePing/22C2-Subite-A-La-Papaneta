@@ -1,6 +1,4 @@
 //! Models the connection of a server to a client.
-use zip::write::FileOptions;
-
 use super::client_view_controller::ClientViewController;
 use super::observer::Observer;
 use crate::client_app::channel::Channel;
@@ -527,43 +525,15 @@ impl Client {
                                 }
 
                                 /////Leer el archivo
-                                let fname: &std::ffi::OsStr;
-                                let aux: String;
-                                let mut zipped_file_path: &Path = Path::new("");
+                                // let fname: &std::ffi::OsStr;
+                                // let aux: String;
+                                // let mut zipped_file_path: &Path = Path::new("");
 
-                                let mut f = if compress{
-                                    let target_file_path = Path::new(&file_name_and_size.0);
-                                    match zip_file(target_file_path){
-                                        Ok(_) => {
-                                            fname = match Path::new(&file_name_and_size.0).file_name(){
-                                                Some(name) => name,
-                                                None => {
-                                                    println!("Error getting file name");
-                                                    return;
-                                                }
-                                            };
-                                            aux = "./temp/".to_string() + &fname.to_string_lossy() + ".zip";//TODO
-                                            zipped_file_path = Path::new(&aux);
-                                            match File::open(&zipped_file_path.as_os_str()){
-                                                Ok(f) => f,
-                                                Err(_) => {
-                                                    println!("Error opening zipped file for sending");
-                                                    return;
-                                                }
-                                            }
-                                        },
-                                        Err(_) => {
-                                            println!("Error compressing file");
-                                            return;
-                                        }
-                                    }
-                                } else {
-                                    match File::open(&file_name_and_size.0){
-                                        Ok(f) => f,
-                                        Err(_) => {
-                                            println!("Error opening file for sending");
-                                            return;
-                                        }
+                                let mut f = match File::open(&file_name_and_size.0){
+                                    Ok(f) => f,
+                                    Err(_) => {
+                                        println!("Error opening file for sending");
+                                        return;
                                     }
                                 };
 
@@ -619,8 +589,8 @@ impl Client {
                                                 }
                                                 bytes_already_read += acumulador;
                                                 println!(
-                                                    "Bytes already read: {} / Total: {}",
-                                                    bytes_already_read, total_bytes_to_read
+                                                    "Sent: {:.3}MB / {:.3}MB",
+                                                    (bytes_already_read as f64)/1000000.0, (total_bytes_to_read as f64)/1000000.0
                                                 );
                                             }
                                             Err(_) => {
@@ -632,7 +602,7 @@ impl Client {
                                     //Delete temp file
                                     if compress {
                                         drop(f);
-                                        if std::fs::remove_file(zipped_file_path).is_err(){
+                                        if std::fs::remove_file(file_name_and_size.0).is_err(){
                                             println!("Couldn't remove temp file");
                                         }
                                     }
@@ -648,80 +618,6 @@ impl Client {
             }
         });
     }
-}
-
-#[allow(unused_assignments)]
-fn zip_file(target_file_path: &Path) -> Result<(), ()>{
-    let temp_path = Path::new("./temp");
-    if !temp_path.exists() && std::fs::create_dir(temp_path).is_err(){
-        println!("Couldn't create Temp folder");
-        return Err(());
-    }
-
-    let file_name = target_file_path.file_name().unwrap();
-    let zipped_file_path = String::from("./temp/") + file_name.to_str().unwrap() + ".zip";
-    let zipped_file_path = Path::new(&zipped_file_path);
-
-    let zip_file = match std::fs::File::create(zipped_file_path){
-        Ok(f) => f,
-        Err(_) => {
-            println!("Error creating zipped file");
-            return Err(());
-        }
-    };
-    let mut zip = zip::ZipWriter::new(zip_file);
-    if zip.add_directory("/", FileOptions::default()).is_err(){
-        println!("Error adding dir to zip file");
-        return Err(());
-    };
-
-    let options = FileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated)
-        .unix_permissions(0o755);
-    if zip.start_file(file_name.to_str().unwrap(), options).is_err(){
-        println!("Error creating file in zipped file");
-        return Err(());
-    };
-
-    let mut original_file = match std::fs::File::open(target_file_path){
-        Ok(f) => f,
-        Err(_) => {
-            println!("Error opening target file for compressing");
-            return Err(());  
-        }
-    };
-
-    
-    let mut bytes_copied: usize = 0;
-    let original_file_size = std::fs::metadata(target_file_path).unwrap().len() as usize;
-    
-    while bytes_copied < original_file_size {
-        let partition_size = 1000000;
-        let remaining_size = (original_file_size - bytes_copied) as usize;
-        let buf_size = if partition_size <= remaining_size {
-            partition_size
-        } else {
-            remaining_size
-        };
-
-        let mut buf = vec![0u8; buf_size];
-        // println!("bufsize {buf_size}");
-        match original_file.read(&mut buf) {
-            Ok(_) => {
-                if zip.write_all(&buf).is_err(){
-                    println!("Error while writing zip file");
-                    return Err(());
-                }
-                // println!("bytes copied: {bytes_copied}");
-                bytes_copied += buf_size;
-            },
-            Err(_) => {
-                println!("Error reading target file for compressing");
-                return Err(());
-            }
-        }
-    }
-    Ok(())
 }
 
 fn get_user_values() -> Result<Vec<String>, Error> {
