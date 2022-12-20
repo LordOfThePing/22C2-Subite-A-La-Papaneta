@@ -1,5 +1,5 @@
 use gtk::glib::Sender;
-use gtk::{gdk, prelude::*, Dialog, Notebook, ScrolledWindow};
+use gtk::{gdk, prelude::*, Dialog, Notebook, ScrolledWindow, ProgressBar};
 use gtk::{
     glib, Application, ApplicationWindow, Builder, Button, ButtonsType, DialogFlags, Entry,
     InputPurpose, Label, ListBox, Menu, MenuItem, MessageDialog, MessageType, Orientation,
@@ -15,6 +15,7 @@ use std::sync::{mpsc, Arc, Mutex};
 use gtk::atk::glib::clone;
 use tp_papaneta::client_app::client;
 use tp_papaneta::client_app::client_view_controller::*;
+use tp_papaneta::client_app::ctcp_connection::CtcpInfo;
 use tp_papaneta::client_app::ctcp_view_controller::CtcpViewController;
 use tp_papaneta::client_app::events::Event;
 use tp_papaneta::server_app::utils::tokenizer;
@@ -25,6 +26,13 @@ pub struct FileToReceive {
     filename: String,
     filesize: usize,
     offset: Option<usize>,
+}
+pub struct ProgressDialogInfo {
+    window: gtk::MessageDialog,
+    is_closed: bool,
+    progress_bar: gtk::ProgressBar,
+    filesize: f64,
+    filename: String
 }
 
 
@@ -489,7 +497,7 @@ fn on_activate(app: &Application) {
         HashMap::new();
 
     let mut pending_files: HashMap<String, FileToReceive> = HashMap::new();
-
+    let mut download_progress: HashMap<CtcpInfo, ProgressDialogInfo> = HashMap::new();
     let dcc_ctcp_button = create_ctcp_dcc_button(pipe_aux.clone());
     ctcp_dcc_container.add(&dcc_ctcp_button);
     receiver.attach(None, move |msg| {
@@ -864,7 +872,7 @@ fn on_activate(app: &Application) {
                     },
                     None => {println!("Sender not found for user {nickname}");}
                 }
-                dcc_send_answer_popup(true, &nickname);
+                //dcc_send_answer_popup(true, &nickname);
             },
             Event::DCCSendConnectionRejected(nickname) => {
                 dcc_send_answer_popup(false, &nickname);
@@ -924,15 +932,24 @@ fn on_activate(app: &Application) {
                         } else {
                             //Si queremos descargar el archivo de nuevo, borramos el viejo.
                             filesize.pop();
+                            let pb = create_download_progress_popup(&window_clone,pipe_aux.clone(),user.clone(),filesize.clone(),
+                                                                    String::from("0"),filename.clone(), format!("{ip}:{port}"));
+                            let ctcp_info = CtcpInfo::new(user.clone(), format!("{ip}:{port}"));
+                            download_progress.insert(ctcp_info, pb);
                             connect_to_ctcp_send_wrapper(user, &ip, &port,
                                 pipe_aux.clone(), &mut client, (filename, filesize), None);
                         }
                     //El archivo todavía no existe
                     } else {
                         filesize.pop();
+                        let pb = create_download_progress_popup(&window_clone,pipe_aux.clone(),user.clone(),filesize.clone(),
+                                                                String::from("0"),filename.clone(), format!("{ip}:{port}"));
+                        let ctcp_info = CtcpInfo::new(user.clone(), format!("{ip}:{port}"));
+                        download_progress.insert(ctcp_info, pb);
                         connect_to_ctcp_send_wrapper(user, &ip, &port,
                             pipe_aux.clone(), &mut client, (filename, filesize), None);
                     }
+                    //Address offset filesize filename user
                 //Rechaza la transferencia
                 } else {
                     let msg = format!("PRIVMSG {user} :{}REJECT DCC SEND{}", 1 as char, 1 as char);
@@ -943,6 +960,13 @@ fn on_activate(app: &Application) {
             Event::DCCResumeAccepted(user, filename) =>{
                 if let Some(file_data) = pending_files.remove(&user){
                     if filename == file_data.filename{
+                        let pb = create_download_progress_popup(&window_clone, pipe_aux.clone(),
+                                                                user.clone(), file_data.filesize.clone().to_string(),
+                                                                file_data.offset.unwrap().to_string(),
+                                                                filename.clone(),
+                                                                format!("{}:{}", file_data.sender_ip, file_data.port));
+                        let ctcp_info = CtcpInfo::new(user.clone(), format!("{}:{}", file_data.sender_ip, file_data.port));
+                        download_progress.insert(ctcp_info, pb);
                         connect_to_ctcp_send_wrapper(user, &file_data.sender_ip, &file_data.port,
                             pipe_aux.clone(), &mut client, (filename, file_data.filesize.to_string()), file_data.offset);
                     }
@@ -1051,7 +1075,7 @@ fn on_activate(app: &Application) {
                         (filename.clone(),metadata.len() as usize),
                         Arc::new(Mutex::new(ctcp)),
                         receiver,
-                        compress);
+                        compress,user.clone());
                     let filepath = PathBuf::from(filename);
                     let file_aux = filepath.file_name().unwrap().to_string_lossy();
                     let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, file_aux, ip, port, metadata.len(), c};
@@ -1060,9 +1084,72 @@ fn on_activate(app: &Application) {
                     println!("File doesn't exist");
                 }
             },
-            Event::AcknowledgeBytesRead(_, _) => {
+            Event::AcknowledgeBytesRead(user, address, bytes_read) => {
                 //Aca podriamos actualizar un popup sobre la cantidad de bytes enviados, etc.
+                let ctcpinfo = CtcpInfo::new(user, address);
+                match download_progress.get(&ctcpinfo){
+                    None => {
+                        println!("Se cerro la ventana");
+                    }
+                    Some(mut pb) => {
+                        if !pb.is_closed{
+                            let fract = pb.progress_bar.fraction();
+                            let sum = f64::from(bytes_read.parse::<i32>().unwrap()) / pb.filesize;
+                            pb.progress_bar.set_fraction(fract+sum);
+                        }
+                    }
+                }
             },
+            Event::UiCloseProgressWindow(user, address) => {
+                let ctcpinfo = CtcpInfo::new(user, address);
+                match download_progress.get_mut(&ctcpinfo){
+                    None => {
+                        println!("Se cerro la ventana");
+                    }
+                    Some(mut pb) => {
+                        pb.is_closed = true;
+                    }
+                }
+            },
+            Event::DCCSendDownloadFinished(user, address) => {
+                let ctcpinfo = CtcpInfo::new(user, address);
+                match download_progress.remove(&ctcpinfo){
+                    None => {
+                        println!("Err");
+                    }
+                    Some(progress_info) => {
+                        if !progress_info.is_closed{
+                            progress_info.window.close();
+                        }
+                        create_popup(&window_clone,
+                                     &format!("Se termino la descaga del archivo {}", progress_info.filename));
+                    }
+                }
+            },
+            Event::DCCSendDownloadFailed(user, address) => {
+                let ctcpinfo = CtcpInfo::new(user, address);
+                match download_progress.remove(&ctcpinfo){
+                    None => {
+                        println!("Err");
+                    }
+                    Some(progress_info) => {
+                        if !progress_info.is_closed{
+                            progress_info.window.close();
+                        }
+                        create_error_message(&window_clone,
+                                             &format!("Hubo un error en la descarga del archivo {}", progress_info.filename));
+                    }
+                }
+            },
+            Event::UiStartProgressWindowForSender(user, address, filename, filesize, offset) => {
+                let pb = create_download_progress_popup(&window_clone, pipe_aux.clone(),
+                                                        user.clone(), filesize,
+                                                        offset,
+                                                        filename,
+                                                        address.clone());
+                let ctcp_info = CtcpInfo::new(user.clone(), address);
+                download_progress.insert(ctcp_info, pb);
+            }
         }
         // Returning false here would close the receiver
         // and have senders fail
@@ -1315,6 +1402,49 @@ fn create_ctcp_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Ev
     w.show_all();
 }
 
+fn create_download_progress_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Event>, user:String,
+                                  filesize:String, offset:String, filename: String, address: String) -> ProgressDialogInfo {
+    let w = MessageDialog::new(
+        Some(parent_window),
+        DialogFlags::DESTROY_WITH_PARENT,
+        MessageType::Info,
+        ButtonsType::None,
+        "CTCP Message",
+    );
+    let vbox_main = gtk::Box::new(Orientation::Vertical, 0);
+    vbox_main.set_halign(gtk::Align::Center);
+    let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+    vbox.set_margin(10);
+    vbox.set_halign(gtk::Align::End);
+    let text = format!("Descargando archivo {} de usuario {}",user,filename);
+    let label = Label::new(Some(&text));
+    vbox.add(&label);
+
+    let vbox2 = gtk::Box::new(Orientation::Horizontal, 0);
+    vbox2.set_margin(10);
+    vbox2.set_halign(gtk::Align::End);
+    let progress_bar = gtk::ProgressBar::new();
+    let offset_aux = f64::from(offset.parse::<i32>().unwrap());
+    let filesize_aux = f64::from(filesize.parse::<i32>().unwrap());
+    let progress_actual = offset_aux/filesize_aux;
+    progress_bar.set_fraction(progress_actual);
+    vbox2.add(&progress_bar);
+    vbox_main.add(&vbox);
+    vbox_main.add(&vbox2);
+    vbox_main.show();
+    for widget in w.children() {
+        let p = widget.downcast::<gtk::Box>().unwrap();
+        p.add(&vbox_main);
+    }
+    w.connect_destroy(move |_| {
+        pipe_aux
+            .send(Event::UiCloseProgressWindow(user.clone(), address.clone()))
+            .unwrap();
+    });
+    w.show_all();
+    ProgressDialogInfo{window:w, is_closed: false, progress_bar, filesize: filesize_aux, filename}
+}
+
 fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sender<Event>) {
     let w = MessageDialog::new(
         Some(parent_window),
@@ -1441,6 +1571,25 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     for widget in w.children() {
         let p = widget.downcast::<gtk::Box>().unwrap();
         p.add(&vbox_main);
+    }
+    w.show_all();
+}
+
+fn create_popup(parent_window: &gtk::ApplicationWindow, message: &String) {
+    let w = MessageDialog::new(
+        Some(parent_window),
+        DialogFlags::DESTROY_WITH_PARENT,
+        MessageType::Info,
+        ButtonsType::None,
+        "Finalizo",
+    );
+    let vbox = gtk::Box::new(Orientation::Horizontal, 0);
+    let label = gtk::Label::new(Some(message));
+    vbox.add(&label);
+    vbox.show();
+    for widget in w.children() {
+        let p = widget.downcast::<gtk::Box>().unwrap();
+        p.add(&vbox);
     }
     w.show_all();
 }

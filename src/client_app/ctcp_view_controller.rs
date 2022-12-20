@@ -33,15 +33,43 @@ impl CtcpViewController {
             Err(_) => println!("Error al enviar al pipe"),
         }
     }
-    pub fn acknowledge(&mut self, sender: String, bytes_read: usize) {
+    pub fn acknowledge(&mut self, sender: String, address: String, bytes_read: usize) {
         match self
             .pipe
-            .send(Event::AcknowledgeBytesRead(sender, bytes_read.to_string()))
+            .send(Event::AcknowledgeBytesRead(sender, address,bytes_read.to_string()))
         {
             Ok(()) => println!("Mensaje enviado al pipe"),
             Err(_) => println!("Error al enviar al pipe"),
         }
     }
+    pub fn download_finish(&mut self, sender: String, address: String) {
+        match self
+            .pipe
+            .send(Event::DCCSendDownloadFinished(sender, address))
+        {
+            Ok(()) => println!("Mensaje enviado al pipe"),
+            Err(_) => println!("Error al enviar al pipe"),
+        }
+    }
+    pub fn download_failed(&mut self, sender: String, address: String) {
+        match self
+            .pipe
+            .send(Event::DCCSendDownloadFailed(sender, address))
+        {
+            Ok(()) => println!("Mensaje enviado al pipe"),
+            Err(_) => println!("Error al enviar al pipe"),
+        }
+    }
+    pub fn start_progress_info(&mut self, receiver: String, address: String, filename: String, filesize: String, offset: String) {
+        match self
+            .pipe
+            .send(Event::UiStartProgressWindowForSender(receiver, address, filename,filesize,offset))
+        {
+            Ok(()) => println!("Mensaje enviado al pipe"),
+            Err(_) => println!("Error al enviar al pipe"),
+        }
+    }
+
 }
 
 impl Observer for CtcpViewController {

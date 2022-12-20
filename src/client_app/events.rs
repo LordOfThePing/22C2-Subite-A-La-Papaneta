@@ -38,8 +38,12 @@ pub enum Event {
     CTCConnectionAccepted(String),
     UiStartDCCSendWith(String, String, String, String, bool),
     UiDCCSendButtonClicked,
-    AcknowledgeBytesRead(String, String),
+    AcknowledgeBytesRead(String, String, String),
     DCCSendConnectionAccepted(String, Option<String>, Option<String>, Option<usize>),
     DCCSendConnectionRejected(String),
     DCCResumeAccepted(String, String),
+    UiCloseProgressWindow(String, String),
+    DCCSendDownloadFinished(String, String),
+    DCCSendDownloadFailed(String, String),
+    UiStartProgressWindowForSender(String, String, String, String, String)
 }
