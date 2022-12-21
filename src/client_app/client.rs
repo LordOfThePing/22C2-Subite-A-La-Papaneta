@@ -285,46 +285,57 @@ impl Client {
         wrapped_observer: Arc<Mutex<CtcpViewController>>,
     ) {
         println!("Conectandose a {address}");
-        if let Ok(socket) = TcpStream::connect(&address) {
-            let new_ctcp = CtcpConnection::new(
-                user.clone(),
-                Arc::new(Mutex::new(socket.try_clone().unwrap())),
-            );
-            self.ctcp_connections.push(new_ctcp);
-            let mut observer = wrapped_observer.lock().unwrap();
-            observer.start_ctcp_conn(user.clone());
-            drop(observer);
-            let socket_aux = socket;
-            let _handle = thread::spawn(move || {
-                //Tener una pipe para comunicarse con main context
-                let reader = BufReader::new(socket_aux);
-                let lines = reader.lines();
-                // iteramos las lineas que recibimos de nuestro cliente
-                for line in lines {
-                    match line {
-                        Ok(line) => {
-                            println!("Recibido del usuario x ctcp{}: {:?}", user.clone(), line);
-                            let l: u8 = 1;
-                            let c = l as char;
-                            let message = format!("{} DCC CLOSE {}", c, c);
-                            let mut observer = wrapped_observer.lock().unwrap();
-                            if line == message {
-                                //Si el cliente ctcp al q tamos conectamos nos pone DCC CLOSE
-                                //Tenemos q avisarle a la interfaz y salir del loop de lectura.
-                                observer.close_message(user.clone());
+        let res = TcpStream::connect(&address);
+        match res {
+            Ok(socket) => {
+                let new_ctcp = CtcpConnection::new(
+                    user.clone(),
+                    Arc::new(Mutex::new(socket.try_clone().unwrap())),
+                );
+                let msg = format!("PRIVMSG {user} :{}ACCEPT CTC CHAT{}", 1 as char, 1 as char);
+                if let Err(e) = self.write(msg) {println!("Error on Write: {e}");}
+                self.ctcp_connections.push(new_ctcp);
+                let mut observer = wrapped_observer.lock().unwrap();
+                observer.start_ctcp_conn(user.clone());
+                drop(observer);
+                let socket_aux = socket;
+                let _handle = thread::spawn(move || {
+                    //Tener una pipe para comunicarse con main context
+                    let reader = BufReader::new(socket_aux);
+                    let lines = reader.lines();
+                    // iteramos las lineas que recibimos de nuestro cliente
+                    for line in lines {
+                        match line {
+                            Ok(line) => {
+                                println!("Recibido del usuario x ctcp{}: {:?}", user.clone(), line);
+                                let l: u8 = 1;
+                                let c = l as char;
+                                let message = format!("{} DCC CLOSE {}", c, c);
+                                let mut observer = wrapped_observer.lock().unwrap();
+                                if line == message {
+                                    //Si el cliente ctcp al q tamos conectamos nos pone DCC CLOSE
+                                    //Tenemos q avisarle a la interfaz y salir del loop de lectura.
+                                    observer.close_message(user.clone());
+                                    break;
+                                }
+                                observer.on_notify(line.clone(), user.clone());
+                            }
+                            Err(e) => {
+                                println!("Se corto la conexion: {:?}", e);
+                                let mut observer = wrapped_observer.lock().unwrap();
+                                observer.on_notify("ERROR EN LA CONEXION".to_string(), user.clone());
                                 break;
                             }
-                            observer.on_notify(line.clone(), user.clone());
-                        }
-                        Err(e) => {
-                            println!("Se corto la conexion: {:?}", e);
-                            let mut observer = wrapped_observer.lock().unwrap();
-                            observer.on_notify("ERROR EN LA CONEXION".to_string(), user.clone());
-                            break;
                         }
                     }
-                }
-            });
+                });
+            }
+            Err(err) => {
+                println!("Error al conectarse a la address {:?}", err);
+                let msg = format!("PRIVMSG {user} :{}REJECT CTC CHAT{}", 1 as char, 1 as char);
+                //Armar popup
+                if let Err(e) = self.write(msg) {println!("Error on Write: {e}");}
+            }
         }
     }
 

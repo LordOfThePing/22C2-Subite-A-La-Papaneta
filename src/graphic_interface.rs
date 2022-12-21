@@ -902,8 +902,6 @@ fn on_activate(app: &Application) {
                     //Pone q si
                     let address = format!("{}:{}", ip, port);
                     let ctcp = CtcpViewController::new(pipe_aux.clone());
-                    let msg = format!("PRIVMSG {user} :{}ACCEPT CTC CHAT{}", 1 as char, 1 as char);
-                    if let Err(e) = client.write(msg) {println!("Error on Write: {e}");}           
                     client.connect_to_ctcp_chat(user, address,Arc::new(Mutex::new(ctcp)));
                 } else {
                     let msg = format!("PRIVMSG {user} :{}REJECT CTC CHAT{}", 1 as char, 1 as char);
