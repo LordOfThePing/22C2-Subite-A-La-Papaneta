@@ -662,8 +662,6 @@ impl Client {
                                                         addr.clone(),
                                                     );
                                                     println!("Los hashes generados difieren");
-                                                    println!("Hash enviado: {hash_sent}");
-                                                    println!("Hash recibido: {hash_recv}");
                                                     break;
                                                 } 
                                                 
@@ -681,6 +679,8 @@ impl Client {
                                                     (bytes_already_read as f64) / 1000000.0,
                                                     (total_bytes_to_read as f64) / 1000000.0
                                                 );
+                                                println!("Hash enviado: {hash_sent}");
+                                                println!("Hash recibido: {hash_recv}");
                                             }
                                             Err(_) => {
                                                 let mut observer = wrapped_observer.lock().unwrap();
