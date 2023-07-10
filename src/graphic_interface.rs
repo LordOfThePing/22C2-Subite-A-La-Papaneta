@@ -871,6 +871,7 @@ fn on_activate(app: &Application) {
                     Some(sender) => {
                         if sender.send(client::DCCAnswerType::ACCEPTED(resume_offset)).is_err(){
                             println!("Channel error in event: DCCSendConnectionAccepted");
+                            println!("Resume offset: {}", resume_offset.unwrap());
                         };
                     },
                     None => {println!("Sender not found for user {nickname}");}
