@@ -1,10 +1,12 @@
 //! Models the connection of a server to a client.
+
 use super::client_view_controller::ClientViewController;
 use super::observer::Observer;
 use crate::client_app::channel::Channel;
 use crate::client_app::ctcp_connection::CtcpConnection;
 use crate::client_app::ctcp_view_controller::CtcpViewController;
 use crate::command_result as cr;
+use std::default::Default;
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader};
 use std::io::{Error, ErrorKind};
@@ -17,6 +19,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
 use std::{env, thread};
+use sha::{sha1::Sha1, utils::{Digest, DigestExt}};
 
 static DCC_PACKET_SIZE_IN_BYTES: usize = 8192;
 
@@ -436,6 +439,9 @@ impl Client {
                             }
                         }
                     }
+
+                    // VERIFICAR INTEGRIDAD
+
                     let mut observer = wrapped_observer.lock().unwrap();
                     observer.download_finish(user.clone(), address.clone());
                 });
@@ -526,6 +532,7 @@ impl Client {
         wrapped_observer: Arc<Mutex<CtcpViewController>>,
         answer_receiver: Receiver<DCCAnswerType>,
         compress: bool,
+        _integrity: bool,
         user: String,
     ) {
         let _handle = thread::spawn(move || {
@@ -590,6 +597,8 @@ impl Client {
                                         };
 
                                         let mut buf = vec![0u8; bytes_to_read];
+                                        let mut hasher = Sha1::default(); 
+                                        let hash_sent = hasher.digest(&buf).to_hex(); 
                                         match f.read(&mut buf) {
                                             Ok(_) => {
                                                 if new_stream.write_all(&buf).is_err() {
@@ -614,6 +623,7 @@ impl Client {
                                         let mut buf_ack = vec![0u8; buflen];
                                         match new_stream.read(&mut buf_ack) {
                                             Ok(_) => {
+                                                let hash_recv = hasher.digest(&buf_ack).to_hex();
                                                 let buf_ack_filtered: Vec<u8> = buf_ack
                                                     .into_iter()
                                                     .filter(|x| (48..58).contains(x))
@@ -643,7 +653,20 @@ impl Client {
                                                     println!("Se recibieron menos bytes de los que se enviaron");
                                                     println!("Se recibieron menos bytes de los que se enviaron {acumulador}/{bytes_to_read}");
                                                     break;
-                                                }
+                                                } 
+                                                if hash_sent != hash_recv {
+                                                    let mut observer =
+                                                        wrapped_observer.lock().unwrap();
+                                                    observer.download_failed(
+                                                        user.clone(),
+                                                        addr.clone(),
+                                                    );
+                                                    println!("Los hashes generados difieren");
+                                                    println!("Hash enviado: {hash_sent}");
+                                                    println!("Hash recibido: {hash_recv}");
+                                                    break;
+                                                } 
+                                                
 
                                                 let mut observer = wrapped_observer.lock().unwrap();
                                                 observer.acknowledge(

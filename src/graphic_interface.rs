@@ -1046,7 +1046,7 @@ fn on_activate(app: &Application) {
                 }
                 client.remove_ctcp_connection(user);
             }
-            Event::UiStartDCCSendWith(user, ip, port, mut filename, compress, _encrypt, _integrity_ctrl) => {
+            Event::UiStartDCCSendWith(user, ip, port, mut filename, compress, _encrypt, integrity_ctrl) => {
                 let l : u8 = 1;
                 let c = l as char;
                 if compress {
@@ -1075,7 +1075,10 @@ fn on_activate(app: &Application) {
                         (filename.clone(),metadata.len() as usize),
                         Arc::new(Mutex::new(ctcp)),
                         receiver,
-                        compress,user.clone());
+                        compress,
+                        integrity_ctrl,
+                        user.clone()
+                    );
                     let filepath = PathBuf::from(filename);
                     let file_aux = filepath.file_name().unwrap().to_string_lossy();
                     let msg = format!{"PRIVMSG {} :{}DCC SEND {} {} {} {}{}", user, c, file_aux, ip, port, metadata.len(), c};
