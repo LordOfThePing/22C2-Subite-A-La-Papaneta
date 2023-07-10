@@ -1046,7 +1046,7 @@ fn on_activate(app: &Application) {
                 }
                 client.remove_ctcp_connection(user);
             }
-            Event::UiStartDCCSendWith(user, ip, port, mut filename, compress) => {
+            Event::UiStartDCCSendWith(user, ip, port, mut filename, compress, _encrypt, _integrity_ctrl) => {
                 let l : u8 = 1;
                 let c = l as char;
                 if compress {
@@ -1525,12 +1525,28 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
 
     let vbox5 = gtk::Box::new(Orientation::Horizontal, 0);
     let label5 = Label::new(Some("Comprimir: "));
-    let checkbutton = gtk::CheckButton::new();
+    let checkbutton1 = gtk::CheckButton::new();
     vbox5.add(&label5);
+    vbox5.add(&checkbutton1);
     vbox5.set_halign(gtk::Align::End);
     vbox5.set_margin_end(10);
     vbox5.set_margin_bottom(10);
-    vbox5.add(&checkbutton);
+    let vbox6 = gtk::Box::new(Orientation::Horizontal, 0);
+    let label6 = Label::new(Some("Encriptar: "));
+    let checkbutton2 = gtk::CheckButton::new();
+    vbox6.add(&label6);
+    vbox6.add(&checkbutton2);
+    vbox6.set_halign(gtk::Align::End);
+    vbox6.set_margin_end(10);
+    vbox6.set_margin_bottom(10);
+    let vbox7 = gtk::Box::new(Orientation::Horizontal, 0);
+    let label7 = Label::new(Some("Control de Integridad: "));
+    let checkbutton3 = gtk::CheckButton::new();
+    vbox7.add(&label7);
+    vbox7.add(&checkbutton3);
+    vbox7.set_halign(gtk::Align::End);
+    vbox7.set_margin_end(10);
+    vbox7.set_margin_bottom(10);
     //Button
     let button = Button::new();
     button.set_label("Enviar");
@@ -1540,6 +1556,8 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     vbox_main.add(&vbox3);
     vbox_main.add(&vbox4);
     vbox_main.add(&vbox5);
+    vbox_main.add(&vbox6);
+    vbox_main.add(&vbox7);
     vbox_main.add(&button);
 
     let w_clone = w.clone();
@@ -1551,7 +1569,9 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
                     uentry2.text().to_string(),
                     uentry3.text().to_string(),
                     uentry4.text().to_string(),
-                    checkbutton.is_active(),
+                    checkbutton1.is_active(),
+                    checkbutton2.is_active(),
+                    checkbutton3.is_active(),
                 ))
                 .unwrap();
             w_clone.close();

@@ -19,3 +19,4 @@ Makefile
 default_*
 
 /test
+/temp
