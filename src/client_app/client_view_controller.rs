@@ -382,7 +382,7 @@ impl Observer for ClientViewController {
                             } else if privmsg_parse[1]
                                 .starts_with(&(" ".to_owned() + &c + "REJECT DCC SEND"))
                             {
-                                println!("DCC Send Accepted by Receiving party");
+                                println!("DCC Send Rejected by Receiving party");
                                 match self.pipe.send(Event::DCCSendConnectionRejected(
                                     privmsg_parse[0].clone(),
                                 )) {
