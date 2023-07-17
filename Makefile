@@ -11,9 +11,9 @@ serv:
 
 int:
 	cargo run --bin interface
-
-int-debug-1: 
-	cargo run --bin interface -- debug1
+	
+debug: 
+	cargo run --bin interface -- debug
 int-debug-2: 
 	cargo run --bin interface debug2
 int-debug-3: 

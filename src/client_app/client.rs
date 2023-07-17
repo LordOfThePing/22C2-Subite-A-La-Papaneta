@@ -22,6 +22,7 @@ use std::{env, thread};
 use sha::{sha1::Sha1, utils::{Digest, DigestExt}};
 
 static DCC_PACKET_SIZE_IN_BYTES: usize = 8192;
+static HASH_SIZE_IN_BYTES: usize = 20; 
 
 pub enum DCCAnswerType {
     ACCEPTED(Option<usize>),
@@ -401,34 +402,46 @@ impl Client {
                     let mut bytes_already_read = 0;
                     let mut contador: u64 = 0;
                     while bytes_already_read < total_bytes_to_read {
-                        let bytes_to_read = if total_bytes_to_read - bytes_already_read
-                            < DCC_PACKET_SIZE_IN_BYTES
-                        {
-                            total_bytes_to_read - bytes_already_read
-                        } else {
-                            DCC_PACKET_SIZE_IN_BYTES
-                        };
-                        let mut buf = vec![0u8; bytes_to_read];
+                        let bytes_to_read = 
+                            if total_bytes_to_read - bytes_already_read < DCC_PACKET_SIZE_IN_BYTES - HASH_SIZE_IN_BYTES {
+                                total_bytes_to_read - bytes_already_read
+                            } else {
+                                DCC_PACKET_SIZE_IN_BYTES - HASH_SIZE_IN_BYTES
+                            };
+                        let mut buf = vec![0u8; bytes_to_read + HASH_SIZE_IN_BYTES];
+                        let mut hasher = Sha1::default(); 
                         match socket.read(&mut buf) {
-                            Ok(n) => {
-                                if n != bytes_to_read {
+                            Ok(n) => {                                
+                                let n_bytes = n - HASH_SIZE_IN_BYTES; 
+                                let hash_recv = buf.split_off(n_bytes);
+                                let hash_cmp = hasher.digest(&buf).to_bytes();
+                                if n_bytes != bytes_to_read {
                                     let mut observer = wrapped_observer.lock().unwrap();
                                     observer.download_failed(user.clone(), address.clone());
                                     println!("Error while receiving bytes");
                                     break;
                                 }
+                                println!("Hash recibido: {:?}", hash_recv); 
+                                println!("Hash comparado: {:?}", hash_cmp); 
+                                if hash_cmp != hash_recv { 
+                                    println!("Los hashes difieren"); 
+                                    let mut observer =
+                                        wrapped_observer.lock().unwrap();
+                                    observer.download_failed(user.clone(), address.clone());
+                                    break;
+                                }
                                 let mut observer = wrapped_observer.lock().unwrap();
-                                observer.acknowledge(user.clone(), address.clone(), n);
+                                observer.acknowledge(user.clone(), address.clone(), n_bytes);
                                 contador += 1;
                                 println!("Packet N°: {:?}", contador);
-                                println!("Bytes recibidos {:?}", n.to_string());
+                                println!("Bytes recibidos {:?}", n_bytes.to_string());
                                 if file.write_all(&buf).is_err() {
-                                    println!("Error en la conexión CTC");
+                                    println!("Error en la conexión CTCP");
                                     let mut observer = wrapped_observer.lock().unwrap();
                                     observer.download_failed(user.clone(), address.clone());
                                     return;
                                 };
-                                if socket.write_all(n.to_string().as_bytes()).is_err() {};
+                                if socket.write_all(n_bytes.to_string().as_bytes()).is_err() {};
                                 bytes_already_read += bytes_to_read;
                             }
                             Err(_) => {
@@ -532,7 +545,6 @@ impl Client {
         wrapped_observer: Arc<Mutex<CtcpViewController>>,
         answer_receiver: Receiver<DCCAnswerType>,
         compress: bool,
-        _integrity: bool,
         user: String,
     ) {
         let _handle = thread::spawn(move || {
@@ -587,20 +599,20 @@ impl Client {
                                 if f.seek(SeekFrom::Start(offset as u64)).is_ok() {
                                     let mut bytes_already_read = 0;
                                     while bytes_already_read < total_bytes_to_read {
-                                        let bytes_to_read = if total_bytes_to_read
-                                            - bytes_already_read
-                                            < DCC_PACKET_SIZE_IN_BYTES
-                                        {
-                                            total_bytes_to_read - bytes_already_read
-                                        } else {
-                                            DCC_PACKET_SIZE_IN_BYTES
-                                        };
-
+                                        let bytes_to_read = 
+                                            if total_bytes_to_read - bytes_already_read < DCC_PACKET_SIZE_IN_BYTES - HASH_SIZE_IN_BYTES {
+                                                total_bytes_to_read - bytes_already_read
+                                            } else {
+                                                DCC_PACKET_SIZE_IN_BYTES - HASH_SIZE_IN_BYTES
+                                            };
+                                        
                                         let mut buf = vec![0u8; bytes_to_read];
                                         let mut hasher = Sha1::default(); 
-                                        let hash_sent = hasher.digest(&buf).to_hex(); 
+                                        let hash_sent; 
                                         match f.read(&mut buf) {
                                             Ok(_) => {
+                                                hash_sent = hasher.digest(&buf).to_bytes();
+                                                buf.append(&mut hash_sent.clone());
                                                 if new_stream.write_all(&buf).is_err() {
                                                     let mut observer =
                                                         wrapped_observer.lock().unwrap();
@@ -623,7 +635,6 @@ impl Client {
                                         let mut buf_ack = vec![0u8; buflen];
                                         match new_stream.read(&mut buf_ack) {
                                             Ok(_) => {
-                                                let hash_recv = hasher.digest(&buf_ack).to_hex();
                                                 let buf_ack_filtered: Vec<u8> = buf_ack
                                                     .into_iter()
                                                     .filter(|x| (48..58).contains(x))
@@ -644,27 +655,19 @@ impl Client {
                                                 //let bytes_read = buf_ack_filtered.read_u32::<BigEndian>().unwrap();
                                                 //let bytes_read = u32::from_be_bytes(buf_ack_filtered);
                                                 if acumulador != bytes_to_read {
-                                                    let mut observer =
-                                                        wrapped_observer.lock().unwrap();
-                                                    observer.download_failed(
-                                                        user.clone(),
-                                                        addr.clone(),
-                                                    );
                                                     println!("Se recibieron menos bytes de los que se enviaron");
                                                     println!("Se recibieron menos bytes de los que se enviaron {acumulador}/{bytes_to_read}");
-                                                    break;
-                                                } 
-                                                if hash_sent != hash_recv {
                                                     let mut observer =
                                                         wrapped_observer.lock().unwrap();
                                                     observer.download_failed(
                                                         user.clone(),
                                                         addr.clone(),
                                                     );
-                                                    println!("Los hashes generados difieren");
                                                     break;
-                                                } 
+                                                }           
                                                 
+                                                println!("Hash enviado: {:?}", hash_sent.clone());
+                                                println!("LEN: {}", hash_sent.len());                                     
 
                                                 let mut observer = wrapped_observer.lock().unwrap();
                                                 observer.acknowledge(
@@ -679,8 +682,7 @@ impl Client {
                                                     (bytes_already_read as f64) / 1000000.0,
                                                     (total_bytes_to_read as f64) / 1000000.0
                                                 );
-                                                println!("Hash enviado: {hash_sent}");
-                                                println!("Hash recibido: {hash_recv}");
+                                                
                                             }
                                             Err(_) => {
                                                 let mut observer = wrapped_observer.lock().unwrap();

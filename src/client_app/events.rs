@@ -36,7 +36,7 @@ pub enum Event {
     CloseMessageFromCtcp(String),
     CTCConnectionRejected(String),
     CTCConnectionAccepted(String),
-    UiStartDCCSendWith(String, String, String, String, bool, bool, bool),
+    UiStartDCCSendWith(String, String, String, String, bool),
     UiDCCSendButtonClicked,
     AcknowledgeBytesRead(String, String, String),
     DCCSendConnectionAccepted(String, Option<String>, Option<String>, Option<usize>),

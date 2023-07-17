@@ -19,6 +19,8 @@ use tp_papaneta::client_app::events::Event;
 use tp_papaneta::server_app::utils::tokenizer;
 use zip::write::FileOptions;
 
+const DEBUG: bool = true;
+
 pub struct FileToReceive {
     sender_ip: String,
     port: String,
@@ -310,6 +312,7 @@ fn dcc_send_answer_popup(has_accepted: bool, nickname: &str) {
 }
 
 fn on_activate(app: &Application) {
+
     let window = ApplicationWindow::builder()
         .application(app)
         .title("Internet Rust Chat")
@@ -460,8 +463,17 @@ fn on_activate(app: &Application) {
     //     pipe_aux.send(Event::UiDCCSendButtonClicked).unwrap();
     // });
 
+    if DEBUG {
+        connect_button.clicked();
+    }
+
     let pipe_aux = sender.clone();
 
+    if DEBUG {
+        nickname_entry.set_text("Pedro");
+        pass_entry.set_text("p");
+        realname_entry.set_text("ped");
+    }
     login_button.connect_clicked(move |_| {
         pipe_aux
             .send(Event::UiLoginButtonClicked(
@@ -471,6 +483,9 @@ fn on_activate(app: &Application) {
             ))
             .unwrap();
     });
+    if DEBUG {
+        login_button.clicked();
+    }
 
     let pipe_aux = sender.clone();
     let mut client = client::Client::new();
@@ -1046,7 +1061,7 @@ fn on_activate(app: &Application) {
                 }
                 client.remove_ctcp_connection(user);
             }
-            Event::UiStartDCCSendWith(user, ip, port, mut filename, compress, _encrypt, integrity_ctrl) => {
+            Event::UiStartDCCSendWith(user, ip, port, mut filename, compress) => {
                 let l : u8 = 1;
                 let c = l as char;
                 if compress {
@@ -1076,7 +1091,6 @@ fn on_activate(app: &Application) {
                         Arc::new(Mutex::new(ctcp)),
                         receiver,
                         compress,
-                        integrity_ctrl,
                         user.clone()
                     );
                     let filepath = PathBuf::from(filename);
@@ -1534,22 +1548,6 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     vbox5.set_halign(gtk::Align::End);
     vbox5.set_margin_end(10);
     vbox5.set_margin_bottom(10);
-    let vbox6 = gtk::Box::new(Orientation::Horizontal, 0);
-    let label6 = Label::new(Some("Encriptar: "));
-    let checkbutton2 = gtk::CheckButton::new();
-    vbox6.add(&label6);
-    vbox6.add(&checkbutton2);
-    vbox6.set_halign(gtk::Align::End);
-    vbox6.set_margin_end(10);
-    vbox6.set_margin_bottom(10);
-    let vbox7 = gtk::Box::new(Orientation::Horizontal, 0);
-    let label7 = Label::new(Some("Control de Integridad: "));
-    let checkbutton3 = gtk::CheckButton::new();
-    vbox7.add(&label7);
-    vbox7.add(&checkbutton3);
-    vbox7.set_halign(gtk::Align::End);
-    vbox7.set_margin_end(10);
-    vbox7.set_margin_bottom(10);
     //Button
     let button = Button::new();
     button.set_label("Enviar");
@@ -1559,8 +1557,6 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
     vbox_main.add(&vbox3);
     vbox_main.add(&vbox4);
     vbox_main.add(&vbox5);
-    vbox_main.add(&vbox6);
-    vbox_main.add(&vbox7);
     vbox_main.add(&button);
 
     let w_clone = w.clone();
@@ -1573,8 +1569,6 @@ fn create_dcc_send_popup(parent_window: &gtk::ApplicationWindow, pipe_aux: Sende
                     uentry3.text().to_string(),
                     uentry4.text().to_string(),
                     checkbutton1.is_active(),
-                    checkbutton2.is_active(),
-                    checkbutton3.is_active(),
                 ))
                 .unwrap();
             w_clone.close();
