@@ -6,6 +6,7 @@ use gtk::{
     InputPurpose, Label, ListBox, Menu, MenuItem, MessageDialog, MessageType, Orientation,
     SelectionMode, TextView,
 };
+use serde_encrypt::shared_key::SharedKey;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -509,6 +510,13 @@ fn on_activate(app: &Application) {
     let mut boolean_sender_hmap: HashMap<String, mpsc::Sender<bool>> = HashMap::new();
     let mut dcc_answer_sender_hmap: HashMap<String, mpsc::Sender<client::DCCAnswerType>> =
         HashMap::new();
+    let shared_key = SharedKey::new([60,  141,  135, 42,  103, 
+                                           15,  218,  232, 41,  4, 
+                                           168, 223,  40,  121, 142, 
+                                           241, 147,  70,  233, 81, 
+                                           166, 17,   141, 108, 65, 
+                                           96,  100,  237, 30,  118, 
+                                           200, 142]);
 
     let mut pending_files: HashMap<String, FileToReceive> = HashMap::new();
     let mut download_progress: HashMap<CtcpInfo, ProgressDialogInfo> = HashMap::new();
@@ -952,8 +960,16 @@ fn on_activate(app: &Application) {
                                                                     String::from("0"),filename.clone(), format!("{ip}:{port}"),"Descargando archivo de".to_string());
                             let ctcp_info = CtcpInfo::new(user.clone(), format!("{ip}:{port}"));
                             download_progress.insert(ctcp_info, pb);
-                            connect_to_ctcp_send_wrapper(user, &ip, &port,
-                                pipe_aux.clone(), &mut client, (filename, filesize), None);
+                            connect_to_ctcp_send_wrapper(
+                                user, 
+                                &ip, 
+                                &port,
+                                pipe_aux.clone(), 
+                                &mut client, 
+                                (filename, filesize), 
+                                None, 
+                                shared_key.clone()
+                            );
                         }
                     //El archivo todavía no existe
                     } else {
@@ -962,8 +978,16 @@ fn on_activate(app: &Application) {
                                                                 String::from("0"),filename.clone(), format!("{ip}:{port}"), "Descargando archivo de".to_string());
                         let ctcp_info = CtcpInfo::new(user.clone(), format!("{ip}:{port}"));
                         download_progress.insert(ctcp_info, pb);
-                        connect_to_ctcp_send_wrapper(user, &ip, &port,
-                            pipe_aux.clone(), &mut client, (filename, filesize), None);
+                        connect_to_ctcp_send_wrapper(
+                            user, 
+                            &ip, 
+                            &port,
+                            pipe_aux.clone(), 
+                            &mut client, 
+                            (filename, filesize), 
+                            None, 
+                            shared_key.clone()
+                        );
                     }
                     //Address offset filesize filename user
                 //Rechaza la transferencia
@@ -983,8 +1007,16 @@ fn on_activate(app: &Application) {
                                                                 format!("{}:{}", file_data.sender_ip, file_data.port), "Descargando archivo de".to_string());
                         let ctcp_info = CtcpInfo::new(user.clone(), format!("{}:{}", file_data.sender_ip, file_data.port));
                         download_progress.insert(ctcp_info, pb);
-                        connect_to_ctcp_send_wrapper(user, &file_data.sender_ip, &file_data.port,
-                            pipe_aux.clone(), &mut client, (filename, file_data.filesize.to_string()), file_data.offset);
+                        connect_to_ctcp_send_wrapper(
+                            user, 
+                            &file_data.sender_ip, 
+                            &file_data.port,
+                            pipe_aux.clone(), 
+                            &mut client, 
+                            (filename, file_data.filesize.to_string()), 
+                            file_data.offset, 
+                            shared_key.clone()
+                        );
                     }
                 }
             },
@@ -1091,7 +1123,8 @@ fn on_activate(app: &Application) {
                         Arc::new(Mutex::new(ctcp)),
                         receiver,
                         compress,
-                        user.clone()
+                        user.clone(), 
+                        shared_key.clone()
                     );
                     let filepath = PathBuf::from(filename);
                     let file_aux = filepath.file_name().unwrap().to_string_lossy();
@@ -1173,6 +1206,7 @@ fn connect_to_ctcp_send_wrapper(
     client: &mut client::Client,
     file_name_and_size: (String, String),
     resume_offset: Option<usize>,
+    shared_key: SharedKey
 ) {
     let address = format!("{}:{}", ip, port);
     let ctcp = CtcpViewController::new(pipe);
@@ -1192,6 +1226,7 @@ fn connect_to_ctcp_send_wrapper(
         file_name_and_size.1,
         Arc::new(Mutex::new(ctcp)),
         resume_offset,
+        shared_key
     );
 }
 

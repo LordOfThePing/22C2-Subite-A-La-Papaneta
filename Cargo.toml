@@ -9,6 +9,8 @@ edition = "2021"
 gtk = "0.15.5"
 zip = "0.6.3"
 sha = "1.0.3"
+serde-encrypt = "0.7.0" 
+serde= "1.0"
 
 [[bin]]
 name = "server"

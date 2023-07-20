@@ -19,14 +19,35 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
 use std::{env, thread};
+use serde_encrypt::{
+    EncryptedMessage, 
+    serialize::impls::BincodeSerializer, 
+    shared_key::SharedKey, 
+    traits::SerdeEncryptSharedKey
+};
+use serde::{Serialize, Deserialize};
 use sha::{sha1::Sha1, utils::{Digest, DigestExt}};
 
 static DCC_PACKET_SIZE_IN_BYTES: usize = 8192;
 static HASH_SIZE_IN_BYTES: usize = 20; 
+static ENCRYPT_SIZE_IN_BYTES: usize = 48;
+static CONTENT_MAX_SIZE_IN_BYTES: usize = 
+    DCC_PACKET_SIZE_IN_BYTES -
+    HASH_SIZE_IN_BYTES -
+    ENCRYPT_SIZE_IN_BYTES; 
 
 pub enum DCCAnswerType {
     ACCEPTED(Option<usize>),
     REJECTED,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Buffer {
+    content: Vec<u8>
+}
+
+impl SerdeEncryptSharedKey for Buffer {
+    type S = BincodeSerializer<Self>;  // you can specify serializer implementation (or implement it by yourself).
 }
 
 ///Its main methods are connection and listen
@@ -351,6 +372,7 @@ impl Client {
         filesize: String,
         wrapped_observer: Arc<Mutex<CtcpViewController>>,
         resume_offset: Option<usize>,
+        shared_key: SharedKey
     ) {
         match TcpStream::connect(&address) {
             Ok(mut socket) => {
@@ -403,46 +425,55 @@ impl Client {
                     let mut contador: u64 = 0;
                     while bytes_already_read < total_bytes_to_read {
                         let bytes_to_read = 
-                            if total_bytes_to_read - bytes_already_read < DCC_PACKET_SIZE_IN_BYTES - HASH_SIZE_IN_BYTES {
-                                total_bytes_to_read - bytes_already_read
+                            if total_bytes_to_read - bytes_already_read  + HASH_SIZE_IN_BYTES + ENCRYPT_SIZE_IN_BYTES < DCC_PACKET_SIZE_IN_BYTES {
+                                total_bytes_to_read - bytes_already_read + HASH_SIZE_IN_BYTES + ENCRYPT_SIZE_IN_BYTES
                             } else {
-                                DCC_PACKET_SIZE_IN_BYTES - HASH_SIZE_IN_BYTES
+                                DCC_PACKET_SIZE_IN_BYTES
                             };
-                        let mut buf = vec![0u8; bytes_to_read + HASH_SIZE_IN_BYTES];
+                        let mut buf_ser_enc = vec![0u8; bytes_to_read];
                         let mut hasher = Sha1::default(); 
-                        match socket.read(&mut buf) {
-                            Ok(n) => {                                
-                                let n_bytes = n - HASH_SIZE_IN_BYTES; 
-                                let hash_recv = buf.split_off(n_bytes);
-                                let hash_cmp = hasher.digest(&buf).to_bytes();
-                                if n_bytes != bytes_to_read {
+                        match socket.read(&mut buf_ser_enc) {
+                            Ok(n) => {
+
+                                if n != bytes_to_read {
                                     let mut observer = wrapped_observer.lock().unwrap();
                                     observer.download_failed(user.clone(), address.clone());
                                     println!("Error while receiving bytes");
                                     break;
                                 }
+
+                                // Control de Integridad
+                                let n_bytes = n - HASH_SIZE_IN_BYTES; 
+                                let hash_recv = buf_ser_enc.split_off(n_bytes);
+                                let hash_cmp = hasher.digest(&buf_ser_enc).to_bytes();
                                 println!("Hash recibido: {:?}", hash_recv); 
                                 println!("Hash comparado: {:?}", hash_cmp); 
                                 if hash_cmp != hash_recv { 
                                     println!("Los hashes difieren"); 
                                     let mut observer =
-                                        wrapped_observer.lock().unwrap();
+                                    wrapped_observer.lock().unwrap();
                                     observer.download_failed(user.clone(), address.clone());
                                     break;
                                 }
+
+                                // Desencriptado
+                                let enc_buf = EncryptedMessage::deserialize(buf_ser_enc).unwrap();
+                                let buffer = Buffer::decrypt_owned(&enc_buf, &shared_key).unwrap();
+                                let buf = buffer.content;
+
                                 let mut observer = wrapped_observer.lock().unwrap();
                                 observer.acknowledge(user.clone(), address.clone(), n_bytes);
                                 contador += 1;
                                 println!("Packet N°: {:?}", contador);
-                                println!("Bytes recibidos {:?}", n_bytes.to_string());
+                                println!("Bytes recibidos {:?}", buf.len());
                                 if file.write_all(&buf).is_err() {
                                     println!("Error en la conexión CTCP");
                                     let mut observer = wrapped_observer.lock().unwrap();
                                     observer.download_failed(user.clone(), address.clone());
                                     return;
                                 };
-                                if socket.write_all(n_bytes.to_string().as_bytes()).is_err() {};
-                                bytes_already_read += bytes_to_read;
+                                if socket.write_all(buf.len().to_string().as_bytes()).is_err() {};
+                                bytes_already_read += buf.len();
                             }
                             Err(_) => {
                                 println!("Error while reading file");
@@ -546,6 +577,7 @@ impl Client {
         answer_receiver: Receiver<DCCAnswerType>,
         compress: bool,
         user: String,
+        shared_key: SharedKey
     ) {
         let _handle = thread::spawn(move || {
             let addr = format!("0.0.0.0:{}", port);
@@ -600,10 +632,10 @@ impl Client {
                                     let mut bytes_already_read = 0;
                                     while bytes_already_read < total_bytes_to_read {
                                         let bytes_to_read = 
-                                            if total_bytes_to_read - bytes_already_read < DCC_PACKET_SIZE_IN_BYTES - HASH_SIZE_IN_BYTES {
+                                            if total_bytes_to_read - bytes_already_read < CONTENT_MAX_SIZE_IN_BYTES {
                                                 total_bytes_to_read - bytes_already_read
                                             } else {
-                                                DCC_PACKET_SIZE_IN_BYTES - HASH_SIZE_IN_BYTES
+                                                CONTENT_MAX_SIZE_IN_BYTES
                                             };
                                         
                                         let mut buf = vec![0u8; bytes_to_read];
@@ -611,9 +643,16 @@ impl Client {
                                         let hash_sent; 
                                         match f.read(&mut buf) {
                                             Ok(_) => {
-                                                hash_sent = hasher.digest(&buf).to_bytes();
-                                                buf.append(&mut hash_sent.clone());
-                                                if new_stream.write_all(&buf).is_err() {
+                                                // Encriptado
+                                                let buf_wrapped = Buffer { content: buf };
+                                                let buf_encrypted = buf_wrapped.encrypt(&shared_key).unwrap();
+                                                let mut buf_ser_enc = buf_encrypted.serialize();
+                                                
+                                                // Control de Integridad
+                                                hash_sent = hasher.digest(&buf_ser_enc).to_bytes();
+                                                buf_ser_enc.append(&mut hash_sent.clone());
+
+                                                if new_stream.write_all(&buf_ser_enc).is_err() {
                                                     let mut observer =
                                                         wrapped_observer.lock().unwrap();
                                                     observer.download_failed(user.clone(), addr);
