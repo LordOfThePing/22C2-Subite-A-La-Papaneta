@@ -20,10 +20,10 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 use std::{env, thread};
 use serde_encrypt::{
-    EncryptedMessage, 
-    serialize::impls::BincodeSerializer, 
-    shared_key::SharedKey, 
-    traits::SerdeEncryptSharedKey
+    serialize::impls::BincodeSerializer,
+    shared_key::SharedKey,
+    traits::SerdeEncryptSharedKey,
+    AsSharedKey, EncryptedMessage
 };
 use serde::{Serialize, Deserialize};
 use sha::{sha1::Sha1, utils::{Digest, DigestExt}};
@@ -31,6 +31,7 @@ use sha::{sha1::Sha1, utils::{Digest, DigestExt}};
 static DCC_PACKET_SIZE_IN_BYTES: usize = 8192;
 static HASH_SIZE_IN_BYTES: usize = 20; 
 static ENCRYPT_SIZE_IN_BYTES: usize = 48;
+static ENCRYPTED_SHAREDKEY_SIZE_IN_BYTES: usize = 72; 
 static CONTENT_MAX_SIZE_IN_BYTES: usize = 
     DCC_PACKET_SIZE_IN_BYTES -
     HASH_SIZE_IN_BYTES -
@@ -49,6 +50,16 @@ pub struct Buffer {
 impl SerdeEncryptSharedKey for Buffer {
     type S = BincodeSerializer<Self>;  // you can specify serializer implementation (or implement it by yourself).
 }
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct SharedKeyBuffer {
+    content: SharedKey
+}
+
+impl SerdeEncryptSharedKey for SharedKeyBuffer {
+    type S = BincodeSerializer<Self>;  // you can specify serializer implementation (or implement it by yourself).
+}
+
 
 ///Its main methods are connection and listen
 pub struct Client {
@@ -420,6 +431,19 @@ impl Client {
                             };
                         }
                     }
+                    let mut buf_recv = vec![0u8; DCC_PACKET_SIZE_IN_BYTES];
+                    if socket.read(&mut buf_recv).is_err(){
+                        println!("Error while reading sharedkey");
+                        let mut observer = wrapped_observer.lock().unwrap();
+                        observer.download_failed(user.clone(), address.clone());
+                        return;
+                    }
+                    buf_recv.truncate(ENCRYPTED_SHAREDKEY_SIZE_IN_BYTES); 
+
+                    let enc_buf = EncryptedMessage::deserialize(buf_recv).unwrap();
+                    let buffer = SharedKeyBuffer::decrypt_owned(&enc_buf, &shared_key).unwrap();
+                    let sharedkey = buffer.content;
+
 
                     let mut bytes_already_read = 0;
                     let mut contador: u64 = 0;
@@ -458,7 +482,7 @@ impl Client {
 
                                 // Desencriptado
                                 let enc_buf = EncryptedMessage::deserialize(buf_ser_enc).unwrap();
-                                let buffer = Buffer::decrypt_owned(&enc_buf, &shared_key).unwrap();
+                                let buffer = Buffer::decrypt_owned(&enc_buf, &sharedkey).unwrap();
                                 let buf = buffer.content;
 
                                 let mut observer = wrapped_observer.lock().unwrap();
@@ -604,6 +628,24 @@ impl Client {
                                     }
                                 }
 
+                                // INTERCAMBIO DE KEYS
+                                let sharedkey = SharedKey::generate(); 
+                                let buf_wrapped = SharedKeyBuffer { content: sharedkey.clone() };
+
+                                let buf_encrypted = &buf_wrapped.encrypt(&shared_key).unwrap(); 
+                                let buf_enc_ser = buf_encrypted.clone().serialize(); 
+                                println!("BUF LEN: {}", buf_enc_ser.len());
+                                if new_stream.write_all(&buf_enc_ser).is_err() {
+                                    let mut observer =
+                                        wrapped_observer.lock().unwrap();
+                                    observer
+                                        .download_failed(user.clone(), addr);
+                                    println!("Error en la conexión DCC");
+                                    return;
+                                }
+
+                                
+
                                 /////Leer el archivo
                                 // let fname: &std::ffi::OsStr;
                                 // let aux: String;
@@ -645,7 +687,7 @@ impl Client {
                                             Ok(_) => {
                                                 // Encriptado
                                                 let buf_wrapped = Buffer { content: buf };
-                                                let buf_encrypted = buf_wrapped.encrypt(&shared_key).unwrap();
+                                                let buf_encrypted = buf_wrapped.encrypt(&sharedkey).unwrap();
                                                 let mut buf_ser_enc = buf_encrypted.serialize();
                                                 
                                                 // Control de Integridad
@@ -705,9 +747,6 @@ impl Client {
                                                     break;
                                                 }           
                                                 
-                                                println!("Hash enviado: {:?}", hash_sent.clone());
-                                                println!("LEN: {}", hash_sent.len());                                     
-
                                                 let mut observer = wrapped_observer.lock().unwrap();
                                                 observer.acknowledge(
                                                     user.clone(),
