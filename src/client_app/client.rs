@@ -24,13 +24,6 @@ use std::{
 
 
 use crypto_box::{SalsaBox, PublicKey, SecretKey, aead::{Aead, AeadCore}};
-use serde::{Deserialize, Serialize};
-
-use serde_encrypt::{
-    serialize::impls::BincodeSerializer,
-    shared_key::SharedKey,
-    traits::SerdeEncryptSharedKey,
-};
 
 use sha::{sha1::Sha1, utils::{Digest, DigestExt}};
 
@@ -47,24 +40,6 @@ static CONTENT_MAX_SIZE_IN_BYTES: usize =
 pub enum DCCAnswerType {
     ACCEPTED(Option<usize>),
     REJECTED,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct Buffer {
-    content: Vec<u8>
-}
-
-impl SerdeEncryptSharedKey for Buffer {
-    type S = BincodeSerializer<Self>;  // you can specify serializer implementation (or implement it by yourself).
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct SharedKeyBuffer {
-    content: SharedKey
-}
-
-impl SerdeEncryptSharedKey for SharedKeyBuffer {
-    type S = BincodeSerializer<Self>;  // you can specify serializer implementation (or implement it by yourself).
 }
 
 
