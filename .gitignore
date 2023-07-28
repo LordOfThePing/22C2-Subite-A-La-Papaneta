@@ -18,6 +18,5 @@ Makefile
 /.vscode
 default_*
 
-/test
 /temp
 /Downloads

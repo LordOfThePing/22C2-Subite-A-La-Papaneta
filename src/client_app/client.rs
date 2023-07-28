@@ -372,6 +372,7 @@ impl Client {
         wrapped_observer: Arc<Mutex<CtcpViewController>>,
         resume_offset: Option<usize>,
     ) {
+        println!("Filesize: {filesize}"); 
         match TcpStream::connect(&address) {
             Ok(mut socket) => {
                 let filesize = filesize.parse::<usize>().unwrap();
