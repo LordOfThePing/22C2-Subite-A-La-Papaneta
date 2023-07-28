@@ -702,22 +702,16 @@ impl Client {
                                         let hash_sent;
                                         match f.read(&mut buf) {
                                             Ok(_) => {
-                                                println!("BUFLEN: {}", buf.len());
                                                 // Encriptado
                                                 // genero NONCE: "Number used only ONCE" y lo envío por el stream
                                                 let nonce = SalsaBox::generate_nonce(&mut rng);
                                                 let mut buf_encrypted =
                                                     combined_key.encrypt(&nonce, &buf[..]).unwrap();
-                                                println!("BUFLEN ENC: {}", buf_encrypted.len());
                                                 buf_encrypted.append(&mut nonce.to_vec());
-                                                println!("BUFLEN WITH NONCE: {}", buf_encrypted.len());
-
                                                 // Control de Integridad
                                                 hash_sent =
                                                     hasher.digest(&buf_encrypted).to_bytes();
                                                 buf_encrypted.append(&mut hash_sent.clone());
-
-                                                println!("BUFLEN FINAL: {}", buf_encrypted.len());
 
                                                 if new_stream.write_all(&buf_encrypted).is_err() {
                                                     let mut observer =
