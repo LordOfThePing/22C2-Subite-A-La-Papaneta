@@ -32,7 +32,7 @@ use sha::{
     utils::{Digest, DigestExt},
 };
 
-static DCC_PACKET_SIZE_IN_BYTES: usize = 8192;
+static DCC_PACKET_SIZE_IN_BYTES: usize = 1400;
 static HASH_SIZE_IN_BYTES: usize = 20;
 static ENCRYPT_SIZE_IN_BYTES: usize = 16;
 static NONCE_SIZE: usize = 24;
@@ -372,7 +372,6 @@ impl Client {
         wrapped_observer: Arc<Mutex<CtcpViewController>>,
         resume_offset: Option<usize>,
     ) {
-        println!("Filesize: {filesize}"); 
         match TcpStream::connect(&address) {
             Ok(mut socket) => {
                 let filesize = filesize.parse::<usize>().unwrap();
@@ -466,11 +465,12 @@ impl Client {
                         let mut hasher = Sha1::default();
                         match socket.read(&mut buf_ser_enc) {
                             Ok(n) => {
-                                println!("BUFLEN RECV: {n}");
                                 if n != bytes_to_read {
                                     let mut observer = wrapped_observer.lock().unwrap();
                                     observer.download_failed(user.clone(), address.clone());
                                     println!("Error while receiving bytes");
+                                    println!("BUFLEN RECV: {n}");
+                                    println!("BUFLEN EXPD: {bytes_to_read}");
                                     break;
                                 }
 
