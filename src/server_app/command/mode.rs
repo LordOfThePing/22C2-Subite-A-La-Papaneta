@@ -220,7 +220,6 @@ impl CommandType for UserMode {
                 let flags: Vec<char> = self
                     .flags
                     .chars()
-                    .into_iter()
                     .filter(|c| "iswo".to_string().contains(*c))
                     .collect();
                 for flag in flags {
@@ -244,7 +243,6 @@ impl CommandType for UserMode {
                 let flags: Vec<char> = self
                     .flags
                     .chars()
-                    .into_iter()
                     .filter(|c| "iswo".to_string().contains(*c))
                     .collect();
                 let sender = client_repository

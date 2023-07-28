@@ -135,7 +135,7 @@ impl Channel {
         None
     }
     pub fn update_client_name(&mut self, old_name: String, new_name: String) {
-        for mut client in self.clients.iter_mut() {
+        for client in self.clients.iter_mut() {
             if client.nickname == Some(old_name.clone()) {
                 client.nickname = Some(new_name.clone());
             }

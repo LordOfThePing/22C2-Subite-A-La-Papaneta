@@ -29,7 +29,7 @@ impl CommandType for ServerMSG {
         let mut connections = connection_repository
             .write()
             .map_err(|err| -> BE { BE::new(err, "Poisoned Connection Repository") })?;
-        let mut connection = connections.get_connection_mut_by_id(connection_id)?;
+        let connection = connections.get_connection_mut_by_id(connection_id)?;
         match connection.con_type {
             ConnectionType::NotLogged => {
                 if connection.con_pass.is_none() {

@@ -19,7 +19,7 @@ use tp_papaneta::client_app::events::Event;
 use tp_papaneta::server_app::utils::tokenizer;
 use zip::write::FileOptions;
 
-const DEBUG: bool = true;
+const DEBUG: bool = false;
 
 pub struct FileToReceive {
     sender_ip: String,
@@ -86,7 +86,7 @@ fn zip_file(target_file_path: &Path) -> Result<(), ()> {
 
     while bytes_copied < original_file_size {
         let partition_size = 1000000;
-        let remaining_size = (original_file_size - bytes_copied) as usize;
+        let remaining_size = original_file_size - bytes_copied;
         let buf_size = if partition_size <= remaining_size {
             partition_size
         } else {
@@ -110,6 +110,8 @@ fn zip_file(target_file_path: &Path) -> Result<(), ()> {
             }
         }
     }
+    drop(original_file);
+    drop(zip);
     Ok(())
 }
 
@@ -312,7 +314,6 @@ fn dcc_send_answer_popup(has_accepted: bool, nickname: &str) {
 }
 
 fn on_activate(app: &Application) {
-
     let window = ApplicationWindow::builder()
         .application(app)
         .title("Internet Rust Chat")
@@ -953,13 +954,13 @@ fn on_activate(app: &Application) {
                             let ctcp_info = CtcpInfo::new(user.clone(), format!("{ip}:{port}"));
                             download_progress.insert(ctcp_info, pb);
                             connect_to_ctcp_send_wrapper(
-                                user, 
-                                &ip, 
+                                user,
+                                &ip,
                                 &port,
-                                pipe_aux.clone(), 
-                                &mut client, 
-                                (filename, filesize), 
-                                None, 
+                                pipe_aux.clone(),
+                                &mut client,
+                                (filename, filesize),
+                                None,
                             );
                         }
                     //El archivo todavía no existe
@@ -970,13 +971,13 @@ fn on_activate(app: &Application) {
                         let ctcp_info = CtcpInfo::new(user.clone(), format!("{ip}:{port}"));
                         download_progress.insert(ctcp_info, pb);
                         connect_to_ctcp_send_wrapper(
-                            user, 
-                            &ip, 
+                            user,
+                            &ip,
                             &port,
-                            pipe_aux.clone(), 
-                            &mut client, 
-                            (filename, filesize), 
-                            None, 
+                            pipe_aux.clone(),
+                            &mut client,
+                            (filename, filesize),
+                            None,
                         );
                     }
                     //Address offset filesize filename user
@@ -998,13 +999,13 @@ fn on_activate(app: &Application) {
                         let ctcp_info = CtcpInfo::new(user.clone(), format!("{}:{}", file_data.sender_ip, file_data.port));
                         download_progress.insert(ctcp_info, pb);
                         connect_to_ctcp_send_wrapper(
-                            user, 
-                            &file_data.sender_ip, 
+                            user,
+                            &file_data.sender_ip,
                             &file_data.port,
-                            pipe_aux.clone(), 
-                            &mut client, 
-                            (filename, file_data.filesize.to_string()), 
-                            file_data.offset, 
+                            pipe_aux.clone(),
+                            &mut client,
+                            (filename, file_data.filesize.to_string()),
+                            file_data.offset,
                         );
                     }
                 }
@@ -1112,7 +1113,7 @@ fn on_activate(app: &Application) {
                         Arc::new(Mutex::new(ctcp)),
                         receiver,
                         compress,
-                        user.clone(), 
+                        user.clone(),
                     );
                     let filepath = PathBuf::from(filename);
                     let file_aux = filepath.file_name().unwrap().to_string_lossy();
@@ -1144,7 +1145,7 @@ fn on_activate(app: &Application) {
                     None => {
                         println!("Se cerro la ventana");
                     }
-                    Some(mut pb) => {
+                    Some(pb) => {
                         pb.is_closed = true;
                     }
                 }

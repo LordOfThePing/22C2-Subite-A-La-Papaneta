@@ -53,8 +53,7 @@ impl CommandType for Join {
                 let mut clients = client_repository
                     .write()
                     .map_err(|err| -> BE { BE::new(err, "Poisoned Client Repository") })?;
-                let mut client =
-                    clients.get_client_mut_by_nickname(self.prefix.clone().unwrap())?;
+                let client = clients.get_client_mut_by_nickname(self.prefix.clone().unwrap())?;
 
                 for i in 0..self.channels.len() {
                     let key = if self.keys.is_empty() || self.keys.len() <= i {

@@ -515,7 +515,6 @@ fn get_records_for_channel(channel: &Channel, servername: &str) -> Vec<String> {
     //Join all other members
     for nick in nicknames_from_channel
         .clone()
-        .into_iter()
         .filter(|nick| nick != &nick_from_oper)
     {
         let join_msg = bnfgenerator::join_msg(&nick, vec![channel.name.clone()], key.clone());

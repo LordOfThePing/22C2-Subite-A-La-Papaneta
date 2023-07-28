@@ -419,7 +419,7 @@ impl Observer for ClientViewController {
                                 tkns[4].pop();
                                 match self.pipe.send(Event::DCCResumeAccepted(
                                     privmsg_parse[0].clone(),
-                                    tkns[2].clone()
+                                    tkns[2].clone(),
                                 )) {
                                     Ok(()) => {
                                         if false {

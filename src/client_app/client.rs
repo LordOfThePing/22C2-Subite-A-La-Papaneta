@@ -7,41 +7,42 @@ use crate::client_app::ctcp_connection::CtcpConnection;
 use crate::client_app::ctcp_view_controller::CtcpViewController;
 use crate::command_result as cr;
 use std::{
-    default::Default, 
-    fs::{File, OpenOptions}, 
-    io::{BufRead, BufReader}, 
-    io::{Error, ErrorKind}, 
-    io::{Read, Seek, SeekFrom, Write}, 
-    net::{Shutdown, TcpListener, TcpStream}, 
-    path::Path, 
-    process::Command, 
-    sync::mpsc::Receiver, 
-    sync::{Arc, Mutex}, 
-    thread::JoinHandle, 
-    time::Duration, 
-    {env, thread}, 
+    default::Default,
+    fs::{File, OpenOptions},
+    io::{BufRead, BufReader},
+    io::{Error, ErrorKind},
+    io::{Read, Seek, SeekFrom, Write},
+    net::{Shutdown, TcpListener, TcpStream},
+    path::Path,
+    process::Command,
+    sync::mpsc::Receiver,
+    sync::{Arc, Mutex},
+    thread::JoinHandle,
+    time::Duration,
+    {env, thread},
 };
 
+use crypto_box::{
+    aead::{Aead, AeadCore},
+    PublicKey, SalsaBox, SecretKey,
+};
 
-use crypto_box::{SalsaBox, PublicKey, SecretKey, aead::{Aead, AeadCore}};
-
-use sha::{sha1::Sha1, utils::{Digest, DigestExt}};
+use sha::{
+    sha1::Sha1,
+    utils::{Digest, DigestExt},
+};
 
 static DCC_PACKET_SIZE_IN_BYTES: usize = 8192;
-static HASH_SIZE_IN_BYTES: usize = 20; 
+static HASH_SIZE_IN_BYTES: usize = 20;
 static ENCRYPT_SIZE_IN_BYTES: usize = 16;
 static NONCE_SIZE: usize = 24;
-static CONTENT_MAX_SIZE_IN_BYTES: usize = 
-    DCC_PACKET_SIZE_IN_BYTES -
-    HASH_SIZE_IN_BYTES -
-    ENCRYPT_SIZE_IN_BYTES - 
-    NONCE_SIZE; 
+static CONTENT_MAX_SIZE_IN_BYTES: usize =
+    DCC_PACKET_SIZE_IN_BYTES - HASH_SIZE_IN_BYTES - ENCRYPT_SIZE_IN_BYTES - NONCE_SIZE;
 
 pub enum DCCAnswerType {
     ACCEPTED(Option<usize>),
     REJECTED,
 }
-
 
 ///Its main methods are connection and listen
 pub struct Client {
@@ -311,7 +312,9 @@ impl Client {
                     Arc::new(Mutex::new(socket.try_clone().unwrap())),
                 );
                 let msg = format!("PRIVMSG {user} :{}ACCEPT CTC CHAT{}", 1 as char, 1 as char);
-                if let Err(e) = self.write(msg) {println!("Error on Write: {e}");}
+                if let Err(e) = self.write(msg) {
+                    println!("Error on Write: {e}");
+                }
                 self.ctcp_connections.push(new_ctcp);
                 let mut observer = wrapped_observer.lock().unwrap();
                 observer.start_ctcp_conn(user.clone());
@@ -341,7 +344,8 @@ impl Client {
                             Err(e) => {
                                 println!("Se corto la conexion: {:?}", e);
                                 let mut observer = wrapped_observer.lock().unwrap();
-                                observer.on_notify("ERROR EN LA CONEXION".to_string(), user.clone());
+                                observer
+                                    .on_notify("ERROR EN LA CONEXION".to_string(), user.clone());
                                 break;
                             }
                         }
@@ -352,7 +356,9 @@ impl Client {
                 println!("Error al conectarse a la address {:?}", err);
                 let msg = format!("PRIVMSG {user} :{}REJECT CTC CHAT{}", 1 as char, 1 as char);
                 //Armar popup
-                if let Err(e) = self.write(msg) {println!("Error on Write: {e}");}
+                if let Err(e) = self.write(msg) {
+                    println!("Error on Write: {e}");
+                }
             }
         }
     }
@@ -413,76 +419,77 @@ impl Client {
                         }
                     }
 
-                    // INTERCAMBIO DE KEY
+                    // INTERCAMBIO DE KEYS
                     let mut rng = crypto_box::aead::OsRng;
                     let receiver_key = SecretKey::generate(&mut rng);
-                    
-                    
+
+                    // RECIBO PUBKEY
                     let mut buf_recv: Vec<u8> = vec![0u8; crypto_box::KEY_SIZE];
-                    if socket.read(&mut buf_recv).is_err(){
+                    if socket.read(&mut buf_recv).is_err() {
                         println!("Error recibiendo pubkey");
                         let mut observer = wrapped_observer.lock().unwrap();
                         observer.download_failed(user.clone(), address.clone());
                         return;
                     }
-                    
                     let buf_conv: [u8; 32] = buf_recv.try_into().unwrap();
                     let recv_pubkey = PublicKey::from(buf_conv);
-                    
-                    let combined_key = SalsaBox::new(&recv_pubkey, &receiver_key); 
-                    
-                    
-                    let buf_send: [u8; 32] = receiver_key.public_key().as_bytes().clone();
+
+                    let combined_key = SalsaBox::new(&recv_pubkey, &receiver_key);
+
+                    // ENVIO PUBKEY
+                    let buf_send: [u8; 32] = *receiver_key.public_key().as_bytes();
                     if socket.write_all(&buf_send).is_err() {
-                        let mut observer =
-                            wrapped_observer.lock().unwrap();
-                        observer
-                            .download_failed(user.clone(), address.clone());
+                        let mut observer = wrapped_observer.lock().unwrap();
+                        observer.download_failed(user.clone(), address.clone());
                         println!("Error en el envio de pubkey");
                         return;
                     }
 
-                    
                     let mut bytes_already_read = 0;
                     let mut contador: u64 = 0;
                     while bytes_already_read < total_bytes_to_read {
-                        let bytes_to_read = 
-                            if total_bytes_to_read - bytes_already_read  + HASH_SIZE_IN_BYTES + ENCRYPT_SIZE_IN_BYTES + NONCE_SIZE < DCC_PACKET_SIZE_IN_BYTES {
-                                total_bytes_to_read - bytes_already_read + HASH_SIZE_IN_BYTES + ENCRYPT_SIZE_IN_BYTES + NONCE_SIZE
-                            } else {
-                                DCC_PACKET_SIZE_IN_BYTES
-                            };
+                        let bytes_to_read = if total_bytes_to_read - bytes_already_read
+                            + HASH_SIZE_IN_BYTES
+                            + ENCRYPT_SIZE_IN_BYTES
+                            + NONCE_SIZE
+                            < DCC_PACKET_SIZE_IN_BYTES
+                        {
+                            total_bytes_to_read - bytes_already_read
+                                + HASH_SIZE_IN_BYTES
+                                + ENCRYPT_SIZE_IN_BYTES
+                                + NONCE_SIZE
+                        } else {
+                            DCC_PACKET_SIZE_IN_BYTES
+                        };
                         let mut buf_ser_enc = vec![0u8; bytes_to_read];
-                        let mut hasher = Sha1::default(); 
+                        let mut hasher = Sha1::default();
                         match socket.read(&mut buf_ser_enc) {
                             Ok(n) => {
-
                                 if n != bytes_to_read {
                                     let mut observer = wrapped_observer.lock().unwrap();
                                     observer.download_failed(user.clone(), address.clone());
                                     println!("Error while receiving bytes");
                                     break;
                                 }
-                                
+
                                 // Control de Integridad
-                                let n_bytes = n - HASH_SIZE_IN_BYTES; 
+                                let n_bytes = n - HASH_SIZE_IN_BYTES;
                                 let hash_recv = buf_ser_enc.split_off(n_bytes);
                                 let hash_cmp = hasher.digest(&buf_ser_enc).to_bytes();
-                                println!("Hash recibido: {:?}", hash_recv); 
-                                println!("Hash comparado: {:?}", hash_cmp); 
-                                if hash_cmp != hash_recv { 
-                                    println!("Los hashes difieren"); 
-                                    let mut observer =
-                                    wrapped_observer.lock().unwrap();
+                                println!("Hash recibido: {:?}", hash_recv);
+                                println!("Hash comparado: {:?}", hash_cmp);
+                                if hash_cmp != hash_recv {
+                                    println!("Los hashes difieren");
+                                    let mut observer = wrapped_observer.lock().unwrap();
                                     observer.download_failed(user.clone(), address.clone());
                                     break;
                                 }
-                                let n_bytes = n_bytes - NONCE_SIZE; 
-                                let nonce_recv:&[u8] = &buf_ser_enc.split_off(n_bytes); 
-                                
+                                let n_bytes = n_bytes - NONCE_SIZE;
+                                let nonce_recv: &[u8] = &buf_ser_enc.split_off(n_bytes);
+
                                 // Desencriptado
-                                let nonce = crypto_box::Nonce::from_slice(&nonce_recv); 
-                                let buf = combined_key.decrypt(&nonce, &buf_ser_enc[..]).unwrap();
+                                let nonce = crypto_box::Nonce::from_slice(nonce_recv);
+                                let buf = combined_key.decrypt(nonce, &buf_ser_enc[..]).unwrap();
 
                                 let mut observer = wrapped_observer.lock().unwrap();
                                 observer.acknowledge(user.clone(), address.clone(), n_bytes);
@@ -629,21 +636,19 @@ impl Client {
                                 // INTERCAMBIO DE KEYS
                                 let mut rng = crypto_box::aead::OsRng;
                                 let sender_key = SecretKey::generate(&mut rng);
-                                let buf_send: [u8; 32] = sender_key.public_key().as_bytes().clone();
 
-
-                                println!("BUFLEN: {}", buf_send.len());
+                                // ENVIO PUBKEY
+                                let buf_send: [u8; 32] = *sender_key.public_key().as_bytes();
                                 if new_stream.write_all(&buf_send).is_err() {
-                                    let mut observer =
-                                        wrapped_observer.lock().unwrap();
-                                    observer
-                                        .download_failed(user.clone(), addr);
+                                    let mut observer = wrapped_observer.lock().unwrap();
+                                    observer.download_failed(user.clone(), addr);
                                     println!("Error en el envío de la pubkey");
                                     return;
                                 }
 
+                                // RECIBO PUBKEY
                                 let mut buf_recv: Vec<u8> = vec![0u8; crypto_box::KEY_SIZE];
-                                if new_stream.read(&mut buf_recv).is_err(){
+                                if new_stream.read(&mut buf_recv).is_err() {
                                     println!("Error recibiendo pubkey");
                                     let mut observer = wrapped_observer.lock().unwrap();
                                     observer.download_failed(user.clone(), addr.clone());
@@ -651,8 +656,8 @@ impl Client {
                                 }
                                 let buf_conv: [u8; 32] = buf_recv.try_into().unwrap();
                                 let recv_pubkey = PublicKey::from(buf_conv);
-                                
-                                let combined_key = SalsaBox::new(&recv_pubkey, &sender_key); 
+
+                                let combined_key = SalsaBox::new(&recv_pubkey, &sender_key);
 
                                 /////Leer el archivo
                                 // let fname: &std::ffi::OsStr;
@@ -681,27 +686,32 @@ impl Client {
                                 if f.seek(SeekFrom::Start(offset as u64)).is_ok() {
                                     let mut bytes_already_read = 0;
                                     while bytes_already_read < total_bytes_to_read {
-                                        let bytes_to_read = 
-                                            if total_bytes_to_read - bytes_already_read < CONTENT_MAX_SIZE_IN_BYTES {
-                                                total_bytes_to_read - bytes_already_read
-                                            } else {
-                                                CONTENT_MAX_SIZE_IN_BYTES
-                                            };
-                                        
+                                        let bytes_to_read = if total_bytes_to_read
+                                            - bytes_already_read
+                                            < CONTENT_MAX_SIZE_IN_BYTES
+                                        {
+                                            total_bytes_to_read - bytes_already_read
+                                        } else {
+                                            CONTENT_MAX_SIZE_IN_BYTES
+                                        };
+
                                         let mut buf = vec![0u8; bytes_to_read];
-                                        let mut hasher = Sha1::default(); 
-                                        let hash_sent; 
+                                        let mut hasher = Sha1::default();
+                                        let hash_sent;
                                         match f.read(&mut buf) {
                                             Ok(_) => {
                                                 // Encriptado
+                                                // genero NONCE: "Number used only ONCE" y lo envío por el stream
                                                 let nonce = SalsaBox::generate_nonce(&mut rng);
-                                                let mut buf_encrypted = combined_key.encrypt(&nonce, &buf[..]).unwrap();
-                                                
-                                                // Control de Integridad
+                                                let mut buf_encrypted =
+                                                    combined_key.encrypt(&nonce, &buf[..]).unwrap();
                                                 buf_encrypted.append(&mut nonce.to_vec());
-                                                hash_sent = hasher.digest(&buf_encrypted).to_bytes();
+
+                                                // Control de Integridad
+                                                hash_sent =
+                                                    hasher.digest(&buf_encrypted).to_bytes();
                                                 buf_encrypted.append(&mut hash_sent.clone());
-                                                
+
                                                 if new_stream.write_all(&buf_encrypted).is_err() {
                                                     let mut observer =
                                                         wrapped_observer.lock().unwrap();
@@ -753,8 +763,8 @@ impl Client {
                                                         addr.clone(),
                                                     );
                                                     break;
-                                                }           
-                                                
+                                                }
+
                                                 let mut observer = wrapped_observer.lock().unwrap();
                                                 observer.acknowledge(
                                                     user.clone(),
@@ -768,7 +778,6 @@ impl Client {
                                                     (bytes_already_read as f64) / 1000000.0,
                                                     (total_bytes_to_read as f64) / 1000000.0
                                                 );
-                                                
                                             }
                                             Err(_) => {
                                                 let mut observer = wrapped_observer.lock().unwrap();

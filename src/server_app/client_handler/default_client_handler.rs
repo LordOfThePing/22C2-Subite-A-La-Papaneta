@@ -78,7 +78,7 @@ impl DefaultClientHandler {
             //Debug
             println!("[IN: {client_id}]: {read}");
             send_to_server
-                .send((client_id as usize, read.clone()))
+                .send((client_id, read.clone()))
                 .map_err(|err| -> BiblicalError {
                     BiblicalError::new(err, "Error sending through channel")
                 })?;
