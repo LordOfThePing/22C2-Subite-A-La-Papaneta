@@ -449,15 +449,15 @@ impl Client {
                     let mut contador: u64 = 0;
                     while bytes_already_read < total_bytes_to_read {
                         let bytes_to_read = if total_bytes_to_read - bytes_already_read
-                            + HASH_SIZE_IN_BYTES
                             + ENCRYPT_SIZE_IN_BYTES
                             + NONCE_SIZE
+                            + HASH_SIZE_IN_BYTES
                             < DCC_PACKET_SIZE_IN_BYTES
                         {
                             total_bytes_to_read - bytes_already_read
-                                + HASH_SIZE_IN_BYTES
-                                + ENCRYPT_SIZE_IN_BYTES
-                                + NONCE_SIZE
+                            + ENCRYPT_SIZE_IN_BYTES
+                            + NONCE_SIZE
+                            + HASH_SIZE_IN_BYTES
                         } else {
                             DCC_PACKET_SIZE_IN_BYTES
                         };
@@ -465,6 +465,7 @@ impl Client {
                         let mut hasher = Sha1::default();
                         match socket.read(&mut buf_ser_enc) {
                             Ok(n) => {
+                                println!("BUFLEN RECV: {n}");
                                 if n != bytes_to_read {
                                     let mut observer = wrapped_observer.lock().unwrap();
                                     observer.download_failed(user.clone(), address.clone());
@@ -700,17 +701,22 @@ impl Client {
                                         let hash_sent;
                                         match f.read(&mut buf) {
                                             Ok(_) => {
+                                                println!("BUFLEN: {}", buf.len());
                                                 // Encriptado
                                                 // genero NONCE: "Number used only ONCE" y lo envío por el stream
                                                 let nonce = SalsaBox::generate_nonce(&mut rng);
                                                 let mut buf_encrypted =
                                                     combined_key.encrypt(&nonce, &buf[..]).unwrap();
+                                                println!("BUFLEN ENC: {}", buf_encrypted.len());
                                                 buf_encrypted.append(&mut nonce.to_vec());
+                                                println!("BUFLEN WITH NONCE: {}", buf_encrypted.len());
 
                                                 // Control de Integridad
                                                 hash_sent =
                                                     hasher.digest(&buf_encrypted).to_bytes();
                                                 buf_encrypted.append(&mut hash_sent.clone());
+
+                                                println!("BUFLEN FINAL: {}", buf_encrypted.len());
 
                                                 if new_stream.write_all(&buf_encrypted).is_err() {
                                                     let mut observer =
